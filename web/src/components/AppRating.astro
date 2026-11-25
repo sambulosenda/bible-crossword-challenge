@@ -29,7 +29,7 @@ const stars = rating
     </span>
     <span>
       <strong>{rating.value.toFixed(1)}</strong> out of 5 ·{' '}
-      <a href={APP_STORE_URL} rel="noopener">{`${rating.count} ${rating.count === 1 ? 'rating' : 'ratings'} on the App Store`}</a>
+      <a href={`${APP_STORE_URL}?ct=web-rating`} rel="noopener">{`${rating.count} ${rating.count === 1 ? 'rating' : 'ratings'} on the App Store`}</a>
     </span>
   </p>
 )}

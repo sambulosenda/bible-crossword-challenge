@@ -149,6 +149,9 @@ const faqLd = {
   mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
 };
 
+// The app's keypad rows (LetterKeyboardView), delete on the last.
+const KEY_ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+
 const verseWords = 'I have hidden Your word in my heart that I might not sin against You.'.split(' ');
 ---
 <Layout title={title} description={description} path="/">
@@ -207,11 +210,29 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
               <input class="play-input" id="play-input" type="text" autocomplete="off" autocorrect="off"
                 autocapitalize="characters" spellcheck="false" enterkeyhint="next" aria-label="Type a letter" />
               <noscript><p class="cb-text">Turn on JavaScript to play today’s Mini, or get the app.</p></noscript>
+
+              <!-- The app's own keypad, for touch screens: no system keyboard
+                   sliding over the page. Shown by the script, so it never
+                   appears where a real keyboard is the better tool. -->
+              <div class="keys" id="keys" role="group" aria-label="Letter keys" hidden>
+                {KEY_ROWS.map((row, i) => (
+                  <div class="keys-row">
+                    {[...row].map((k) => <button type="button" class="key" data-k={k}>{k}</button>)}
+                    {i === KEY_ROWS.length - 1 && (
+                      <button type="button" class="key key-fn" data-k="del" aria-label="Delete">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 5.5h9.3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9.2a2 2 0 0 1-1.5-.7L3.5 12l4.2-5.8a2 2 0 0 1 1.5-.7zM11.5 9.5l5 5M16.5 9.5l-5 5"/></svg>
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div class="play-face play-done" id="play-done" aria-live="polite" hidden>
-              <p class="done-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Solved</p>
-              <p class="done-time" id="done-time">0:00</p>
+              <div class="done-top">
+                <p class="done-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Solved</p>
+                <p class="done-time" id="done-time">0:00</p>
+              </div>
               <p class="done-meta" id="done-meta">&nbsp;</p>
               <blockquote class="done-verse" id="done-verse">&nbsp;</blockquote>
               <p class="done-ref" id="done-ref">&nbsp;</p>
@@ -518,6 +539,29 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
     border: 0; padding: 0; font-size: 16px; /* 16px stops iOS zooming on focus */
     pointer-events: none;
   }
+  /* ── keypad (touch) ───────────────────────────────────────────────────── */
+  /* White keys on the card's system grey, grey delete: the app's pad. */
+  .home .keys[hidden] { display: none; }
+  .home .keys {
+    --gap: 6px; --kw: calc((100% - 9 * var(--gap)) / 10);
+    display: grid; gap: 10px; margin: 16px -8px 0;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  }
+  .home .keys-row { display: flex; justify-content: center; gap: var(--gap); }
+  .home .key {
+    flex: 0 0 var(--kw); height: 44px; padding: 0; border: 0; border-radius: 8px;
+    background: #fff; color: var(--near-black); box-shadow: 0 1px 0 rgba(0, 0, 0, .28);
+    font: inherit; font-size: 21px; font-weight: 400; line-height: 1;
+    display: grid; place-items: center; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .18s ease, background .18s ease;
+  }
+  .home .key-fn { flex-basis: calc(var(--kw) * 1.5 + var(--gap) / 2); background: #D3D5DB; }
+  .home .key svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  /* Pressed lands on touch-down with no easing, as a real key does. */
+  .home .key.down { background: #D3D5DB; transform: scale(.96); transition: none; }
+  .home .key-fn.down { background: #fff; }
+
   .home .play-foot { text-align: center; font-size: 13px; color: var(--fg-mute); margin: 14px 0 0; }
 
   /* ── solved face ──────────────────────────────────────────────────────── */
@@ -529,14 +573,28 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
     padding: 4px 10px 4px 8px; border-radius: var(--pill);
   }
   .home .done-badge svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-  .home .done-time { font-size: clamp(56px, 8vw, 76px); font-weight: 700; letter-spacing: -.03em; line-height: 1; margin: 14px 0 6px; font-variant-numeric: tabular-nums; }
-  .home .done-meta { margin: 0; color: var(--fg-mute); font-size: 15px; }
+  /* The time rides in the header, as on the app's solved screen; the verse
+     is the moment. */
+  .home .done-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .home .done-time { font-size: 28px; font-weight: 600; letter-spacing: -.02em; line-height: 1; margin: 0; font-variant-numeric: tabular-nums; }
+  .home .done-meta { margin: 10px 0 0; color: var(--fg-mute); font-size: 14px; }
   .home .done-verse {
-    font-family: var(--serif); font-size: clamp(21px, 2.4vw, 25px); line-height: 1.35;
-    letter-spacing: -.005em; margin: 28px 0 6px; color: var(--fg); text-wrap: pretty;
+    font-family: var(--serif); font-size: clamp(24px, 2.7vw, 29px); line-height: 1.3;
+    letter-spacing: -.008em; margin: 30px 0 10px; color: var(--fg); text-wrap: pretty;
   }
+  /* The verse writes in a word at a time, then the reference, then the ask. */
+  .home .done-verse .vw { opacity: .14; transition: opacity .45s ease; transition-delay: calc(var(--i) * var(--step, 70ms)); }
+  .home .play-done.go .vw { opacity: 1; }
   .home .done-ref { margin: 0; color: var(--fg-mute); font-size: 14px; }
   .home .done-next { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--rule); }
+  .home .done-ref, .home .done-next {
+    opacity: 0; transform: translateY(8px);
+    transition: opacity .5s ease, transform .6s cubic-bezier(.22, 1, .36, 1);
+    transition-delay: var(--after, 0ms);
+  }
+  .home .done-next { transition-delay: calc(var(--after, 0ms) + 260ms); }
+  .home .play-done.go .done-ref, .home .play-done.go .done-next { opacity: 1; transform: none; }
+  .home .play-done.still, .home .play-done.still * { transition: none !important; animation: none !important; }
   .home .done-lead { margin: 0 0 14px; font-weight: 600; letter-spacing: -.02em; }
   .home .done-cta { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   .home .done-links { display: flex; gap: 20px; margin-top: 16px; }
@@ -711,9 +769,23 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
     .home .hero-cta .cta-note { display: none; }
     .home .hero-cta .app-rating { margin-top: 10px; }
     .home .hero-grid { gap: 28px; }
+    /* Clue above the grid on a phone: it shows on the first screen, so the
+       card reads as a puzzle to solve, and the keyboard can't cover it. */
+    .home .play-game { display: flex; flex-direction: column; }
+    .home .play-head { order: -2; margin-bottom: 12px; }
+    .home .cluebar { order: -1; margin: 0 -4px 14px; }
+    /* With the keypad on, clue + grid + keys must fit one screen under the
+       nav, so the grid gives up width on short phones. 340px is everything
+       that isn't the grid. */
+    .home .play[data-keys] .board {
+      width: 100%; margin-inline: auto;
+      max-width: max(232px, calc((100svh - 340px) * var(--cols) / var(--rows)));
+    }
   }
   @media (max-width: 480px) {
     .home .play-card { border-radius: 28px; padding: 14px; }
+    /* Keys need the width: the card runs to 8px from the screen edge. */
+    .home .play[data-keys] { max-width: none; width: auto; justify-self: stretch; margin-inline: calc(8px - var(--gutter)); }
     .home .cover { width: 200px; height: 248px; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -833,7 +905,24 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
     }
     function save() { store.set(SAVE, JSON.stringify({ id: p.id, entry })); }
 
+    // Touch screens get the app's keypad in the card; everything else types on
+    // the keyboard it already has.
+    const playEl = document.getElementById('play')!;
+    const keysEl = document.getElementById('keys');
+    const useKeys = !!keysEl && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    if (useKeys) { keysEl!.hidden = false; playEl.dataset.keys = ''; }
+
+    // Bring clue, grid and keys onto one screen under the nav, as in the app.
+    function seat() {
+      const nav = document.querySelector('.nav');
+      const floor = (nav ? nav.getBoundingClientRect().bottom : 0) + 8;
+      const top = Math.min($('cb-body').getBoundingClientRect().top, board!.getBoundingClientRect().top) - 12;
+      const over = keysEl!.getBoundingClientRect().bottom - (window.innerHeight - 12);
+      const by = top < floor ? top - floor : over > 0 ? Math.min(over, top - floor) : 0;
+      if (Math.abs(by) > 4) window.scrollBy({ top: by, behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
     function focusInput() {
+      if (useKeys) { seat(); return; }
       // preventScroll stops iOS jumping the page when the keyboard opens.
       input!.focus({ preventScroll: true });
       input!.value = ' ';
@@ -914,6 +1003,89 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
       win();
     }
 
+    const verseText = () => p.verse.trim().replace(/^[“"]|[”"]$/g, '');
+    const dateLine = now.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
+
+    // ── share card ──
+    // A picture of the solve: the grid's shape (no letters, so no spoilers),
+    // the time and the verse. Drawn ahead of the tap, because the share sheet
+    // only opens straight from a tap and a canvas export is not instant.
+    let cardFile: File | null = null;
+    function makeCard() {
+      try {
+        const W = 1080, H = 1350, M = 96;
+        const cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        const g = cv.getContext('2d');
+        if (!g || !cv.toBlob) return;
+        const sans = '-apple-system, system-ui, "Helvetica Neue", Arial, sans-serif';
+        const serif = 'ui-serif, "New York", "Iowan Old Style", Georgia, serif';
+        const ink = '#1D1D1F', mute = '#6E6E73';
+        const spaced = (px: number) => { try { (g as unknown as { letterSpacing: string }).letterSpacing = `${px}px`; } catch { /* older browsers */ } };
+        g.fillStyle = '#F7F5F0'; g.fillRect(0, 0, W, H);
+        g.textBaseline = 'alphabetic';
+
+        spaced(3);
+        g.fillStyle = mute; g.font = `600 26px ${sans}`;
+        g.fillText('BIBLE CROSSWORD CHALLENGE', M, M + 20);
+        spaced(0);
+
+        // The grid, squares only.
+        const gw = 300, cell = gw / Math.max(cols, rows), gap = cell * .1, gy = 196;
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+          const open = !!answer[key(r, c)];
+          g.fillStyle = open ? '#FFFFFF' : '#E9E6DF';
+          g.beginPath();
+          if (g.roundRect) g.roundRect(M + c * cell, gy + r * cell, cell - gap, cell - gap, cell * .16);
+          else g.rect(M + c * cell, gy + r * cell, cell - gap, cell - gap);
+          g.fill();
+          if (open) { g.strokeStyle = '#D6D2C8'; g.lineWidth = 2; g.stroke(); }
+        }
+        const gh = rows * cell - gap;
+
+        const tx = M + cols * cell + 44;
+        spaced(3);
+        g.fillStyle = mute; g.font = `600 24px ${sans}`;
+        g.fillText('SOLVED IN', tx, gy + gh - 178);
+        spaced(-4);
+        g.fillStyle = ink; g.font = `700 148px ${sans}`;
+        g.fillText(fmt(elapsed), tx - 6, gy + gh - 44);
+        spaced(0);
+        g.fillStyle = mute; g.font = `400 32px ${sans}`;
+        g.fillText(`${p.title} · Mini`, tx, gy + gh);
+
+        // The verse, set as large as five lines allow.
+        const maxW = W - M * 2, vy = gy + gh + 150;
+        const wrap = (size: number) => {
+          g.font = `400 ${size}px ${serif}`;
+          const lines: string[] = [];
+          let line = '';
+          for (const w of verseText().split(/\s+/)) {
+            const t = line ? `${line} ${w}` : w;
+            if (line && g.measureText(t).width > maxW) { lines.push(line); line = w; } else line = t;
+          }
+          if (line) lines.push(line);
+          return lines;
+        };
+        let size = 64, lines = wrap(size);
+        while (lines.length > 5 && size > 36) { size -= 4; lines = wrap(size); }
+        g.fillStyle = ink;
+        lines.forEach((l, i) => g.fillText(l, M, vy + i * size * 1.3));
+        g.fillStyle = mute; g.font = `400 32px ${sans}`;
+        g.fillText(p.reference, M, vy + (lines.length - 1) * size * 1.3 + 70);
+
+        g.strokeStyle = '#D6D2C8'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(M, H - 150); g.lineTo(W - M, H - 150); g.stroke();
+        g.fillStyle = ink; g.font = `600 30px ${sans}`;
+        g.fillText('biblecrosswordchallenge.com', M, H - 90);
+        g.fillStyle = mute; g.font = `400 30px ${sans}`;
+        g.textAlign = 'right';
+        g.fillText(dateLine, W - M, H - 90);
+
+        cv.toBlob((b) => { if (b) cardFile = new File([b], 'bible-crossword-mini.png', { type: 'image/png' }); }, 'image/png');
+      } catch { /* no card: the share falls back to text */ }
+    }
+
     function win(instant = false) {
       solved = true;
       window.clearInterval(timer);
@@ -925,13 +1097,41 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
       paint();
       board!.classList.add('solved');
       $('done-time').textContent = fmt(elapsed);
-      $('done-meta').textContent = `${p.title} · Mini · ${now.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })}`;
-      $('done-verse').textContent = p.verse.trim().replace(/^[“"]|[”"]$/g, '');
+      $('done-meta').textContent = `${p.title} · Mini · ${dateLine}`;
+      // One span per word, so the verse can write itself in.
+      const done = $('play-done');
+      const verseEl = $('done-verse');
+      const vw = verseText().split(/\s+/);
+      verseEl.textContent = '';
+      vw.forEach((w, i) => {
+        const s = document.createElement('span');
+        s.className = 'vw';
+        s.style.setProperty('--i', String(i));
+        s.textContent = i < vw.length - 1 ? `${w} ` : w;
+        verseEl.appendChild(s);
+      });
+      // A long verse speeds up, so the whole reveal stays under ~2.5s.
+      const step = Math.min(70, Math.round(2400 / vw.length));
+      done.style.setProperty('--step', `${step}ms`);
+      done.style.setProperty('--after', `${vw.length * step + 200}ms`);
       $('done-ref').textContent = p.reference;
+      const still = instant || reduceMotion;
       const show = () => {
         $('play-game').hidden = true;
-        $('play-done').hidden = false;
-        document.getElementById('play')!.dataset.state = 'done';
+        done.hidden = false;
+        playEl.dataset.state = 'done';
+        // The solved face is shorter than the game (no grid, no keys), so the
+        // page below slides up under the reader. Put the card back under the
+        // nav in the same frame as the swap. Not on a restore at page load.
+        if (!instant) {
+          const nav = document.querySelector('.nav');
+          const floor = (nav ? nav.getBoundingClientRect().bottom : 0) + 12;
+          const r = playEl.getBoundingClientRect();
+          if (r.top < floor || r.bottom > window.innerHeight) window.scrollBy({ top: r.top - floor, behavior: 'auto' });
+        }
+        if (still) done.classList.add('still', 'go');
+        else window.setTimeout(() => done.classList.add('go'), 350);
+        makeCard();
       };
       if (instant || reduceMotion) show(); else window.setTimeout(show, 1100);
     }
@@ -968,6 +1168,27 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
       const k = cur; advance(); paint(k); save(); check();
       focusInput();
     });
+
+    if (useKeys) {
+      const press = (k: string) => { if (k === 'del') back(); else type(k); };
+      // Act on touch-down, as a real key does. Assistive tech activates with a
+      // click and no pointer event, so a click that had no touch-down counts too.
+      let downAt = -1e9;
+      keysEl!.addEventListener('pointerdown', (e) => {
+        const b = (e.target as HTMLElement).closest<HTMLElement>('.key');
+        if (!b) return;
+        e.preventDefault();
+        downAt = e.timeStamp;
+        b.classList.add('down');
+        press(b.dataset.k!);
+      });
+      const lift = () => keysEl!.querySelectorAll('.key.down').forEach((b) => b.classList.remove('down'));
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => keysEl!.addEventListener(t, lift));
+      keysEl!.addEventListener('click', (e) => {
+        const b = (e.target as HTMLElement).closest<HTMLElement>('.key');
+        if (b && e.timeStamp - downAt > 700) press(b.dataset.k!);
+      });
+    }
 
     // A hidden input carries the phone keyboard. It holds a single space so a
     // backspace on an "empty" field still produces an input event to read.
@@ -1017,6 +1238,11 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
       const url = 'https://biblecrosswordchallenge.com/';
       const btn = $('done-share');
       try {
+        if (cardFile && navigator.canShare && navigator.canShare({ files: [cardFile] })) {
+          // With a file attached some targets drop `url`, so it rides in the text.
+          await navigator.share({ files: [cardFile], text: `${text} ${url}` });
+          return;
+        }
         if (navigator.share) { await navigator.share({ text, url }); return; }
         await navigator.clipboard.writeText(`${text} ${url}`);
         btn.textContent = 'Copied';
