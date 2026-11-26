@@ -30,7 +30,9 @@ struct HomeView: View {
     @Environment(\.analytics) private var analytics
     @Environment(\.memoryVerses) private var memoryVerses
     @Environment(\.readingPlans) private var readingPlans
+    @Environment(\.adaptiveDifficulty) private var adaptive
     @Query private var records: [PuzzleRecord]
+    @State private var didLogAdaptiveSteer = false
     /// The solved hero's locked Next button was on screen this visit — the
     /// impression logs once (CLAUDE.md: once-per-visit guard on Today, whose
     /// identity is stable; the card itself sits in an if/else).
@@ -485,8 +487,13 @@ struct HomeView: View {
             if case .play = miniState { return true }
             return false
         }()
-        // Withheld inside the learning window — see `companionPuzzles`.
-        let sunday = profile.isStillLearning ? nil : sundaySpecial
+        // Adaptive first-week steering: keep the 7×7 Mini leading (and hold
+        // back the 21×21 Sunday Special) while the player is still building
+        // confidence or recovering from consecutive full-grid abandons.
+        let adaptiveRec = adaptive.recommendation(totalCompleted: profile.totalPuzzlesCompleted)
+        let gentleLead = adaptiveRec.isGentle
+        // Withheld inside the learning/gentle window — see `companionPuzzles`.
+        let sunday = gentleLead ? nil : sundaySpecial
         let sundayRecord = sunday.flatMap { byID[$0.id] }
         let sundayState = sundayPresentation(sundayRecord)
         let sundayIsNew: Bool = {
@@ -494,7 +501,9 @@ struct HomeView: View {
             return false
         }()
         let lead: TodayLead = {
-            if mini != nil && (profile.isStillLearning || (dailyIsRepeat && miniIsNew)) { return .mini }
+            if mini != nil && (profile.isStillLearning || (gentleLead && miniIsNew) || (dailyIsRepeat && miniIsNew)) {
+                return .mini
+            }
             // Once today's daily is solved, the hero hands the day on to the
             // Mini if it's still waiting. A solved daily in the hero made the
             // loudest card on the screen a "Play again" — a dead end at the
@@ -544,6 +553,13 @@ struct HomeView: View {
                 }
                 #endif
                 updatePremiumRowPlacement()
+                if !profile.isStillLearning, let reason = adaptiveRec.reason, lead == .mini, !didLogAdaptiveSteer {
+                    didLogAdaptiveSteer = true
+                    analytics.log(.adaptivePathSteered(
+                        reason: reason.rawValue,
+                        totalCompleted: profile.totalPuzzlesCompleted
+                    ))
+                }
                 if !maybeShowTrialReoffer() { maybeShowStreakAsk() }
                 // A beat finished on a pushed screen closes the ring here,
                 // on the way back.

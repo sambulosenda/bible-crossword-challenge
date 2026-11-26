@@ -22,4 +22,5 @@ extension EnvironmentValues {
     @Entry var bookmarks: BookmarkStore = .shared
     @Entry var readingPlans: ReadingPlanStore = .shared
     @Entry var scriptureAudio: ScriptureAudio = .shared
+    @Entry var adaptiveDifficulty: AdaptiveDifficultyStore = .shared
 }

@@ -20,6 +20,9 @@ struct CellView: View, Equatable {
     let showCorrect: Bool
     /// Transient green pulse shown when the cell's word was just completed.
     let flash: Bool
+    /// Gentle breathing accent halo on the opening empty square of a player's
+    /// very first puzzle, vanishing on the first keystroke.
+    var pulseSelection: Bool = false
     /// Where the square sits in its words — VoiceOver's label for it. See
     /// `GameViewModel.clueContext(at:)`.
     var clueContext = ""
@@ -27,6 +30,7 @@ struct CellView: View, Equatable {
 
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pulsing = false
 
     #if DEBUG
     /// Screenshot helper: `-uiHideNumbers` draws tiles without clue numbers —
@@ -44,6 +48,7 @@ struct CellView: View, Equatable {
             && lhs.showError == rhs.showError
             && lhs.showCorrect == rhs.showCorrect
             && lhs.flash == rhs.flash
+            && lhs.pulseSelection == rhs.pulseSelection
             && lhs.clueContext == rhs.clueContext
     }
 
@@ -214,11 +219,18 @@ struct CellView: View, Equatable {
                     // The selected cell is marked by its border; its fill is
                     // only a step deeper than the rest of the word.
                     if isSelected {
-                        tile.strokeBorder(Theme.accent, lineWidth: 2)
+                        if pulseSelection && !reduceMotion {
+                            tile.strokeBorder(Theme.accent.opacity(pulsing ? 0.25 : 0.75), lineWidth: 3)
+                                .scaleEffect(pulsing ? 1.07 : 1.0)
+                                .allowsHitTesting(false)
+                        }
+                        tile.strokeBorder(Theme.accent, lineWidth: pulseSelection ? 2.5 : 2)
                     }
                 }
                 .frame(width: side, height: side)
                 .contentShape(.rect)
+                .onAppear { syncPulse() }
+                .onChange(of: pulseSelection) { syncPulse() }
                 // Pops each typed letter in with a restrained spring. This fires
                 // on every keystroke (100+ a session), so the overshoot stays
                 // subtle — a big bounce here reads as motion-noise, not feedback.
@@ -244,6 +256,17 @@ struct CellView: View, Equatable {
         if errorVisible { return "\(letter), incorrect" }
         if correctVisible { return "\(letter), correct" }
         return letter
+    }
+
+    private func syncPulse() {
+        guard pulseSelection, !reduceMotion else {
+            pulsing = false
+            return
+        }
+        pulsing = false
+        withAnimation(.easeInOut(duration: 1.05).repeatForever(autoreverses: true)) {
+            pulsing = true
+        }
     }
 }
 

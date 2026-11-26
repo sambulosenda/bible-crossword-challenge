@@ -42,6 +42,7 @@ private struct CrosswordGameLoader: View {
     let entrySource: String
 
     @Environment(\.puzzleProvider) private var puzzleProvider
+    @Environment(\.adaptiveDifficulty) private var adaptive
     @State private var vm: GameViewModel?
 
     var body: some View {
@@ -51,14 +52,16 @@ private struct CrosswordGameLoader: View {
             Theme.gameCanvas
                 .ignoresSafeArea()
                 .onAppear {
-                    // Learning-window players get the shorter stall
-                    // thresholds — see `GameViewModel.isLearning`.
+                    // Learning-window and adaptive-gentle players get shorter
+                    // stall thresholds and verse-first help — see
+                    // `GameViewModel.isLearning` and `AdaptiveDifficulty`.
+                    let inBeginnerPath = BeginnerPath.contains(puzzle, provider: puzzleProvider)
+                    let gentle = adaptive.recommendation(totalCompleted: profile.totalPuzzlesCompleted).isGentle
                     vm = GameViewModel(
                         puzzle: puzzle,
-                        learning: profile.isStillLearning ||
-                            (BeginnerPath.contains(puzzle, provider: puzzleProvider) &&
-                             !profile.completedQuestIDs.contains(BeginnerPath.questID)),
-                        prefersVerseHelp: BeginnerPath.contains(puzzle, provider: puzzleProvider)
+                        learning: gentle ||
+                            (inBeginnerPath && !profile.completedQuestIDs.contains(BeginnerPath.questID)),
+                        prefersVerseHelp: gentle || inBeginnerPath
                     )
                 }
         }
@@ -81,6 +84,7 @@ struct CrosswordGameScreen: View {
     @Environment(\.notifications) private var notifications
     @Environment(\.gameCenter) private var gameCenter
     @Environment(\.challengeService) private var challengeService
+    @Environment(\.adaptiveDifficulty) private var adaptive
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -1853,6 +1857,13 @@ struct CrosswordGameScreen: View {
                 analytics.log(.questCompleted(id: quest.id))
             }
             finishedCollection = !finishedPacks.isEmpty || !finishedQuests.isEmpty
+            if incomingChallenge == nil {
+                adaptive.recordCompletion(
+                    puzzleID: puzzle.id,
+                    isMini: puzzle.isMini,
+                    hintsUsed: vm.hintsUsed
+                )
+            }
         }
 
         let unlocked = Achievements.newlyUnlocked(for: profile)
@@ -1975,6 +1986,15 @@ struct CrosswordGameScreen: View {
             keyPresses: vm.keyPresses,
             exitPath: exitPath
         ))
+        // Record real departures (not brief backgrounding) so adaptive
+        // difficulty can offer a gentler Mini warm-up after back-to-back stalls.
+        if exitPath != "background", incomingChallenge == nil {
+            adaptive.recordAbandon(
+                puzzleID: puzzle.id,
+                isMini: puzzle.isMini,
+                fillPercent: fillPercent
+            )
+        }
     }
 
     /// Whole-grid fill as a 0–100 int — the one convention `puzzle_abandoned`

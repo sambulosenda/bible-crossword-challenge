@@ -465,6 +465,9 @@ enum AnalyticsEvent {
     case printableExported(kind: String, id: String, method: String, includeAnswerKey: Bool, largePrint: Bool)
     /// Offline Scripture or memory-verse read-aloud started (`AVSpeechSynthesizer`).
     case audioPlayed(source: String, mode: String, count: Int)
+    /// Adaptive first-week difficulty steered Today past the fixed 3-solve
+    /// learning window toward the gentler 7×7 Mini lead.
+    case adaptivePathSteered(reason: String, totalCompleted: Int)
     // MetricKit diagnostics, forwarded by `CrashReporter` on the launch after
     // the event. The app has no crash SDK, and in the 30 days to 2026-09-03,
     // 19 of 51 day-0 non-finishers on 2.0+ builds logged a puzzle start and
@@ -571,6 +574,7 @@ enum AnalyticsEvent {
         case .printableOpened: return "printable_opened"
         case .printableExported: return "printable_exported"
         case .audioPlayed: return "audio_played"
+        case .adaptivePathSteered: return "adaptive_path_steered"
         case .appCrash: return "app_crash"
         case .appHang: return "app_hang"
         }
@@ -837,6 +841,8 @@ enum AnalyticsEvent {
             ]
         case .audioPlayed(let source, let mode, let count):
             return ["source": source, "mode": mode, "count": count]
+        case .adaptivePathSteered(let reason, let totalCompleted):
+            return ["reason": reason, "total_completed": totalCompleted]
         case .appCrash(let signal, let exceptionType, let exceptionCode, let reason, let build, let os, let frames, let appFrames):
             return [
                 // -1 stands in for "not reported" — a dictionary of Any can't

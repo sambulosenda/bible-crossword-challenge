@@ -301,6 +301,7 @@ struct CrosswordGridView: View {
                             showError: vm.autoCheck || cell.isCheckedWrong,
                             showCorrect: showCorrectOverlay,
                             flash: flashing.contains(pos),
+                            pulseSelection: !Self.hidesSelection && vm.selected == pos && vm.showsFirstTurnCue && cell.entry == nil,
                             clueContext: cell.isBlock ? "" : vm.clueContext(at: pos),
                             onTap: { vm.tapCell(pos) }
                         )

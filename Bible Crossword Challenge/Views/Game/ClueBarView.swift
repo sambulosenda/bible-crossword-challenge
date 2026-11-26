@@ -237,7 +237,7 @@ struct ClueBarView: View {
     /// few seconds, to the player least likely to notice grey.
     private func labelTail(for slot: Slot) -> Text {
         vm.showsFirstTurnCue
-            ? Text("Your turn").foregroundStyle(Theme.accent)
+            ? Text("Tap a letter below").foregroundStyle(Theme.accent)
             : Text("\(slot.length) letters")
     }
 
@@ -344,7 +344,10 @@ struct ClueBarView: View {
             .lineLimit(1)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(Color(.tertiarySystemFill), in: .capsule)
+            .background(
+                verseNudgeActive ? Theme.accent.opacity(0.16) : Color(.tertiarySystemFill),
+                in: .capsule
+            )
             // Sized before the countdown beside it: sharing the line with
             // "2 clues to go!" it was squeezed to "Ve…" (2026-11-04). The
             // countdown can shrink; the control can't.
