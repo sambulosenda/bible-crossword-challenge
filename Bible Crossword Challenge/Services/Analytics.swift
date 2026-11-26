@@ -459,6 +459,10 @@ enum AnalyticsEvent {
     /// source `piece_by_piece`; a verse added from it, `memory_verse_added`
     /// with source `piece_by_piece`.
     case pieceByPieceFinished(puzzleID: String, seconds: Int, wrongFits: Int, pieces: Int, decoys: Int)
+    /// Printable PDF preview opened from a puzzle, pack, or Journey (Premium).
+    case printableOpened(kind: String, id: String, puzzleCount: Int)
+    /// Printable PDF actually sent to AirPrint or a Share Sheet destination.
+    case printableExported(kind: String, id: String, method: String, includeAnswerKey: Bool, largePrint: Bool)
     // MetricKit diagnostics, forwarded by `CrashReporter` on the launch after
     // the event. The app has no crash SDK, and in the 30 days to 2026-09-03,
     // 19 of 51 day-0 non-finishers on 2.0+ builds logged a puzzle start and
@@ -562,6 +566,8 @@ enum AnalyticsEvent {
         case .clueOfDayFinished: return "clue_of_day_finished"
         case .pieceByPieceOpened: return "piece_by_piece_opened"
         case .pieceByPieceFinished: return "piece_by_piece_finished"
+        case .printableOpened: return "printable_opened"
+        case .printableExported: return "printable_exported"
         case .appCrash: return "app_crash"
         case .appHang: return "app_hang"
         }
@@ -816,6 +822,16 @@ enum AnalyticsEvent {
             return ["puzzle_id": puzzleID, "state": state]
         case .pieceByPieceFinished(let puzzleID, let seconds, let wrongFits, let pieces, let decoys):
             return ["puzzle_id": puzzleID, "seconds": seconds, "wrong_fits": wrongFits, "pieces": pieces, "decoys": decoys]
+        case .printableOpened(let kind, let id, let puzzleCount):
+            return ["kind": kind, "id": id, "puzzle_count": puzzleCount]
+        case .printableExported(let kind, let id, let method, let includeAnswerKey, let largePrint):
+            return [
+                "kind": kind,
+                "id": id,
+                "method": method,
+                "include_answer_key": includeAnswerKey,
+                "large_print": largePrint,
+            ]
         case .appCrash(let signal, let exceptionType, let exceptionCode, let reason, let build, let os, let frames, let appFrames):
             return [
                 // -1 stands in for "not reported" — a dictionary of Any can't

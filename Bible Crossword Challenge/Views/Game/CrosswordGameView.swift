@@ -121,9 +121,10 @@ struct CrosswordGameScreen: View {
     /// a fold sizes the pane instead. See `foldedLikeLaptop`.
     @State private var hingeSlack: CGFloat = 0
     @State private var showCompletion = false
-    @State private var showPaywall = false
-    /// Who opened `showPaywall`: the wall's chip or the hint sheet's link.
-    @State private var paywallSource = PaywallSource.hintLimit
+    /// Non-nil presents the paywall with the exact entry point that opened it.
+    @State private var paywallSource: PaywallSource?
+    /// Non-nil presents the printable PDF sheet for this puzzle (Premium).
+    @State private var printDocument: PrintablePDF.Document?
     @State private var showHintSheet = false
     /// Bumped to bounce the hints button: the `.hints` stall nudge.
     @State private var hintBounce = 0
@@ -671,8 +672,13 @@ struct CrosswordGameScreen: View {
         .sheet(item: $clueReaderTarget) { target in
             ReaderModal(target: target)
         }
-        .sheet(isPresented: $showPaywall) {
-            PaywallView(source: paywallSource)
+        .sheet(item: $paywallSource) { source in
+            PaywallView(source: source)
+        }
+        .sheet(item: $printDocument, onDismiss: {
+            if verseHintTarget == nil { vm.isTimerSuppressed = false }
+        }) { document in
+            PrintPreviewSheet(document: document)
         }
         .sheet(isPresented: $showHintSheet, onDismiss: resolveHintSheet) {
             HintSheet(
@@ -1234,6 +1240,25 @@ struct CrosswordGameScreen: View {
                     }
                 }
             }
+            Section {
+                Button {
+                    if store.isPremium {
+                        vm.isTimerSuppressed = true
+                        vm.pauseTimer()
+                        printDocument = PrintablePDF.Document(puzzle: puzzle)
+                    } else {
+                        paywallSource = .print
+                    }
+                } label: {
+                    if store.isPremium {
+                        Label("Print Puzzle", systemImage: "printer")
+                    } else {
+                        Text("Print Puzzle")
+                        Text("Premium")
+                        Image(systemName: "printer")
+                    }
+                }
+            }
             // The give-up, last and on its own: not on the hint sheet, where
             // it sat one row from the letter a stuck player wanted.
             Section {
@@ -1482,7 +1507,6 @@ struct CrosswordGameScreen: View {
             Button {
                 withAnimation(.snappy) { showHintLimitNote = false }
                 paywallSource = .hintLimit
-                showPaywall = true
             } label: {
                 // Explicit: the container's accent foreground otherwise
                 // cascades into the label and paints it accent-on-accent.
@@ -1693,7 +1717,6 @@ struct CrosswordGameScreen: View {
         case .verse: useVerseHint()
         case .premium:
             paywallSource = .hintSheet
-            showPaywall = true
         }
     }
 

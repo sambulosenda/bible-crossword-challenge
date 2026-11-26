@@ -55,7 +55,8 @@ struct QuestDetailView: View {
     @Environment(StoreService.self) private var store
     @Query private var records: [PuzzleRecord]
 
-    @State private var showPaywall = false
+    @State private var paywallSource: PaywallSource?
+    @State private var printDocument: PrintablePDF.Document?
     @State private var headerScrolledAway = false
 
     private var steps: [Puzzle] { puzzleProvider.puzzles(in: quest) }
@@ -95,17 +96,36 @@ struct QuestDetailView: View {
         }
         .background(Theme.background)
         .safeAreaInset(edge: .bottom) {
-            if isLocked { CollectionLockedOffer { showPaywall = true } }
+            if isLocked { CollectionLockedOffer { paywallSource = .questLocked } }
         }
         // White bar items over the cover; the system's own once it has
         // scrolled away and the bar sits on the paper.
         .navigationTitle(quest.title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    if store.isPremium {
+                        printDocument = PrintablePDF.Document(quest: quest, puzzles: steps)
+                    } else {
+                        paywallSource = .print
+                    }
+                } label: {
+                    Label("Print Journey", systemImage: "printer")
+                }
+                .accessibilityHint(store.isPremium
+                    ? "Creates a printable PDF booklet for this Journey"
+                    : "Opens Premium plans to print this Journey")
+            }
+        }
         // The header names the screen; the bar takes the name over only once
         // the header has scrolled under it.
         .revealedTitle(quest.title, when: headerScrolledAway)
-        .sheet(isPresented: $showPaywall) {
-            PaywallView(source: .questLocked)
+        .sheet(item: $paywallSource) { source in
+            PaywallView(source: source)
+        }
+        .sheet(item: $printDocument) { document in
+            PrintPreviewSheet(document: document)
         }
         // questCompleted is logged in the game screen's completion hook, so it
         // fires exactly once even if this screen is never revisited.
@@ -215,7 +235,7 @@ struct QuestDetailView: View {
     private func stepRow(index: Int, puzzle: Puzzle, state: StepState) -> some View {
         if isLocked {
             Button {
-                showPaywall = true
+                paywallSource = .questLocked
             } label: {
                 row(index: index, puzzle: puzzle, state: .upcoming)
             }

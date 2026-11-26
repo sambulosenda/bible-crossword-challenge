@@ -52,7 +52,8 @@ struct PackDetailView: View {
     @Environment(StoreService.self) private var store
     @Query private var records: [PuzzleRecord]
 
-    @State private var showPaywall = false
+    @State private var paywallSource: PaywallSource?
+    @State private var printDocument: PrintablePDF.Document?
 
     private var puzzles: [Puzzle] { puzzleProvider.puzzles(in: pack) }
     private var isLocked: Bool { pack.isPremium && !store.isPremium }
@@ -75,21 +76,40 @@ struct PackDetailView: View {
         return packPage(puzzles: puzzles, recordsByID: recordsByID, progress: progress)
         .background(Theme.background)
         .safeAreaInset(edge: .bottom) {
-            if isLocked { CollectionLockedOffer { showPaywall = true } }
+            if isLocked { CollectionLockedOffer { paywallSource = .packLocked } }
         }
         .navigationTitle(pack.title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    if store.isPremium {
+                        printDocument = PrintablePDF.Document(pack: pack, puzzles: puzzles)
+                    } else {
+                        paywallSource = .print
+                    }
+                } label: {
+                    Label("Print Pack", systemImage: "printer")
+                }
+                .accessibilityHint(store.isPremium
+                    ? "Creates a printable PDF booklet for this pack"
+                    : "Opens Premium plans to print this pack")
+            }
+        }
         // The header names the screen; the bar takes the name over only once
         // the header has scrolled under it.
         .revealedTitle(pack.title, when: headerScrolledAway)
-        .sheet(isPresented: $showPaywall) {
+        .sheet(item: $paywallSource) { source in
             // A seasonal pack gets its name into the promise: "the collections
             // are waiting" is true all year, and this one isn't.
             PaywallView(
-                source: .packLocked,
-                subject: pack.isSeasonal ? pack.title : nil,
+                source: source,
+                subject: source == .packLocked && pack.isSeasonal ? pack.title : nil,
                 contextPackID: pack.id
             )
+        }
+        .sheet(item: $printDocument) { document in
+            PrintPreviewSheet(document: document)
         }
         // packCompleted is logged where it happens — the game screen's
         // completion hook — so it fires exactly once, even if this view is
@@ -406,7 +426,7 @@ struct PackDetailView: View {
 
     private func lockedRow(_ puzzle: Puzzle, index: Int, among puzzles: [Puzzle]) -> some View {
         Button {
-            showPaywall = true
+            paywallSource = .packLocked
         } label: {
             TrackRow(
                 number: index + 1,

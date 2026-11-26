@@ -28,7 +28,7 @@ struct PaywallSourceTests {
     /// have. Each owes them a line about that, not the standing promise.
     private static let wallSources: [PaywallSource] = [
         .hintLimit, .hintLimitCard, .archive, .pastPuzzles, .packLocked, .packCompletion,
-        .questLocked, .journey,
+        .questLocked, .journey, .print,
         // Not a wall, but asked mid-solve from the hint sheet, so it opens
         // on the hint line rather than the standing promise.
         .hintSheet,
@@ -105,6 +105,8 @@ struct PaywallSourceTests {
             "past_puzzles",
             // 2026-11-24: Premium's weekly freeze, under the streak in its sheet.
             "streak_freeze",
+            // 2026-11-26: printable PDF export from puzzle, pack, or Journey.
+            "print",
         ]
         #expect(Set(PaywallSource.allCases.map(\.rawValue)) == expected)
     }

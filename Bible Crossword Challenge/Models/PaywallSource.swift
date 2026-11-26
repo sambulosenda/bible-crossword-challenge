@@ -25,7 +25,8 @@
 
 /// Where a paywall was opened from. Drives both the promise at the top of the
 /// screen and the attribution on every event the screen emits.
-enum PaywallSource: String, CaseIterable, Hashable {
+enum PaywallSource: String, CaseIterable, Hashable, Identifiable {
+    var id: String { rawValue }
     /// The daily hint quota ran out and the player tapped "Unlimited" on the
     /// inline notice.
     case hintLimit = "hint_limit"
@@ -66,6 +67,8 @@ enum PaywallSource: String, CaseIterable, Hashable {
     case pathGraduation = "path_graduation"
     /// A locked puzzle in a book on the Bible map.
     case journey
+    /// Exporting a printable PDF of a puzzle, pack, or Journey.
+    case print
     /// The one re-offer a player gets after backing out of Apple's sheet.
     /// See `TrialReoffer`.
     case trialAbandon = "trial_abandon"
@@ -131,6 +134,9 @@ enum PaywallSource: String, CaseIterable, Hashable {
             // not the shelf. Said as puzzles, because every benefit under it
             // is about play — "all the way through" read as a reading offer.
             return "Every puzzle, in every book."
+        case .print:
+            // Printing for small groups, Sunday school, and family tables.
+            return "Print any puzzle\nfor the table."
         case .profile, .onboarding, .trialAbandon:
             // No wall behind them. A player who hasn't hit one needs telling
             // what the app is for, not what it withholds — and the re-offer
