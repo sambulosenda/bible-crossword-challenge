@@ -26,8 +26,11 @@ struct MemoryVerseListView: View {
     @Environment(\.puzzleProvider) private var puzzleProvider
     @Environment(\.analytics) private var analytics
     @Environment(\.scripture) private var scripture
+    @Environment(\.scriptureAudio) private var audio
     @Environment(StoreService.self) private var store
     @Query private var records: [PuzzleRecord]
+    @State private var recallPause = true
+    @State private var didLogOpen = false
 
     /// Well-known verses offered when the player's puzzles haven't given them
     /// any yet. Read from the bundled Bible once it has loaded, so the text
@@ -59,6 +62,131 @@ struct MemoryVerseListView: View {
         memoryVerses.entries.filter { !memoryVerses.isDue($0) && $0.isMastered }
     }
 
+    private static let playlistSessionID = "playlist:memory"
+
+    /// Due verses first when any are waiting for review; otherwise every held
+    /// verse in canonical order so a player can still review hands-free anytime.
+    private var playableVerses: [ScriptureAudio.PlaylistVerse] {
+        let ordered: [MemoryVerseStore.Entry] = due.isEmpty
+            ? (learning + mastered).sorted { canonSort($0.reference, $1.reference) }
+            : due.sorted { dueSort($0, $1) }
+        return ordered.map { ScriptureAudio.PlaylistVerse(reference: $0.reference, text: $0.verseText) }
+    }
+
+    private func togglePlaylist() {
+        if audio.isActive(sessionID: Self.playlistSessionID) {
+            audio.stop()
+            return
+        }
+        startPlaylist()
+    }
+
+    private func startPlaylist() {
+        let verses = playableVerses
+        guard !verses.isEmpty else { return }
+        audio.speakPlaylist(sessionID: Self.playlistSessionID, verses: verses, recallPause: recallPause)
+        analytics.log(.audioPlayed(
+            source: "memory_list",
+            mode: recallPause ? "playlist_recall" : "playlist_read",
+            count: verses.count
+        ))
+    }
+
+    private var handsFreePlayerBar: some View {
+        VStack(spacing: Theme.Spacing.s) {
+            HStack(spacing: Theme.Spacing.s) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(audio.currentLabel ?? "Memory Verses")
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                    Text("\(audio.currentItemIndex + 1) of \(max(audio.totalItems, 1)) · \(recallPause ? "Recall pause" : "Read aloud")")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+                Spacer(minLength: Theme.Spacing.s)
+                Button {
+                    recallPause.toggle()
+                    startPlaylist()
+                } label: {
+                    Text(recallPause ? "Recall" : "Read")
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Theme.accent.opacity(0.14), in: .capsule)
+                        .foregroundStyle(Theme.accent)
+                }
+                .accessibilityLabel(recallPause ? "Recall pause mode" : "Read aloud mode")
+                .accessibilityHint("Switches between pausing before each verse and reading straight through")
+
+                Button {
+                    audio.speed = audio.speed.next
+                } label: {
+                    Text(audio.speed.label)
+                        .font(.caption.weight(.semibold))
+                        .monospacedDigit()
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(Color.primary.opacity(0.08), in: .capsule)
+                        .foregroundStyle(.primary)
+                }
+                .accessibilityLabel("Reading speed \(audio.speed.label)")
+
+                Button {
+                    audio.stop()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 28, height: 28)
+                }
+                .accessibilityLabel("Stop listening")
+            }
+
+            HStack(spacing: Theme.Spacing.xl) {
+                Button {
+                    audio.skipItem(by: -1)
+                } label: {
+                    Image(systemName: "backward.fill")
+                        .font(.body)
+                        .frame(width: 36, height: 32)
+                }
+                .disabled(audio.currentItemIndex == 0)
+                .accessibilityLabel("Previous verse")
+
+                Button {
+                    audio.togglePause()
+                } label: {
+                    Image(systemName: audio.isPaused ? "play.fill" : "pause.fill")
+                        .font(.title3.weight(.semibold))
+                        .frame(width: 44, height: 32)
+                }
+                .accessibilityLabel(audio.isPaused ? "Resume" : "Pause")
+
+                Button {
+                    audio.skipItem(by: 1)
+                } label: {
+                    Image(systemName: "forward.fill")
+                        .font(.body)
+                        .frame(width: 36, height: 32)
+                }
+                .disabled(audio.currentItemIndex >= max(audio.totalItems - 1, 0))
+                .accessibilityLabel("Next verse")
+            }
+            .foregroundStyle(.primary)
+        }
+        .padding(.horizontal, Theme.Spacing.m)
+        .padding(.vertical, Theme.Spacing.s + 2)
+        .background(.ultraThinMaterial, in: .rect(cornerRadius: Theme.cornerRadius, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
+        }
+        .padding(.horizontal, Theme.Spacing.m)
+        .padding(.bottom, Theme.Spacing.s)
+        .frame(maxWidth: 560)
+    }
+
     /// A free player holding `freeVerseLimit` unmastered verses. The cap stays;
     /// what it opened changed. It used to open the paywall — 70 times from 10
     /// players in the 30 days to 2026-10-03, with no taps — so now the list
@@ -79,7 +207,40 @@ struct MemoryVerseListView: View {
         .navigationTitle("Memory Verses")
         .navigationBarTitleDisplayMode(.large)
         .background(Theme.background)
-        .onAppear { analytics.log(.memoryListOpened(source: source)) }
+        .toolbar {
+            if !playableVerses.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    let listening = audio.isActive(sessionID: Self.playlistSessionID)
+                    Button {
+                        togglePlaylist()
+                    } label: {
+                        Label(
+                            listening ? "Stop listening" : (due.isEmpty ? "Listen to verses" : "Listen to due verses"),
+                            systemImage: listening ? "speaker.wave.2.fill" : "headphones"
+                        )
+                    }
+                    .tint(listening ? Theme.accent : nil)
+                    .accessibilityHint(listening
+                        ? "Stops hands-free playback"
+                        : "Plays your verses hands-free with recall pauses")
+                }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if audio.isActive(sessionID: Self.playlistSessionID) {
+                handsFreePlayerBar
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.spring(duration: 0.3), value: audio.isActive(sessionID: Self.playlistSessionID))
+        .onAppear {
+            guard !didLogOpen else { return }
+            didLogOpen = true
+            analytics.log(.memoryListOpened(source: source))
+        }
+        .onDisappear {
+            audio.stopIfActive(sessionID: Self.playlistSessionID)
+        }
         .task {
             await scripture.preload()
             starters = Self.starterReferences.compactMap { reference in

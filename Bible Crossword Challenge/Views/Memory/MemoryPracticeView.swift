@@ -27,6 +27,7 @@ struct MemoryPracticeView: View {
 
     @Environment(\.memoryVerses) private var memoryVerses
     @Environment(\.analytics) private var analytics
+    @Environment(\.scriptureAudio) private var audio
     @Environment(\.dismiss) private var dismiss
     @AppStorage("autoCheckErrors") private var autoCheckErrors = false
 
@@ -60,7 +61,13 @@ struct MemoryPracticeView: View {
         .toolbar(.hidden, for: .tabBar)
         .background(Theme.background)
         .onAppear { setUpIfNeeded() }
-        .sheet(isPresented: $showPeek) { peekSheet }
+        .onDisappear {
+            audio.stopIfActive(sessionID: recallSessionID)
+            audio.stopIfActive(sessionID: peekSessionID)
+        }
+        .sheet(isPresented: $showPeek, onDismiss: {
+            audio.stopIfActive(sessionID: peekSessionID)
+        }) { peekSheet }
         .sheet(item: $outcome) { completionSheet($0) }
     }
 
@@ -194,6 +201,29 @@ struct MemoryPracticeView: View {
         .onAppear { gridFocused = true }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                let listening = audio.isActive(sessionID: recallSessionID)
+                Button {
+                    if !listening {
+                        analytics.log(.audioPlayed(source: "memory_practice", mode: "recall", count: 1))
+                    }
+                    audio.speakRecall(
+                        sessionID: recallSessionID,
+                        reference: entry.reference,
+                        verseText: entry.verseText,
+                        blankedWordIndices: remainingBlankIndices(vm: vm, built: built)
+                    )
+                } label: {
+                    Label(
+                        listening ? "Stop recall audio" : "Listen & Recall",
+                        systemImage: listening ? "stop.circle.fill" : "speaker.wave.2"
+                    )
+                }
+                .tint(listening ? Theme.accent : nil)
+                .accessibilityHint(listening
+                    ? "Stops reading the verse"
+                    : "Reads visible words aloud and pauses on hidden blanks")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button {
                         vm.revealLetter()
@@ -252,6 +282,25 @@ struct MemoryPracticeView: View {
                 Text(entry.reference)
                     .font(.headline)
                     .foregroundStyle(Theme.accent)
+                let listening = audio.isActive(sessionID: peekSessionID)
+                Button {
+                    if !listening {
+                        analytics.log(.audioPlayed(source: "memory_practice", mode: "verse", count: 1))
+                    }
+                    audio.speakVerse(
+                        sessionID: peekSessionID,
+                        reference: entry.reference,
+                        text: entry.verseText
+                    )
+                } label: {
+                    Label(
+                        listening ? "Stop listening" : "Listen to verse",
+                        systemImage: listening ? "stop.circle.fill" : "speaker.wave.2"
+                    )
+                    .font(.subheadline.weight(.medium))
+                }
+                .buttonStyle(.borderless)
+                .tint(Theme.accent)
             }
             Text("Peeking keeps this round from raising your mastery level.")
                 .font(.footnote)
@@ -341,6 +390,24 @@ struct MemoryPracticeView: View {
         }
         let days = max(1, Calendar.current.dateComponents([.day], from: last, to: due).day ?? 1)
         return days == 1 ? "a day" : "\(days) days"
+    }
+
+    // MARK: - Audio
+
+    private var recallSessionID: String { "recall:\(referenceKey)" }
+    private var peekSessionID: String { "peek:\(referenceKey)" }
+
+    /// Blanked words the player hasn't solved yet, so Listen & Recall speaks
+    /// every word already recalled and pauses only on the blanks still open.
+    private func remainingBlankIndices(vm: GameViewModel, built: MemoryCloze.Built) -> Set<Int> {
+        let slots = vm.allSlots.sorted { $0.number < $1.number }
+        var remaining: Set<Int> = []
+        for idx in built.blankedWordIndices {
+            guard slots.indices.contains(idx) else { continue }
+            let solved = slots[idx].positions.allSatisfy { vm.grid[$0.row][$0.col].isCorrect }
+            if !solved { remaining.insert(idx) }
+        }
+        return remaining
     }
 }
 

@@ -113,6 +113,7 @@ struct CompletionView: View {
     @Environment(\.requestReview) private var requestReview
     @Environment(\.puzzleProvider) private var puzzleProvider
     @Environment(\.readerRouter) private var readerRouter
+    @Environment(\.scriptureAudio) private var audio
     @Environment(\.memoryVerses) private var memoryVerses
     @Environment(\.analytics) private var analytics
     @Environment(\.challengeService) private var challengeService
@@ -310,6 +311,7 @@ struct CompletionView: View {
         }
         .onDisappear {
             delayedAsks.forEach { $0.cancel() }
+            audio.stopIfActive(sessionID: verseAudioSessionID)
         }
         .sheet(isPresented: $showReturnDaySheet, onDismiss: {
             // Marked on the way out, whichever way it closed — a swipe-down
@@ -1629,9 +1631,35 @@ struct CompletionView: View {
                 .tracking(-0.2)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(puzzle.reference)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m) {
+                Text(puzzle.reference)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: Theme.Spacing.s)
+                if !puzzle.verse.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    let listening = audio.isActive(sessionID: verseAudioSessionID)
+                    Button {
+                        if !listening {
+                            analytics.log(.audioPlayed(source: "completion", mode: "verse", count: 1))
+                        }
+                        audio.speakVerse(
+                            sessionID: verseAudioSessionID,
+                            reference: puzzle.reference,
+                            text: puzzle.verse
+                        )
+                    } label: {
+                        Label(
+                            listening ? "Stop" : "Listen",
+                            systemImage: listening ? "stop.circle.fill" : "speaker.wave.2"
+                        )
+                        .font(.subheadline.weight(.medium))
+                        .labelStyle(VerseRowLabelStyle())
+                    }
+                    .buttonStyle(.borderless)
+                    .tint(Theme.accent)
+                    .accessibilityHint(listening ? "Stops reading the verse aloud" : "Reads the verse aloud")
+                }
+            }
             // The two doors on one line, falling back to two where they
             // don't fit (large text, a narrow fold).
             ViewThatFits(in: .horizontal) {
@@ -1642,6 +1670,8 @@ struct CompletionView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+
+    private var verseAudioSessionID: String { "completion:\(puzzle.id)" }
 
     @ViewBuilder
     private var verseLinks: some View {

@@ -15,7 +15,7 @@ import SwiftUI
 
 /// What a verse's touch-and-hold menu offers.
 enum VerseAction: String {
-    case memorize, bookmark, share, copy
+    case listen, memorize, bookmark, share, copy
 }
 
 /// The chapter a reading plan asked for. The matching page shows a footer
@@ -46,6 +46,7 @@ struct ChapterReaderView: View {
     @Environment(\.analytics) private var analytics
     @Environment(\.memoryVerses) private var memoryVerses
     @Environment(\.bookmarks) private var bookmarks
+    @Environment(\.scriptureAudio) private var audio
     @Environment(\.displayScale) private var displayScale
     @Environment(\.dismiss) private var dismiss
     @Environment(StoreService.self) private var store
@@ -102,6 +103,18 @@ struct ChapterReaderView: View {
         .toolbarVisibility(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    toggleChapterAudio()
+                } label: {
+                    Label(
+                        isListeningHere ? "Stop listening" : "Listen",
+                        systemImage: isListeningHere ? "speaker.wave.2.fill" : "speaker.wave.2"
+                    )
+                }
+                .tint(isListeningHere ? Theme.accent : nil)
+                .disabled(locations.isEmpty)
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button { fontSize = min(fontSize + 2, 30) } label: { Label("Larger text", systemImage: "textformat.size.larger") }
                         .disabled(fontSize >= 30)
@@ -125,25 +138,43 @@ struct ChapterReaderView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if let toast {
-                Text(toast)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.onInk)
-                    .padding(.horizontal, Theme.Spacing.l)
-                    .padding(.vertical, Theme.Spacing.s)
-                    .background(Theme.ink, in: .capsule)
-                    .padding(.bottom, Theme.Spacing.xl)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .accessibilityAddTraits(.updatesFrequently)
+            VStack(spacing: Theme.Spacing.s) {
+                if let toast {
+                    Text(toast)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.onInk)
+                        .padding(.horizontal, Theme.Spacing.l)
+                        .padding(.vertical, Theme.Spacing.s)
+                        .background(Theme.ink, in: .capsule)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .accessibilityAddTraits(.updatesFrequently)
+                }
+                if isListeningHere {
+                    chapterAudioBar
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
+            .padding(.bottom, Theme.Spacing.l)
         }
         .animation(.spring(duration: 0.35), value: toast)
+        .animation(.spring(duration: 0.3), value: isListeningHere)
         .sensoryFeedback(.success, trigger: toast) { _, new in new != nil }
         .onChange(of: selection) { _, i in
             persist(i)
-            if didSettle { pageTurns += 1 }
+            if didSettle {
+                pageTurns += 1
+                // Turning the page stops the previous chapter's narration so
+                // audio never falls behind what's on screen.
+                if let active = audio.activeSessionID, active.hasPrefix("chapter:"),
+                   active != currentChapterSessionID {
+                    audio.stop()
+                }
+            }
         }
         .onDisappear {
+            if let sessionID = currentChapterSessionID {
+                audio.stopIfActive(sessionID: sessionID)
+            }
             if locations.indices.contains(selection) {
                 recentRaw = RecentChapters.recording(
                     book: locations[selection].book, chapter: locations[selection].chapter.number, in: recentRaw
@@ -177,6 +208,8 @@ struct ChapterReaderView: View {
         let isPlanChapter: Bool = planChapter == PlanChapter(book: loc.book, chapter: loc.chapter.number)
         let next = locations.indices.contains(i + 1) ? locations[i + 1] : nil
         let puzzleBook = showsPuzzleLink ? BibleCanon.book(named: loc.book) : nil
+        let sessionID = chapterSessionID(for: loc)
+        let speakingVerse = audio.activeSessionID == sessionID ? audio.currentVerseNumber : nil
         return ChapterPage(
             book: loc.book,
             chapter: loc.chapter,
@@ -186,6 +219,7 @@ struct ChapterReaderView: View {
             puzzleCount: puzzleBook.map { puzzlesByBook[$0.name] ?? 0 } ?? 0,
             fontSize: fontSize,
             highlight: i == startIndex ? highlightVerse : nil,
+            speakingVerse: speakingVerse,
             scrolledPast: $scrolledPastVerse,
             bookmarked: bookmarked,
             memorizable: { verse in memorizeState(for: verse, in: loc) },
@@ -264,6 +298,8 @@ struct ChapterReaderView: View {
         let reference = reference(for: verse, in: loc)
         analytics.log(.verseAction(kind: action.rawValue, reference: reference))
         switch action {
+        case .listen:
+            startChapterAudio(for: loc, startingAt: verse.number)
         case .memorize:
             // Same gate as starting a candidate from the memory list. The menu
             // already reads "shelf full" in this state; this covers a shelf
@@ -308,6 +344,92 @@ struct ChapterReaderView: View {
         onPlanChapterRead?()
         dismiss()
     }
+
+    // MARK: - Audio
+
+    private func chapterSessionID(for loc: ChapterLoc) -> String {
+        "chapter:\(loc.book):\(loc.chapter.number)"
+    }
+
+    private var currentChapterSessionID: String? {
+        guard locations.indices.contains(selection) else { return nil }
+        return chapterSessionID(for: locations[selection])
+    }
+
+    private var isListeningHere: Bool {
+        guard let sessionID = currentChapterSessionID else { return false }
+        return audio.isActive(sessionID: sessionID)
+    }
+
+    private func toggleChapterAudio() {
+        guard locations.indices.contains(selection) else { return }
+        let loc = locations[selection]
+        let sessionID = chapterSessionID(for: loc)
+        if audio.isActive(sessionID: sessionID) {
+            audio.stop()
+        } else {
+            let startVerse = (selection == startIndex) ? highlightVerse : nil
+            startChapterAudio(for: loc, startingAt: startVerse)
+        }
+    }
+
+    private func startChapterAudio(for loc: ChapterLoc, startingAt verse: Int?) {
+        let sessionID = chapterSessionID(for: loc)
+        audio.speakChapter(sessionID: sessionID, book: loc.book, chapter: loc.chapter, startingAt: verse)
+        analytics.log(.audioPlayed(source: "reader", mode: "chapter", count: loc.chapter.verses.count))
+    }
+
+    private var chapterAudioBar: some View {
+        HStack(spacing: Theme.Spacing.m) {
+            Button {
+                audio.togglePause()
+            } label: {
+                Image(systemName: audio.isPaused ? "play.fill" : "pause.fill")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 32, height: 32)
+            }
+            .accessibilityLabel(audio.isPaused ? "Resume reading" : "Pause reading")
+
+            Text(audio.currentVerseNumber.map { "\(currentTitle):\($0)" } ?? currentTitle)
+                .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+
+            Spacer(minLength: Theme.Spacing.s)
+
+            Button {
+                audio.speed = audio.speed.next
+            } label: {
+                Text(audio.speed.label)
+                    .font(.caption.weight(.semibold))
+                    .monospacedDigit()
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Color.primary.opacity(0.08), in: .capsule)
+            }
+            .accessibilityLabel("Reading speed \(audio.speed.label)")
+            .accessibilityHint("Changes playback speed")
+
+            Button {
+                audio.stop()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 28, height: 28)
+            }
+            .accessibilityLabel("Stop reading")
+        }
+        .foregroundStyle(.primary)
+        .padding(.horizontal, Theme.Spacing.m)
+        .padding(.vertical, Theme.Spacing.s)
+        .background(.ultraThinMaterial, in: .capsule)
+        .overlay {
+            Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
+        }
+        .padding(.horizontal, Theme.Spacing.l)
+        .frame(maxWidth: 420)
+    }
 }
 
 // MARK: - One chapter's text
@@ -324,6 +446,7 @@ private struct ChapterPage: View {
     let puzzleCount: Int
     let fontSize: Double
     var highlight: Int?
+    var speakingVerse: Int? = nil
     /// Set once the player scrolls this page by hand after a deep-linked
     /// verse has been brought into view. Only the highlighted page reports.
     @Binding var scrolledPast: Bool
@@ -774,6 +897,16 @@ private struct ChapterPage: View {
                 try? await Task.sleep(for: .milliseconds(600))
                 withAnimation(.easeOut(duration: 0.7)) { flashing = false }
             }
+            .onChange(of: speakingVerse) { _, verse in
+                guard let verse, verses.contains(where: { $0.number == verse }) else { return }
+                if reduceMotion {
+                    proxy.scrollTo(verse, anchor: .center)
+                } else {
+                    withAnimation(.easeInOut(duration: 0.35)) {
+                        proxy.scrollTo(verse, anchor: .center)
+                    }
+                }
+            }
             // A threshold, not any change: a settled page still reports tiny
             // offsets, and only a real drag should flip the flag — which then
             // stays flipped, so this writes state at most once.
@@ -893,7 +1026,9 @@ private struct ChapterPage: View {
             .padding(.horizontal, 6)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                (flashing && verse.number == highlight) ? Theme.accent.opacity(0.18) : .clear,
+                (flashing && verse.number == highlight)
+                    ? Theme.accent.opacity(0.18)
+                    : (speakingVerse == verse.number ? Theme.accent.opacity(0.11) : .clear),
                 in: .rect(cornerRadius: 8, style: .continuous)
             )
             .contentShape(.rect)
@@ -904,6 +1039,9 @@ private struct ChapterPage: View {
 
     @ViewBuilder
     private func verseMenu(_ verse: BibleVerse) -> some View {
+        Button { onAction(.listen, verse) } label: {
+            Label("Listen from here", systemImage: "speaker.wave.2")
+        }
         switch memorizable(verse) {
         case .available:
             Button { onAction(.memorize, verse) } label: {

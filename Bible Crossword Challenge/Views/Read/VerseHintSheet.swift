@@ -19,6 +19,7 @@ struct VerseHintSheet: View {
 
     @Environment(\.scripture) private var scripture
     @Environment(\.analytics) private var analytics
+    @Environment(\.scriptureAudio) private var audio
     @Environment(\.dismiss) private var dismiss
 
     @State private var window: [BibleVerse]?
@@ -43,6 +44,20 @@ struct VerseHintSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
                 }
+                if let window, !window.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        let listening = audio.isActive(sessionID: audioSessionID)
+                        Button {
+                            togglePassageAudio(verses: window)
+                        } label: {
+                            Label(
+                                listening ? "Stop listening" : "Listen",
+                                systemImage: listening ? "stop.circle.fill" : "speaker.wave.2"
+                            )
+                        }
+                        .tint(listening ? Theme.accent : nil)
+                    }
+                }
             }
             .navigationDestination(isPresented: $expanded) {
                 // No `source`: this sheet reports the visit, chapter included.
@@ -65,6 +80,7 @@ struct VerseHintSheet: View {
         // On the stack, not its root: the root disappears under the pushed
         // chapter too, and this must fire once, when the sheet goes.
         .onDisappear {
+            audio.stopIfActive(sessionID: audioSessionID)
             analytics.log(.readerClosed(
                 source: target.source,
                 seconds: Int(Date().timeIntervalSince(openedAt).rounded()),
@@ -76,6 +92,15 @@ struct VerseHintSheet: View {
     }
 
     private var reference: String { Self.reference(for: target) }
+    private var audioSessionID: String { "hint:\(target.id)" }
+
+    private func togglePassageAudio(verses: [BibleVerse]) {
+        if !audio.isActive(sessionID: audioSessionID) {
+            analytics.log(.audioPlayed(source: "hint_sheet", mode: "verse", count: verses.count))
+        }
+        let spoken = verses.map(\.text).joined(separator: " ")
+        audio.speakVerse(sessionID: audioSessionID, reference: reference, text: spoken)
+    }
 
     static func reference(for target: ReaderRouter.Target) -> String {
         if let verse = target.verse {
@@ -223,6 +248,8 @@ struct VerseHintPanel: View {
     let onOpenReader: () -> Void
 
     @Environment(\.scripture) private var scripture
+    @Environment(\.scriptureAudio) private var audio
+    @Environment(\.analytics) private var analytics
     @State private var verses: [BibleVerse]?
     @State private var chapterVerses: [BibleVerse]?
     @State private var height: CGFloat = 0
@@ -252,6 +279,24 @@ struct VerseHintPanel: View {
                     }
                 }
                 Spacer(minLength: Theme.Spacing.s)
+                if let activeVerses = (showsChapter ? chapterVerses : verses), !activeVerses.isEmpty {
+                    let listening = audio.isActive(sessionID: panelAudioSessionID)
+                    Button {
+                        if !listening {
+                            analytics.log(.audioPlayed(source: "hint_panel", mode: "verse", count: activeVerses.count))
+                        }
+                        let spoken = activeVerses.map(\.text).joined(separator: " ")
+                        audio.speakVerse(sessionID: panelAudioSessionID, reference: title, text: spoken)
+                    } label: {
+                        Image(systemName: listening ? "stop.circle.fill" : "speaker.wave.2")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(listening ? Theme.accent : .secondary)
+                            .frame(width: 44, height: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(listening ? "Stop listening" : "Listen to passage")
+                }
                 Button(action: onClose) {
                     Image(systemName: "xmark")
                         .font(.subheadline.weight(.semibold))
@@ -313,7 +358,12 @@ struct VerseHintPanel: View {
             verses = VerseHintSheet.window(around: target, in: scripture)
             chapterVerses = scripture.chapter(ScriptureRef(book: target.book, chapter: target.chapter))?.chapter.verses
         }
+        .onDisappear {
+            audio.stopIfActive(sessionID: panelAudioSessionID)
+        }
     }
+
+    private var panelAudioSessionID: String { "hint_panel:\(target.id)" }
 
     /// The chapter as running text at reading size, the clue's verse marked
     /// for as long as it stands, then the way on to the full reader.
