@@ -13,6 +13,7 @@
 //
 
 import SwiftUI
+import TipKit
 
 struct VerseHintSheet: View {
     let target: ReaderRouter.Target
@@ -296,6 +297,7 @@ struct VerseHintPanel: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(listening ? "Stop listening" : "Listen to passage")
+                    .popoverTip(NaturalVoiceTip())
                 }
                 Button(action: onClose) {
                     Image(systemName: "xmark")

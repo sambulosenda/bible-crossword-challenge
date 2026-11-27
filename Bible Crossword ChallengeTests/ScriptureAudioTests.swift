@@ -7,6 +7,7 @@
 //  spoiling answers, and hands-free memory-verse playlist timing.
 //
 
+import AVFoundation
 import Foundation
 import Testing
 @testable import Bible_Crossword_Challenge
@@ -115,5 +116,21 @@ struct ScriptureAudioTests {
         #expect(recall[0].itemIndex == 0)
         #expect(recall[2].itemIndex == 1)
         #expect(recall[2].label == "Psalm 23:1")
+    }
+
+    @Test("Only Apple's basic voices, or no voice at all, count as basic for the natural-voice tip")
+    func basicVoiceDetection() {
+        #expect(ScriptureAudio.isBasic(.default))
+        #expect(ScriptureAudio.isBasic(nil))
+        #expect(!ScriptureAudio.isBasic(.enhanced))
+        #expect(!ScriptureAudio.isBasic(.premium))
+    }
+
+    @Test("audio_played reports the voice quality as basic, enhanced or premium")
+    func voiceQualityLabels() {
+        #expect(ScriptureAudio.voiceQualityLabel(.default) == "basic")
+        #expect(ScriptureAudio.voiceQualityLabel(nil) == "basic")
+        #expect(ScriptureAudio.voiceQualityLabel(.enhanced) == "enhanced")
+        #expect(ScriptureAudio.voiceQualityLabel(.premium) == "premium")
     }
 }

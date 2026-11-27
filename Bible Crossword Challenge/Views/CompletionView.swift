@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import TipKit
 import SwiftData
 import StoreKit
 import Lottie
@@ -1658,6 +1659,7 @@ struct CompletionView: View {
                     .buttonStyle(.borderless)
                     .tint(Theme.accent)
                     .accessibilityHint(listening ? "Stops reading the verse aloud" : "Reads the verse aloud")
+                    .popoverTip(NaturalVoiceTip())
                 }
             }
             // The two doors on one line, falling back to two where they

@@ -114,6 +114,10 @@ final class ScriptureAudio {
     @ObservationIgnored private var queue: [Segment] = []
     @ObservationIgnored private var segmentIndex = 0
     @ObservationIgnored private var utteranceToSegment: [ObjectIdentifier: (generation: Int, index: Int)] = [:]
+    /// Whether the session now playing speaks in one of Apple's basic voices;
+    /// nil when nothing has played since the last stop. Read on stop to offer
+    /// `NaturalVoiceTip`.
+    @ObservationIgnored private var sessionUsedBasicVoice: Bool?
 
     init() {
         if let raw = UserDefaults.standard.string(forKey: Self.speedKey),
@@ -263,6 +267,7 @@ final class ScriptureAudio {
         utteranceToSegment.removeAll()
 
         let voice = Self.bestEnglishVoice()
+        sessionUsedBasicVoice = Self.isBasic(voice?.quality)
         activeSessionID = sessionID
         isPlaying = true
         isPaused = false
@@ -328,6 +333,10 @@ final class ScriptureAudio {
     }
 
     private func clearState() {
+        if let usedBasic = sessionUsedBasicVoice {
+            sessionUsedBasicVoice = nil
+            NaturalVoiceTip.readAloudEnded(usedBasicVoice: usedBasic)
+        }
         activeSessionID = nil
         isPlaying = false
         isPaused = false
@@ -376,6 +385,28 @@ final class ScriptureAudio {
             if lScore != rScore { return lScore < rScore }
             return lhs.name > rhs.name
         }
+    }
+
+    /// Apple's basic voices (quality `.default`) are the robotic-sounding ones
+    /// every phone ships with. No voice at all falls back to one of them.
+    static func isBasic(_ quality: AVSpeechSynthesisVoiceQuality?) -> Bool {
+        (quality ?? .default) == .default
+    }
+
+    /// The read-aloud voice's quality for analytics: "basic", "enhanced" or
+    /// "premium". Shows whether players download a better voice after
+    /// `NaturalVoiceTip`.
+    static func voiceQualityLabel(_ quality: AVSpeechSynthesisVoiceQuality?) -> String {
+        switch quality {
+        case .premium: return "premium"
+        case .enhanced: return "enhanced"
+        default: return "basic"
+        }
+    }
+
+    /// `voiceQualityLabel` for the voice read-aloud would use right now.
+    static func currentVoiceQualityLabel() -> String {
+        voiceQualityLabel(bestEnglishVoice()?.quality)
     }
 
     private static func voiceScore(_ voice: AVSpeechSynthesisVoice, targetLang: String) -> Int {

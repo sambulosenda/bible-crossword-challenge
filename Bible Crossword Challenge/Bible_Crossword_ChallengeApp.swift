@@ -8,6 +8,7 @@
 import SwiftUI
 import SwiftData
 import FirebaseCore
+import TipKit
 import os
 
 @main
@@ -40,6 +41,11 @@ struct Bible_Crossword_ChallengeApp: App {
         // launch cycle, so a delegate first assigned from a view's `.task` is
         // assigned too late and the tap opens the app at its front door.
         _ = NotificationService.shared
+        #if DEBUG
+        // Tips shown or closed in an earlier test launch stay gone otherwise.
+        if cleanSlate { try? Tips.resetDatastore() }
+        #endif
+        try? Tips.configure()
         do {
             container = try ModelContainer(
                 for: PlayerProfile.self, PuzzleRecord.self,

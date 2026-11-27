@@ -12,6 +12,7 @@
 //
 
 import SwiftUI
+import TipKit
 
 /// Navigation value pushing a practice session for a held verse.
 struct MemoryPracticeRoute: Hashable {
@@ -301,6 +302,7 @@ struct MemoryPracticeView: View {
                 }
                 .buttonStyle(.borderless)
                 .tint(Theme.accent)
+                .popoverTip(NaturalVoiceTip())
             }
             Text("Peeking keeps this round from raising your mastery level.")
                 .font(.footnote)

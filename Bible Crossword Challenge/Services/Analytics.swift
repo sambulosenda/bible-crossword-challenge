@@ -840,7 +840,12 @@ enum AnalyticsEvent {
                 "large_print": largePrint,
             ]
         case .audioPlayed(let source, let mode, let count):
-            return ["source": source, "mode": mode, "count": count]
+            return [
+                "source": source,
+                "mode": mode,
+                "count": count,
+                "voice": ScriptureAudio.currentVoiceQualityLabel(),
+            ]
         case .adaptivePathSteered(let reason, let totalCompleted):
             return ["reason": reason, "total_completed": totalCompleted]
         case .appCrash(let signal, let exceptionType, let exceptionCode, let reason, let build, let os, let frames, let appFrames):
