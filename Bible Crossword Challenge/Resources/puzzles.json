@@ -53093,5 +53093,1786 @@
         "answer": "CAREFUL"
       }
     ]
+  },
+  {
+    "id": "pack-week-epiphany-001",
+    "title": "Arise, Shine",
+    "difficulty": "medium",
+    "verse": "Arise, shine, for your light has come, and the glory of the LORD rises upon you.",
+    "reference": "Isaiah 60:1",
+    "publishDate": "2026-07-01",
+    "size": 15,
+    "grid": [
+      "..RICHES....Z.C",
+      "..A.....MYSTERY",
+      "..D...B...P.B.P",
+      "TRIBUTE...L.U.R",
+      "A.A...L.G.E.L.E",
+      "R.N..WINE.N.U.S",
+      "S.T.D.E.N.D.N.S",
+      "H..SALVATION...",
+      "I...W.E.I.R....",
+      "S.SUN.D.L......",
+      "H.......E.H.G..",
+      "....C...SHEBA..",
+      "REVEALED..I.T..",
+      "....N.....R.E..",
+      "...DARKNESS.S.."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "across",
+        "row": 0,
+        "col": 2,
+        "text": "The unsearchable ___ of Christ",
+        "answer": "RICHES",
+        "reference": "Ephesians 3:8"
+      },
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 2,
+        "text": "You will look and be ___",
+        "answer": "RADIANT",
+        "reference": "Isaiah 60:5"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 0,
+        "col": 12,
+        "text": "Its land, with Naphtali's, saw a great light",
+        "answer": "ZEBULUN",
+        "reference": "Matthew 4:15"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 0,
+        "col": 14,
+        "text": "Lebanon's glory: it, elm and boxwood",
+        "answer": "CYPRESS",
+        "reference": "Isaiah 60:13"
+      },
+      {
+        "number": 4,
+        "direction": "across",
+        "row": 1,
+        "col": 8,
+        "text": "Made known to Paul by revelation",
+        "answer": "MYSTERY",
+        "reference": "Ephesians 3:3"
+      },
+      {
+        "number": 5,
+        "direction": "down",
+        "row": 1,
+        "col": 10,
+        "text": "Your God will be your ___",
+        "answer": "SPLENDOR",
+        "reference": "Isaiah 60:19"
+      },
+      {
+        "number": 6,
+        "direction": "down",
+        "row": 2,
+        "col": 6,
+        "text": "What His disciples did in Him after the first sign",
+        "answer": "BELIEVED",
+        "reference": "John 2:11"
+      },
+      {
+        "number": 7,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "What kings of distant shores bring, in Psalm 72",
+        "answer": "TRIBUTE",
+        "reference": "Psalm 72:10"
+      },
+      {
+        "number": 7,
+        "direction": "down",
+        "row": 3,
+        "col": 0,
+        "text": "Its ships will be in the lead, bringing your children",
+        "answer": "TARSHISH",
+        "reference": "Isaiah 60:9"
+      },
+      {
+        "number": 8,
+        "direction": "down",
+        "row": 4,
+        "col": 8,
+        "text": "A light for revelation to them, said Simeon",
+        "answer": "GENTILES",
+        "reference": "Luke 2:32"
+      },
+      {
+        "number": 9,
+        "direction": "across",
+        "row": 5,
+        "col": 5,
+        "text": "Water turned into it at a wedding",
+        "answer": "WINE",
+        "reference": "John 2:9"
+      },
+      {
+        "number": 10,
+        "direction": "down",
+        "row": 6,
+        "col": 4,
+        "text": "Kings will come to the brightness of your ___",
+        "answer": "DAWN",
+        "reference": "Isaiah 60:3"
+      },
+      {
+        "number": 11,
+        "direction": "across",
+        "row": 7,
+        "col": 3,
+        "text": "What Simeon's eyes had seen",
+        "answer": "SALVATION",
+        "reference": "Luke 2:30"
+      },
+      {
+        "number": 12,
+        "direction": "across",
+        "row": 9,
+        "col": 2,
+        "text": "Yours will no longer set",
+        "answer": "SUN",
+        "reference": "Isaiah 60:20"
+      },
+      {
+        "number": 13,
+        "direction": "down",
+        "row": 10,
+        "col": 10,
+        "text": "Fellow ___, fellow members of the body",
+        "answer": "HEIRS",
+        "reference": "Ephesians 3:6"
+      },
+      {
+        "number": 14,
+        "direction": "down",
+        "row": 10,
+        "col": 12,
+        "text": "They will always stand open, never shut",
+        "answer": "GATES",
+        "reference": "Isaiah 60:11"
+      },
+      {
+        "number": 15,
+        "direction": "down",
+        "row": 11,
+        "col": 4,
+        "text": "Wedding town of Jesus' first sign",
+        "answer": "CANA",
+        "reference": "John 2:11"
+      },
+      {
+        "number": 16,
+        "direction": "across",
+        "row": 11,
+        "col": 8,
+        "text": "All from there will come, proclaiming the LORD's praises",
+        "answer": "SHEBA",
+        "reference": "Isaiah 60:6"
+      },
+      {
+        "number": 17,
+        "direction": "across",
+        "row": 12,
+        "col": 0,
+        "text": "John baptized so that He might be ___ to Israel",
+        "answer": "REVEALED",
+        "reference": "John 1:31"
+      },
+      {
+        "number": 18,
+        "direction": "across",
+        "row": 14,
+        "col": 3,
+        "text": "It covers the earth, but the LORD rises upon you",
+        "answer": "DARKNESS",
+        "reference": "Isaiah 60:2"
+      }
+    ]
+  },
+  {
+    "id": "pack-week-epiphany-002",
+    "title": "Gifts for the King",
+    "difficulty": "easy",
+    "verse": "May all kings bow down to him and all nations serve him.",
+    "reference": "Psalm 72:11",
+    "publishDate": "2026-07-01",
+    "size": 7,
+    "grid": [
+      "...MARY",
+      "J..A...",
+      "U..G..S",
+      "DELIGHT",
+      "E...O.A",
+      "A.RULER",
+      "....D.."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "across",
+        "row": 0,
+        "col": 3,
+        "text": "The mother they saw with the Child in the house",
+        "answer": "MARY",
+        "reference": "Matthew 2:11"
+      },
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 3,
+        "text": "They came to Jerusalem asking for the newborn King",
+        "answer": "MAGI",
+        "reference": "Matthew 2:1"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 1,
+        "col": 0,
+        "text": "Bethlehem in ___",
+        "answer": "JUDEA",
+        "reference": "Matthew 2:1"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 2,
+        "col": 6,
+        "text": "It went ahead of them and stood over the Child's place",
+        "answer": "STAR",
+        "reference": "Matthew 2:9"
+      },
+      {
+        "number": 4,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "They rejoiced with great ___",
+        "answer": "DELIGHT",
+        "reference": "Matthew 2:10"
+      },
+      {
+        "number": 5,
+        "direction": "down",
+        "row": 3,
+        "col": 4,
+        "text": "Gift presented along with frankincense",
+        "answer": "GOLD",
+        "reference": "Matthew 2:11"
+      },
+      {
+        "number": 6,
+        "direction": "across",
+        "row": 5,
+        "col": 2,
+        "text": "One to come out of Bethlehem and shepherd Israel",
+        "answer": "RULER",
+        "reference": "Matthew 2:6"
+      }
+    ],
+    "kind": "mini"
+  },
+  {
+    "id": "pack-week-epiphany-003",
+    "title": "To Fulfill All Righteousness",
+    "difficulty": "easy",
+    "verse": "And a voice from heaven said, \u201cThis is My beloved Son, in whom I am well pleased!\u201d",
+    "reference": "Matthew 3:17",
+    "publishDate": "2026-07-02",
+    "size": 7,
+    "grid": [
+      ".D..H.J",
+      "VOICE.O",
+      ".V..A.R",
+      "BELOVED",
+      "....E.A",
+      ".JOHN.N",
+      "....S.."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 1,
+        "text": "Bird the Spirit of God came down like",
+        "answer": "DOVE",
+        "reference": "Matthew 3:16"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 0,
+        "col": 4,
+        "text": "Suddenly they were opened",
+        "answer": "HEAVENS",
+        "reference": "Matthew 3:16"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 0,
+        "col": 6,
+        "text": "River Jesus came to from Galilee",
+        "answer": "JORDAN",
+        "reference": "Matthew 3:13"
+      },
+      {
+        "number": 4,
+        "direction": "across",
+        "row": 1,
+        "col": 0,
+        "text": "It came from heaven after the baptism",
+        "answer": "VOICE",
+        "reference": "Matthew 3:17"
+      },
+      {
+        "number": 5,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "This is My ___ Son",
+        "answer": "BELOVED",
+        "reference": "Matthew 3:17"
+      },
+      {
+        "number": 6,
+        "direction": "across",
+        "row": 5,
+        "col": 1,
+        "text": "He tried to prevent Jesus, saying, I need to be baptized by You",
+        "answer": "JOHN",
+        "reference": "Matthew 3:14"
+      }
+    ],
+    "kind": "mini"
+  },
+  {
+    "id": "pack-week-proverbs-001",
+    "title": "Wisdom Calls Out",
+    "difficulty": "medium",
+    "verse": "Commit your works to the LORD and your plans will be achieved.",
+    "reference": "Proverbs 16:3",
+    "publishDate": "2026-07-01",
+    "size": 15,
+    "grid": [
+      ".....WATERWAY..",
+      ".......O.......",
+      "VISION.W..D....",
+      "..T....E..A....",
+      "..E.SPARROW....",
+      "..PIT.....N....",
+      "..S.R...P......",
+      "...HEZEKIAH....",
+      "....E.A.L......",
+      "....T.G.LAMP...",
+      ".W....L.A......",
+      ".A.NAME.R..L.D.",
+      ".L..G...SOLOMON",
+      ".LEMUEL....A.G.",
+      ".S..R..CROWN..."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "across",
+        "row": 0,
+        "col": 5,
+        "text": "The king's heart, in the hand of the LORD",
+        "answer": "WATERWAY",
+        "reference": "Proverbs 21:1"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 0,
+        "col": 7,
+        "text": "The righteous run to it and are safe",
+        "answer": "TOWER",
+        "reference": "Proverbs 18:10"
+      },
+      {
+        "number": 3,
+        "direction": "across",
+        "row": 2,
+        "col": 0,
+        "text": "Without it, the people cast off restraint",
+        "answer": "VISION",
+        "reference": "Proverbs 29:18"
+      },
+      {
+        "number": 4,
+        "direction": "down",
+        "row": 2,
+        "col": 2,
+        "text": "A man plans his course, but the LORD determines these",
+        "answer": "STEPS",
+        "reference": "Proverbs 16:9"
+      },
+      {
+        "number": 5,
+        "direction": "down",
+        "row": 2,
+        "col": 10,
+        "text": "The path of the righteous is like its first gleam",
+        "answer": "DAWN",
+        "reference": "Proverbs 4:18"
+      },
+      {
+        "number": 6,
+        "direction": "across",
+        "row": 4,
+        "col": 4,
+        "text": "Like a fluttering one, an undeserved curse does not come to rest",
+        "answer": "SPARROW",
+        "reference": "Proverbs 26:2"
+      },
+      {
+        "number": 6,
+        "direction": "down",
+        "row": 4,
+        "col": 4,
+        "text": "Wisdom calls out in it",
+        "answer": "STREET",
+        "reference": "Proverbs 1:20"
+      },
+      {
+        "number": 7,
+        "direction": "across",
+        "row": 5,
+        "col": 2,
+        "text": "He who digs one will fall into it",
+        "answer": "PIT",
+        "reference": "Proverbs 26:27"
+      },
+      {
+        "number": 8,
+        "direction": "down",
+        "row": 6,
+        "col": 8,
+        "text": "Wisdom carved out seven for her house",
+        "answer": "PILLARS",
+        "reference": "Proverbs 9:1"
+      },
+      {
+        "number": 9,
+        "direction": "across",
+        "row": 7,
+        "col": 3,
+        "text": "King of Judah whose men copied additional proverbs",
+        "answer": "HEZEKIAH",
+        "reference": "Proverbs 25:1"
+      },
+      {
+        "number": 10,
+        "direction": "down",
+        "row": 7,
+        "col": 6,
+        "text": "Wealth flies off to the sky like one",
+        "answer": "EAGLE",
+        "reference": "Proverbs 23:5"
+      },
+      {
+        "number": 11,
+        "direction": "across",
+        "row": 9,
+        "col": 8,
+        "text": "The spirit of a man is the ___ of the LORD",
+        "answer": "LAMP",
+        "reference": "Proverbs 20:27"
+      },
+      {
+        "number": 12,
+        "direction": "down",
+        "row": 10,
+        "col": 1,
+        "text": "A man without self-control is like a city whose ___ are broken",
+        "answer": "WALLS",
+        "reference": "Proverbs 25:28"
+      },
+      {
+        "number": 13,
+        "direction": "across",
+        "row": 11,
+        "col": 3,
+        "text": "A good one is more desirable than great riches",
+        "answer": "NAME",
+        "reference": "Proverbs 22:1"
+      },
+      {
+        "number": 14,
+        "direction": "down",
+        "row": 11,
+        "col": 4,
+        "text": "Son of Jakeh, who declared his words to Ithiel",
+        "answer": "AGUR",
+        "reference": "Proverbs 30:1"
+      },
+      {
+        "number": 15,
+        "direction": "down",
+        "row": 11,
+        "col": 11,
+        "text": "Kindness to the poor is one to the LORD",
+        "answer": "LOAN",
+        "reference": "Proverbs 19:17"
+      },
+      {
+        "number": 16,
+        "direction": "down",
+        "row": 11,
+        "col": 13,
+        "text": "It returns to its vomit, as a fool repeats his folly",
+        "answer": "DOG",
+        "reference": "Proverbs 26:11"
+      },
+      {
+        "number": 17,
+        "direction": "across",
+        "row": 12,
+        "col": 8,
+        "text": "Son of David whose proverbs open the book",
+        "answer": "SOLOMON",
+        "reference": "Proverbs 1:1"
+      },
+      {
+        "number": 18,
+        "direction": "across",
+        "row": 13,
+        "col": 1,
+        "text": "King whose words his mother taught him",
+        "answer": "LEMUEL",
+        "reference": "Proverbs 31:1"
+      },
+      {
+        "number": 19,
+        "direction": "across",
+        "row": 14,
+        "col": 7,
+        "text": "A wife of noble character is her husband's",
+        "answer": "CROWN",
+        "reference": "Proverbs 12:4"
+      }
+    ]
+  },
+  {
+    "id": "pack-week-proverbs-002",
+    "title": "Small but Wise",
+    "difficulty": "easy",
+    "verse": "The fear of the LORD is the beginning of wisdom, and knowledge of the Holy One is understanding.",
+    "reference": "Proverbs 9:10",
+    "publishDate": "2026-07-01",
+    "size": 7,
+    "grid": [
+      ".FOUR.A",
+      "....U.N",
+      ".H..L.T",
+      "BADGERS",
+      ".N..R..",
+      ".D.....",
+      ".SUMMER"
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "across",
+        "row": 0,
+        "col": 1,
+        "text": "Number of small things on earth that are exceedingly wise",
+        "answer": "FOUR",
+        "reference": "Proverbs 30:24"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 0,
+        "col": 4,
+        "text": "The ant has no commander, overseer or ___",
+        "answer": "RULER",
+        "reference": "Proverbs 6:7"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 0,
+        "col": 6,
+        "text": "Creatures of little strength that store up food",
+        "answer": "ANTS",
+        "reference": "Proverbs 30:25"
+      },
+      {
+        "number": 4,
+        "direction": "down",
+        "row": 2,
+        "col": 1,
+        "text": "A little folding of the ___ to rest",
+        "answer": "HANDS",
+        "reference": "Proverbs 6:10"
+      },
+      {
+        "number": 5,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "Rock ___, which make their homes in the rocks",
+        "answer": "BADGERS",
+        "reference": "Proverbs 30:26"
+      },
+      {
+        "number": 6,
+        "direction": "across",
+        "row": 6,
+        "col": 1,
+        "text": "When the ant prepares its provisions",
+        "answer": "SUMMER",
+        "reference": "Proverbs 6:8"
+      }
+    ],
+    "kind": "mini"
+  },
+  {
+    "id": "pack-week-proverbs-003",
+    "title": "Iron Sharpens Iron",
+    "difficulty": "easy",
+    "verse": "As iron sharpens iron, so one man sharpens another.",
+    "reference": "Proverbs 27:17",
+    "publishDate": "2026-07-02",
+    "size": 7,
+    "grid": [
+      "..OIL..",
+      ".F.R.K.",
+      ".L.O.I.",
+      "WOUNDS.",
+      ".O...S.",
+      ".D...E.",
+      "..LIPS."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "across",
+        "row": 0,
+        "col": 2,
+        "text": "With incense, it brings joy to the heart",
+        "answer": "OIL",
+        "reference": "Proverbs 27:9"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 0,
+        "col": 3,
+        "text": "As it sharpens its own kind, so one man sharpens another",
+        "answer": "IRON",
+        "reference": "Proverbs 27:17"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 1,
+        "col": 1,
+        "text": "Starting a quarrel is like releasing one",
+        "answer": "FLOOD",
+        "reference": "Proverbs 17:14"
+      },
+      {
+        "number": 4,
+        "direction": "down",
+        "row": 1,
+        "col": 5,
+        "text": "Those of an enemy are deceitful",
+        "answer": "KISSES",
+        "reference": "Proverbs 27:6"
+      },
+      {
+        "number": 5,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "Those of a friend are faithful",
+        "answer": "WOUNDS",
+        "reference": "Proverbs 27:6"
+      },
+      {
+        "number": 6,
+        "direction": "across",
+        "row": 6,
+        "col": 2,
+        "text": "He who restrains them is wise",
+        "answer": "LIPS",
+        "reference": "Proverbs 10:19"
+      }
+    ],
+    "kind": "mini"
+  },
+  {
+    "id": "pack-week-minor-prophets-001",
+    "title": "The Book of the Twelve",
+    "difficulty": "medium",
+    "verse": "The LORD is good, a stronghold in the day of distress; He cares for those who trust in Him.",
+    "reference": "Nahum 1:7",
+    "publishDate": "2026-07-01",
+    "size": 15,
+    "grid": [
+      "....OBADIAH.S.L",
+      "..........A.I.O",
+      "...J......G.N.C",
+      ".M.O......G.G.U",
+      "PANELED...A.I.S",
+      ".L.L.....SIGNET",
+      ".A..Z..E.P..G..",
+      ".C.ZECHARIAH.D.",
+      ".H..P..G.R.AMOS",
+      "MICAH..L.I.B.N.",
+      "....A..E.T.A.K.",
+      "..JONAH....K.E.",
+      "....I......K.Y.",
+      "HOSEA...NAHUM..",
+      "....H......K..."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "across",
+        "row": 0,
+        "col": 4,
+        "text": "His short vision concerned Edom",
+        "answer": "OBADIAH",
+        "reference": "Obadiah 1:1"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 0,
+        "col": 10,
+        "text": "Prophet who spoke to Zerubbabel in Darius's second year",
+        "answer": "HAGGAI",
+        "reference": "Haggai 1:1"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 0,
+        "col": 12,
+        "text": "He will rejoice over you with ___",
+        "answer": "SINGING",
+        "reference": "Zephaniah 3:17"
+      },
+      {
+        "number": 4,
+        "direction": "down",
+        "row": 0,
+        "col": 14,
+        "text": "Plague called devouring, swarming, young and destroying",
+        "answer": "LOCUST",
+        "reference": "Joel 1:4"
+      },
+      {
+        "number": 5,
+        "direction": "down",
+        "row": 2,
+        "col": 3,
+        "text": "His book says, Beat your plowshares into swords",
+        "answer": "JOEL",
+        "reference": "Joel 3:10"
+      },
+      {
+        "number": 6,
+        "direction": "down",
+        "row": 3,
+        "col": 1,
+        "text": "Prophet of the sun of righteousness, rising with healing",
+        "answer": "MALACHI",
+        "reference": "Malachi 4:2"
+      },
+      {
+        "number": 7,
+        "direction": "across",
+        "row": 4,
+        "col": 0,
+        "text": "Kind of houses lived in while the LORD's house lay in ruins",
+        "answer": "PANELED",
+        "reference": "Haggai 1:4"
+      },
+      {
+        "number": 8,
+        "direction": "across",
+        "row": 5,
+        "col": 9,
+        "text": "Ring Zerubbabel would be made like",
+        "answer": "SIGNET",
+        "reference": "Haggai 2:23"
+      },
+      {
+        "number": 8,
+        "direction": "down",
+        "row": 5,
+        "col": 9,
+        "text": "Not by might nor by power, but by My ___",
+        "answer": "SPIRIT",
+        "reference": "Zechariah 4:6"
+      },
+      {
+        "number": 9,
+        "direction": "down",
+        "row": 6,
+        "col": 4,
+        "text": "Son of Cushi, who prophesied in the days of Josiah",
+        "answer": "ZEPHANIAH",
+        "reference": "Zephaniah 1:1"
+      },
+      {
+        "number": 10,
+        "direction": "down",
+        "row": 6,
+        "col": 7,
+        "text": "Edom soared like one, nesting among the stars",
+        "answer": "EAGLE",
+        "reference": "Obadiah 1:4"
+      },
+      {
+        "number": 11,
+        "direction": "across",
+        "row": 7,
+        "col": 3,
+        "text": "Prophet son of Berechiah, son of Iddo",
+        "answer": "ZECHARIAH",
+        "reference": "Zechariah 1:1"
+      },
+      {
+        "number": 12,
+        "direction": "down",
+        "row": 7,
+        "col": 11,
+        "text": "He was told to inscribe the vision on tablets",
+        "answer": "HABAKKUK",
+        "reference": "Habakkuk 2:2"
+      },
+      {
+        "number": 13,
+        "direction": "down",
+        "row": 7,
+        "col": 13,
+        "text": "Zion's humble King rides a colt, the foal of one",
+        "answer": "DONKEY",
+        "reference": "Zechariah 9:9"
+      },
+      {
+        "number": 14,
+        "direction": "across",
+        "row": 8,
+        "col": 11,
+        "text": "He saw visions two years before the earthquake",
+        "answer": "AMOS",
+        "reference": "Amos 1:1"
+      },
+      {
+        "number": 15,
+        "direction": "across",
+        "row": 9,
+        "col": 0,
+        "text": "Prophet who foresaw each man under his own vine and fig tree",
+        "answer": "MICAH",
+        "reference": "Micah 4:4"
+      },
+      {
+        "number": 16,
+        "direction": "across",
+        "row": 11,
+        "col": 2,
+        "text": "Prophet son of Amittai",
+        "answer": "JONAH",
+        "reference": "Jonah 1:1"
+      },
+      {
+        "number": 17,
+        "direction": "across",
+        "row": 13,
+        "col": 0,
+        "text": "Prophet told, Go show love to your wife again",
+        "answer": "HOSEA",
+        "reference": "Hosea 3:1"
+      },
+      {
+        "number": 18,
+        "direction": "across",
+        "row": 13,
+        "col": 8,
+        "text": "Prophet called the Elkoshite",
+        "answer": "NAHUM",
+        "reference": "Nahum 1:1"
+      }
+    ]
+  },
+  {
+    "id": "pack-week-minor-prophets-002",
+    "title": "Cords of Kindness",
+    "difficulty": "easy",
+    "verse": "When Israel was a child, I loved him, and out of Egypt I called My son.",
+    "reference": "Hosea 11:1",
+    "publishDate": "2026-07-01",
+    "size": 7,
+    "grid": [
+      "M.C...D",
+      "E.OLIVE",
+      "R.R...W",
+      "CEDARS.",
+      "Y.S..A.",
+      "...WIND",
+      ".....D."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 0,
+        "text": "What the LORD desires rather than sacrifice",
+        "answer": "MERCY",
+        "reference": "Hosea 6:6"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 0,
+        "col": 2,
+        "text": "I led them with ___ of kindness",
+        "answer": "CORDS",
+        "reference": "Hosea 11:4"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 0,
+        "col": 6,
+        "text": "I will be like the ___ to Israel",
+        "answer": "DEW",
+        "reference": "Hosea 14:5"
+      },
+      {
+        "number": 4,
+        "direction": "across",
+        "row": 1,
+        "col": 2,
+        "text": "Israel's splendor will be like this tree",
+        "answer": "OLIVE",
+        "reference": "Hosea 14:6"
+      },
+      {
+        "number": 5,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "Israel will take root like those of Lebanon",
+        "answer": "CEDARS",
+        "reference": "Hosea 14:5"
+      },
+      {
+        "number": 6,
+        "direction": "down",
+        "row": 3,
+        "col": 5,
+        "text": "The Israelites will be as many as the ___ of the sea",
+        "answer": "SAND",
+        "reference": "Hosea 1:10"
+      },
+      {
+        "number": 7,
+        "direction": "across",
+        "row": 5,
+        "col": 3,
+        "text": "They sow it and reap the whirlwind",
+        "answer": "WIND",
+        "reference": "Hosea 8:7"
+      }
+    ],
+    "kind": "mini"
+  },
+  {
+    "id": "pack-week-minor-prophets-003",
+    "title": "The Lion Has Roared",
+    "difficulty": "easy",
+    "verse": "The lion has roared\u2014who will not fear? The Lord GOD has spoken\u2014who will not prophesy?",
+    "reference": "Amos 3:8",
+    "publishDate": "2026-07-02",
+    "size": 7,
+    "grid": [
+      "..L....",
+      "B.IVORY",
+      "A.O....",
+      "SANDALS",
+      "H.....E",
+      "A.SNAKE",
+      "N.....K"
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 2,
+        "text": "It has roared, so who will not fear?",
+        "answer": "LION",
+        "reference": "Amos 3:8"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 1,
+        "col": 0,
+        "text": "Amos called the women who oppressed the poor its cows",
+        "answer": "BASHAN",
+        "reference": "Amos 4:1"
+      },
+      {
+        "number": 3,
+        "direction": "across",
+        "row": 1,
+        "col": 2,
+        "text": "Beds were inlaid with it",
+        "answer": "IVORY",
+        "reference": "Amos 6:4"
+      },
+      {
+        "number": 4,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "The needy were sold for a pair of them",
+        "answer": "SANDALS",
+        "reference": "Amos 2:6"
+      },
+      {
+        "number": 5,
+        "direction": "down",
+        "row": 3,
+        "col": 6,
+        "text": "___ Me and live!",
+        "answer": "SEEK",
+        "reference": "Amos 5:4"
+      },
+      {
+        "number": 6,
+        "direction": "across",
+        "row": 5,
+        "col": 2,
+        "text": "It bit the man who rested his hand on the wall",
+        "answer": "SNAKE",
+        "reference": "Amos 5:19"
+      }
+    ],
+    "kind": "mini"
+  },
+  {
+    "id": "pack-week-philippians-001",
+    "title": "To Live Is Christ",
+    "difficulty": "medium",
+    "verse": "For to me, to live is Christ, and to die is gain.",
+    "reference": "Philippians 1:21",
+    "publishDate": "2026-07-01",
+    "size": 15,
+    "grid": [
+      "...SOLDIER.C.L.",
+      ".C....R....A.I.",
+      ".H....I....E.G.",
+      "MACEDONIA..S.H.",
+      ".I.X..K....A.T.",
+      ".N.A......CROSS",
+      ".S.L......O....",
+      "...TREMBLING...",
+      ".A.E.U.O..F..C.",
+      ".R.D.O.W.DEPART",
+      ".G...D....S..O.",
+      "HUMILITY..S..O.",
+      ".I...A.......K.",
+      ".N......EMPTIED",
+      ".GOSPEL......D."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "across",
+        "row": 0,
+        "col": 3,
+        "text": "Epaphroditus was Paul's fellow worker and fellow ___",
+        "answer": "SOLDIER",
+        "reference": "Philippians 2:25"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 0,
+        "col": 6,
+        "text": "Paul was being poured out like this kind of offering",
+        "answer": "DRINK",
+        "reference": "Philippians 2:17"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 0,
+        "col": 11,
+        "text": "Saints of his household sent greetings",
+        "answer": "CAESAR",
+        "reference": "Philippians 4:22"
+      },
+      {
+        "number": 4,
+        "direction": "down",
+        "row": 0,
+        "col": 13,
+        "text": "Shine as ___ in the world",
+        "answer": "LIGHTS",
+        "reference": "Philippians 2:15"
+      },
+      {
+        "number": 5,
+        "direction": "down",
+        "row": 1,
+        "col": 1,
+        "text": "The palace guard learned Paul wore them for Christ",
+        "answer": "CHAINS",
+        "reference": "Philippians 1:13"
+      },
+      {
+        "number": 6,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "When Paul left it, only the Philippians partnered with him",
+        "answer": "MACEDONIA",
+        "reference": "Philippians 4:15"
+      },
+      {
+        "number": 7,
+        "direction": "down",
+        "row": 3,
+        "col": 3,
+        "text": "What God did to Him, to the highest place",
+        "answer": "EXALTED",
+        "reference": "Philippians 2:9"
+      },
+      {
+        "number": 8,
+        "direction": "across",
+        "row": 5,
+        "col": 10,
+        "text": "Christ was obedient to death, even death on one",
+        "answer": "CROSS",
+        "reference": "Philippians 2:8"
+      },
+      {
+        "number": 8,
+        "direction": "down",
+        "row": 5,
+        "col": 10,
+        "text": "What every tongue will do: Jesus Christ is Lord",
+        "answer": "CONFESS",
+        "reference": "Philippians 2:11"
+      },
+      {
+        "number": 9,
+        "direction": "across",
+        "row": 7,
+        "col": 3,
+        "text": "Work out your salvation with fear and ___",
+        "answer": "TREMBLING",
+        "reference": "Philippians 2:12"
+      },
+      {
+        "number": 10,
+        "direction": "down",
+        "row": 7,
+        "col": 5,
+        "text": "She was urged to agree with Syntyche",
+        "answer": "EUODIA",
+        "reference": "Philippians 4:2"
+      },
+      {
+        "number": 11,
+        "direction": "down",
+        "row": 7,
+        "col": 7,
+        "text": "What every knee should do at Jesus' name",
+        "answer": "BOW",
+        "reference": "Philippians 2:10"
+      },
+      {
+        "number": 12,
+        "direction": "down",
+        "row": 8,
+        "col": 1,
+        "text": "Do everything without complaining or ___",
+        "answer": "ARGUING",
+        "reference": "Philippians 2:14"
+      },
+      {
+        "number": 13,
+        "direction": "down",
+        "row": 8,
+        "col": 13,
+        "text": "A ___ and perverse generation",
+        "answer": "CROOKED",
+        "reference": "Philippians 2:15"
+      },
+      {
+        "number": 14,
+        "direction": "across",
+        "row": 9,
+        "col": 9,
+        "text": "Paul desired to ___ and be with Christ",
+        "answer": "DEPART",
+        "reference": "Philippians 1:23"
+      },
+      {
+        "number": 15,
+        "direction": "across",
+        "row": 11,
+        "col": 0,
+        "text": "In it, consider others more important than yourselves",
+        "answer": "HUMILITY",
+        "reference": "Philippians 2:3"
+      },
+      {
+        "number": 16,
+        "direction": "across",
+        "row": 13,
+        "col": 8,
+        "text": "What Christ did to Himself, taking a servant's form",
+        "answer": "EMPTIED",
+        "reference": "Philippians 2:7"
+      },
+      {
+        "number": 17,
+        "direction": "across",
+        "row": 14,
+        "col": 1,
+        "text": "The Philippians partnered in it from the first day",
+        "answer": "GOSPEL",
+        "reference": "Philippians 1:5"
+      }
+    ]
+  },
+  {
+    "id": "pack-week-philippians-002",
+    "title": "Rejoice in the Lord Always",
+    "difficulty": "easy",
+    "verse": "Rejoice in the Lord always. I will say it again: Rejoice!",
+    "reference": "Philippians 4:4",
+    "publishDate": "2026-07-01",
+    "size": 7,
+    "grid": [
+      ".GIFT..",
+      "N..R...",
+      "E..U.G.",
+      "ANXIOUS",
+      "R..T.A.",
+      ".....R.",
+      "ABOUND."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "across",
+        "row": 0,
+        "col": 1,
+        "text": "Paul said he was not seeking one",
+        "answer": "GIFT",
+        "reference": "Philippians 4:17"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 0,
+        "col": 3,
+        "text": "What Paul looked for, credited to their account",
+        "answer": "FRUIT",
+        "reference": "Philippians 4:17"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 1,
+        "col": 0,
+        "text": "The Lord is ___",
+        "answer": "NEAR",
+        "reference": "Philippians 4:5"
+      },
+      {
+        "number": 4,
+        "direction": "down",
+        "row": 2,
+        "col": 5,
+        "text": "What God's peace will do for hearts and minds",
+        "answer": "GUARD",
+        "reference": "Philippians 4:7"
+      },
+      {
+        "number": 5,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "Be ___ for nothing",
+        "answer": "ANXIOUS",
+        "reference": "Philippians 4:6"
+      },
+      {
+        "number": 6,
+        "direction": "across",
+        "row": 6,
+        "col": 0,
+        "text": "I know how to live humbly, and I know how to ___",
+        "answer": "ABOUND",
+        "reference": "Philippians 4:12"
+      }
+    ],
+    "kind": "mini"
+  },
+  {
+    "id": "pack-week-philippians-003",
+    "title": "Pressing On",
+    "difficulty": "easy",
+    "verse": "I press on toward the goal to win the prize of God\u2019s heavenly calling in Christ Jesus.",
+    "reference": "Philippians 3:14",
+    "publishDate": "2026-07-02",
+    "size": 7,
+    "grid": [
+      "....S..",
+      ".AHEAD.",
+      "P.E.V.S",
+      "RUBBISH",
+      "I.R.O.A",
+      "Z.E.R.M",
+      "E.W...E"
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 4,
+        "text": "We eagerly await one from heaven",
+        "answer": "SAVIOR",
+        "reference": "Philippians 3:20"
+      },
+      {
+        "number": 2,
+        "direction": "across",
+        "row": 1,
+        "col": 1,
+        "text": "Paul strained toward what is ___",
+        "answer": "AHEAD",
+        "reference": "Philippians 3:13"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 1,
+        "col": 2,
+        "text": "Paul called himself one of Hebrews",
+        "answer": "HEBREW",
+        "reference": "Philippians 3:5"
+      },
+      {
+        "number": 4,
+        "direction": "down",
+        "row": 2,
+        "col": 0,
+        "text": "Paul pressed on toward the goal to win it",
+        "answer": "PRIZE",
+        "reference": "Philippians 3:14"
+      },
+      {
+        "number": 5,
+        "direction": "down",
+        "row": 2,
+        "col": 6,
+        "text": "Where the enemies of the cross find their glory",
+        "answer": "SHAME",
+        "reference": "Philippians 3:19"
+      },
+      {
+        "number": 6,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "What Paul considered all things, to gain Christ",
+        "answer": "RUBBISH",
+        "reference": "Philippians 3:8"
+      }
+    ],
+    "kind": "mini"
+  },
+  {
+    "id": "pack-week-joshua-001",
+    "title": "Be Strong and Courageous",
+    "difficulty": "medium",
+    "verse": "Have I not commanded you to be strong and courageous? Do not be afraid; do not be discouraged, for the LORD your God is with you wherever you go.\u201d",
+    "reference": "Joshua 1:9",
+    "publishDate": "2026-07-01",
+    "size": 15,
+    "grid": [
+      "...FORSAKE....P",
+      ".......F...H..A",
+      "....SWORD.MOSES",
+      "H......A.M.U..S",
+      "I...OFFICERS..O",
+      "T..S...D.D.E..V",
+      "T..H.....I....E",
+      "I..EUPHRATES..R",
+      "T..C.R.E.A.A...",
+      "E..H.O.S.T.N..H",
+      "SOLE.S.T.E.D..E",
+      ".A.M.P....CALEB",
+      ".K..REFUGE.L..R",
+      ".....R.....S..O",
+      "............NUN"
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "across",
+        "row": 0,
+        "col": 3,
+        "text": "I will never leave you nor ___ you",
+        "answer": "FORSAKE",
+        "reference": "Joshua 1:5"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 0,
+        "col": 7,
+        "text": "Do not be ___; do not be discouraged",
+        "answer": "AFRAID",
+        "reference": "Joshua 1:9"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 0,
+        "col": 14,
+        "text": "Israel kept it on the plains of Jericho",
+        "answer": "PASSOVER",
+        "reference": "Joshua 5:10"
+      },
+      {
+        "number": 4,
+        "direction": "down",
+        "row": 1,
+        "col": 11,
+        "text": "As for me and my ___, we will serve the LORD",
+        "answer": "HOUSE",
+        "reference": "Joshua 24:15"
+      },
+      {
+        "number": 5,
+        "direction": "across",
+        "row": 2,
+        "col": 4,
+        "text": "The man who met Joshua near Jericho held one drawn",
+        "answer": "SWORD",
+        "reference": "Joshua 5:13"
+      },
+      {
+        "number": 6,
+        "direction": "across",
+        "row": 2,
+        "col": 10,
+        "text": "Joshua had been his assistant",
+        "answer": "MOSES",
+        "reference": "Joshua 1:1"
+      },
+      {
+        "number": 7,
+        "direction": "down",
+        "row": 3,
+        "col": 0,
+        "text": "All their land was promised to Israel",
+        "answer": "HITTITES",
+        "reference": "Joshua 1:4"
+      },
+      {
+        "number": 8,
+        "direction": "down",
+        "row": 3,
+        "col": 9,
+        "text": "What to do on the Book of the Law day and night",
+        "answer": "MEDITATE",
+        "reference": "Joshua 1:8"
+      },
+      {
+        "number": 9,
+        "direction": "across",
+        "row": 4,
+        "col": 4,
+        "text": "Joshua sent them through the camp",
+        "answer": "OFFICERS",
+        "reference": "Joshua 1:10"
+      },
+      {
+        "number": 10,
+        "direction": "down",
+        "row": 5,
+        "col": 3,
+        "text": "Where Joshua assembled all the tribes of Israel",
+        "answer": "SHECHEM",
+        "reference": "Joshua 24:1"
+      },
+      {
+        "number": 11,
+        "direction": "across",
+        "row": 7,
+        "col": 3,
+        "text": "Great river at the edge of the promised territory",
+        "answer": "EUPHRATES",
+        "reference": "Joshua 1:4"
+      },
+      {
+        "number": 12,
+        "direction": "down",
+        "row": 7,
+        "col": 5,
+        "text": "Turn neither right nor left, so that you may ___",
+        "answer": "PROSPER",
+        "reference": "Joshua 1:7"
+      },
+      {
+        "number": 13,
+        "direction": "down",
+        "row": 7,
+        "col": 7,
+        "text": "The LORD will give you ___ and this land",
+        "answer": "REST",
+        "reference": "Joshua 1:13"
+      },
+      {
+        "number": 14,
+        "direction": "down",
+        "row": 7,
+        "col": 11,
+        "text": "Joshua took them off, for the place was holy",
+        "answer": "SANDALS",
+        "reference": "Joshua 5:15"
+      },
+      {
+        "number": 15,
+        "direction": "down",
+        "row": 9,
+        "col": 14,
+        "text": "Once called Kiriath-arba",
+        "answer": "HEBRON",
+        "reference": "Joshua 14:15"
+      },
+      {
+        "number": 16,
+        "direction": "across",
+        "row": 10,
+        "col": 0,
+        "text": "Every place the ___ of your foot will tread",
+        "answer": "SOLE",
+        "reference": "Joshua 1:3"
+      },
+      {
+        "number": 17,
+        "direction": "down",
+        "row": 10,
+        "col": 1,
+        "text": "Tree Joshua set a large stone under",
+        "answer": "OAK",
+        "reference": "Joshua 24:26"
+      },
+      {
+        "number": 18,
+        "direction": "across",
+        "row": 11,
+        "col": 10,
+        "text": "Son of Jephunneh who wholly followed the LORD",
+        "answer": "CALEB",
+        "reference": "Joshua 14:14"
+      },
+      {
+        "number": 19,
+        "direction": "across",
+        "row": 12,
+        "col": 4,
+        "text": "Cities of it for one who killed by accident",
+        "answer": "REFUGE",
+        "reference": "Joshua 20:3"
+      },
+      {
+        "number": 20,
+        "direction": "across",
+        "row": 14,
+        "col": 12,
+        "text": "Joshua's father",
+        "answer": "NUN",
+        "reference": "Joshua 1:1"
+      }
+    ]
+  },
+  {
+    "id": "pack-week-joshua-002",
+    "title": "The Sun Stood Still",
+    "difficulty": "easy",
+    "verse": "There has been no day like it before or since, when the LORD listened to the voice of a man, because the LORD fought for Israel.",
+    "reference": "Joshua 10:14",
+    "publishDate": "2026-07-01",
+    "size": 7,
+    "grid": [
+      ".GILGAL",
+      "M...I..",
+      "O.S.B..",
+      "LEADERS",
+      "D.C.O.U",
+      "Y.K.N.N",
+      "..S...."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "across",
+        "row": 0,
+        "col": 1,
+        "text": "Joshua's camp, where the call for help reached him",
+        "answer": "GILGAL",
+        "reference": "Joshua 10:6"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 0,
+        "col": 4,
+        "text": "Its people heard of Jericho and Ai and acted deceptively",
+        "answer": "GIBEON",
+        "reference": "Joshua 9:3"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 1,
+        "col": 0,
+        "text": "How the envoys' bread had become, dry and ___",
+        "answer": "MOLDY",
+        "reference": "Joshua 9:12"
+      },
+      {
+        "number": 4,
+        "direction": "down",
+        "row": 2,
+        "col": 2,
+        "text": "Worn-out ones carried on the envoys' donkeys",
+        "answer": "SACKS",
+        "reference": "Joshua 9:4"
+      },
+      {
+        "number": 5,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "They swore an oath to the envoys",
+        "answer": "LEADERS",
+        "reference": "Joshua 9:15"
+      },
+      {
+        "number": 6,
+        "direction": "down",
+        "row": 3,
+        "col": 6,
+        "text": "It stopped in the middle of the sky for about a full day",
+        "answer": "SUN",
+        "reference": "Joshua 10:13"
+      }
+    ],
+    "kind": "mini"
+  },
+  {
+    "id": "pack-week-joshua-003",
+    "title": "The Sin at Ai",
+    "difficulty": "easy",
+    "verse": "So Joshua burned Ai and made it a permanent heap of ruins, a desolation to this day.",
+    "reference": "Joshua 8:28",
+    "publishDate": "2026-07-02",
+    "size": 7,
+    "grid": [
+      "..S.T.G",
+      "..I.E.O",
+      "A.L.N.L",
+      "COVETED",
+      "H.E....",
+      "A.ROCKS",
+      "N......"
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 2,
+        "text": "Two hundred shekels of it were hidden underneath the rest",
+        "answer": "SILVER",
+        "reference": "Joshua 7:21"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 0,
+        "col": 4,
+        "text": "The stolen things were hidden in the ground inside it",
+        "answer": "TENT",
+        "reference": "Joshua 7:22"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 0,
+        "col": 6,
+        "text": "A bar of it weighed fifty shekels",
+        "answer": "GOLD",
+        "reference": "Joshua 7:21"
+      },
+      {
+        "number": 4,
+        "direction": "down",
+        "row": 2,
+        "col": 0,
+        "text": "Son of Carmi, of the tribe of Judah",
+        "answer": "ACHAN",
+        "reference": "Joshua 7:1"
+      },
+      {
+        "number": 5,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "I ___ them and took them, the thief confessed",
+        "answer": "COVETED",
+        "reference": "Joshua 7:21"
+      },
+      {
+        "number": 6,
+        "direction": "across",
+        "row": 5,
+        "col": 2,
+        "text": "A large pile of them was heaped over the guilty man",
+        "answer": "ROCKS",
+        "reference": "Joshua 7:26"
+      }
+    ],
+    "kind": "mini"
   }
 ]

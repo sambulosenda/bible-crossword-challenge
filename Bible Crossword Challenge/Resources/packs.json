@@ -188,5 +188,100 @@
     ],
     "season": null,
     "addedOn": "2026-08-09"
+  },
+  {
+    "id": "week-epiphany",
+    "title": "Epiphany",
+    "blurb": "The Magi, the baptism at the Jordan, and a light for the nations.",
+    "coverSymbol": "star",
+    "accentHex": null,
+    "isPremium": true,
+    "puzzleIDs": [
+      "pack-week-epiphany-002",
+      "pack-week-epiphany-001",
+      "pack-week-epiphany-003"
+    ],
+    "season": null,
+    "freePuzzleIDs": [
+      "pack-week-epiphany-002"
+    ],
+    "releaseOn": "2027-01-06",
+    "weekly": true
+  },
+  {
+    "id": "week-proverbs",
+    "title": "Wisdom from Proverbs",
+    "blurb": "Sayings of Solomon and the wise, from the ant to iron sharpening iron.",
+    "coverSymbol": "book.closed",
+    "accentHex": null,
+    "isPremium": true,
+    "puzzleIDs": [
+      "pack-week-proverbs-002",
+      "pack-week-proverbs-001",
+      "pack-week-proverbs-003"
+    ],
+    "season": null,
+    "freePuzzleIDs": [
+      "pack-week-proverbs-002"
+    ],
+    "releaseOn": "2027-01-13",
+    "weekly": true
+  },
+  {
+    "id": "week-minor-prophets",
+    "title": "The Minor Prophets",
+    "blurb": "The twelve shorter prophets, Hosea to Malachi.",
+    "coverSymbol": "scroll",
+    "accentHex": null,
+    "isPremium": true,
+    "puzzleIDs": [
+      "pack-week-minor-prophets-002",
+      "pack-week-minor-prophets-001",
+      "pack-week-minor-prophets-003"
+    ],
+    "season": null,
+    "freePuzzleIDs": [
+      "pack-week-minor-prophets-002"
+    ],
+    "releaseOn": "2027-01-20",
+    "weekly": true
+  },
+  {
+    "id": "week-philippians",
+    "title": "Joy in Philippians",
+    "blurb": "Paul's letter of joy to the church at Philippi, written in chains.",
+    "coverSymbol": "envelope.open",
+    "accentHex": null,
+    "isPremium": true,
+    "puzzleIDs": [
+      "pack-week-philippians-002",
+      "pack-week-philippians-001",
+      "pack-week-philippians-003"
+    ],
+    "season": null,
+    "freePuzzleIDs": [
+      "pack-week-philippians-002"
+    ],
+    "releaseOn": "2027-01-27",
+    "weekly": true
+  },
+  {
+    "id": "week-joshua",
+    "title": "Joshua: Be Strong and Courageous",
+    "blurb": "Joshua's charge, the day the sun stood still, and the sin at Ai.",
+    "coverSymbol": "shield",
+    "accentHex": null,
+    "isPremium": true,
+    "puzzleIDs": [
+      "pack-week-joshua-002",
+      "pack-week-joshua-001",
+      "pack-week-joshua-003"
+    ],
+    "season": null,
+    "freePuzzleIDs": [
+      "pack-week-joshua-002"
+    ],
+    "releaseOn": "2027-02-03",
+    "weekly": true
   }
 ]
