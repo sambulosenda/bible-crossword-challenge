@@ -61,6 +61,34 @@ struct BeginnerPathTests {
         #expect(BeginnerPath.next(provider: provider, recordsByID: [id: record])?.id == quest.puzzleIDs.first)
     }
 
+    /// Profile names the Journey Today shows. It took the first unfinished
+    /// one, this path, so a regular three steps into Beginnings was told to
+    /// "Start a Journey".
+    @Test func currentJourneyIsTheOneTodayShows() throws {
+        let provider = PuzzleProvider.shared
+        let path = try #require(provider.quest(id: BeginnerPath.questID))
+        let next = try #require(BeginnerPath.firstUnfinishedJourney(provider: provider, recordsByID: [:]))
+        #expect(next.id != BeginnerPath.questID)
+
+        // A new player: the path, which leads Today.
+        #expect(BeginnerPath.currentJourney(provider: provider, recordsByID: [:], totalCompleted: 0)?.id == path.id)
+
+        // A regular who never began the path, partway through the next one.
+        let stepID = try #require(next.puzzleIDs.first { !path.puzzleIDs.contains($0) })
+        let step = PuzzleRecord(puzzleID: stepID)
+        step.isCompleted = true
+        #expect(BeginnerPath.currentJourney(
+            provider: provider, recordsByID: [stepID: step], totalCompleted: 40
+        )?.id == next.id)
+
+        // A regular who has begun the path: the path, as Today's lead card.
+        let pathStep = PuzzleRecord(puzzleID: try #require(path.puzzleIDs.first))
+        pathStep.isCompleted = true
+        #expect(BeginnerPath.currentJourney(
+            provider: provider, recordsByID: [stepID: step, pathStep.puzzleID: pathStep], totalCompleted: 40
+        )?.id == path.id)
+    }
+
     @Test func everyStepStaysFreeOutsideRotationWindow() throws {
         let provider = PuzzleProvider.shared
         let quest = try #require(provider.quest(id: BeginnerPath.questID))

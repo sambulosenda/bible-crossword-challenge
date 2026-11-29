@@ -273,7 +273,7 @@ struct ProfileView: View {
     // MARK: - Journey, badges, leaderboard
 
     /// The Journey the player is on, or the first to begin — the same one
-    /// Today's Keep going shows.
+    /// Today shows (`BeginnerPath.currentJourney`).
     @ViewBuilder
     private var journeyRow: some View {
         if let journey, let progress = journeyProgress {
@@ -427,9 +427,10 @@ struct ProfileView: View {
             completedPuzzleIDs: solved, puzzles: puzzleProvider.allPuzzles
         ).count
         let recordsByID = records.byPuzzleID
-        journey = puzzleProvider.quests.first {
-            !QuestProgress(quest: $0, recordsByID: recordsByID).isComplete
-        }
+        journey = BeginnerPath.currentJourney(
+            provider: puzzleProvider, recordsByID: recordsByID,
+            totalCompleted: profile.totalPuzzlesCompleted
+        )
         journeyProgress = journey.map { QuestProgress(quest: $0, recordsByID: recordsByID) }
     }
 

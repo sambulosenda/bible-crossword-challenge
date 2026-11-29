@@ -186,10 +186,7 @@ struct HomeView: View {
     /// authored first, so a new player's card always begins there). Nil once
     /// every quest is walked — the card earns its slot or gives it back.
     private func activeQuest(_ recordsByID: [String: PuzzleRecord]) -> QuestLine? {
-        puzzleProvider.quests.first {
-            $0.id != BeginnerPath.questID &&
-            !QuestProgress(quest: $0, recordsByID: recordsByID).isComplete
-        }
+        BeginnerPath.firstUnfinishedJourney(provider: puzzleProvider, recordsByID: recordsByID)
     }
 
     /// Record lookup for pack and quest progress. Built once per body pass
