@@ -4,7 +4,7 @@ import { SUPPORT_EMAIL } from '../consts';
 
 const title = 'Privacy Policy — Bible Crossword Challenge';
 const description =
-  'Bible Crossword Challenge privacy policy. No account required. Progress stays on your device and syncs privately through your own iCloud. Only anonymous usage and crash analytics.';
+  'Bible Crossword Challenge privacy policy. No account required. Progress stays on your device and syncs privately through your own iCloud. Anonymous usage and crash analytics, and a recording of the screen during your first puzzle only.';
 ---
 <Layout title={title} description={description} path="/privacy/">
   <main id="main" class="page">
@@ -12,7 +12,7 @@ const description =
       <p class="crumbs"><a href="/">Home</a><span>/</span>Privacy</p>
       <p class="eyebrow">Privacy</p>
       <h1>Privacy Policy</h1>
-      <p class="updated">Last updated: 7 November 2026</p>
+      <p class="updated">Last updated: 26 November 2026</p>
 
       <div class="content-section prose" style="max-width:none">
         <h2>The short version</h2>
@@ -29,7 +29,10 @@ const description =
           <li>Crash and performance diagnostics</li>
           <li>Whether a launch is a first install or an update, so we can tell new players from returning ones</li>
         </ul>
-        <p>These events are tied to a random identifier, not to you. We do not record your screen, and we do not track you across other apps or websites.</p>
+        <p>These events are tied to a random identifier, not to you. We do not track you across other apps or websites.</p>
+
+        <h2>First-puzzle screen recording</h2>
+        <p>To find out why some new players get stuck, the app records the puzzle screen through PostHog until you finish your first puzzle. Once you have, it never records again. The recording shows the grid, the clues and the letters you type, and is tied to the same random identifier as the events above. Images and name fields are hidden, and the recording never starts while a friend's challenge is open. Recordings are used only to improve the app.</p>
 
         <h2>Purchases</h2>
         <p>Premium is sold through Apple's App Store using StoreKit. Apple processes all payments — we never receive your card or billing details. RevenueCat checks which subscription is active, using an anonymous app identifier and Apple's purchase receipts. We record which plan was bought, its price, and whether it started as a free trial, so we can tell trials apart from paid subscriptions.</p>
