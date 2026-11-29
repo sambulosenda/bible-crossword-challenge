@@ -285,6 +285,12 @@ struct PremiumOfferView: View {
 
     private var previews: [Preview] {
         var cards: [Preview] = []
+        // The newest weekly set that's open leads, under "New puzzles every
+        // week": the cadence is the offer, and its cover makes it concrete.
+        if let weekly = latestWeeklySet {
+            cards.append(Preview(id: "pack-\(weekly.id)", title: weekly.title,
+                                 symbol: weekly.coverSymbol, accent: weekly.accent))
+        }
         if let quest = puzzleProvider.quests.first(where: \.isPremium) {
             cards.append(Preview(id: "quest-\(quest.id)", title: quest.title,
                                  symbol: quest.coverSymbol, accent: quest.accent))
@@ -292,10 +298,10 @@ struct PremiumOfferView: View {
         // Not a pack that ships as a Journey (Today's rule): Life of David
         // is both, and the card would show it twice.
         let packs = PuzzlePack.notShadowedByQuests(
-            puzzleProvider.availablePacks(), quests: puzzleProvider.quests
+            puzzleProvider.availablePacks().filter { !$0.isWeekly }, quests: puzzleProvider.quests
         ).filter(\.isPremium)
         let ordered = packs.filter(\.isSeasonal) + packs.filter { !$0.isSeasonal }
-        for pack in ordered.prefix(2) {
+        for pack in ordered.prefix(cards.count > 1 ? 1 : 2) {
             cards.append(Preview(id: "pack-\(pack.id)", title: pack.title,
                                  symbol: pack.coverSymbol, accent: pack.accent))
         }
@@ -318,9 +324,9 @@ struct PremiumOfferView: View {
             }
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Every Journey & pack")
+                Text(latestWeeklySet == nil ? "Every Journey & pack" : "New puzzles every week")
                     .font(.headline)
-                Text(previewNames)
+                Text(latestWeeklySet == nil ? previewNames : "Every Journey & pack · \(previewNames)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -350,6 +356,14 @@ struct PremiumOfferView: View {
     /// "350+ puzzles": the size of what Premium opens, on one line beside
     /// the covers. "Life of David and 4 more" counted collections and
     /// undersold it (2026-11-22). Rounded down to a ten, so "+" stays true.
+    /// The newest weekly set open today, if any has opened yet. Before the
+    /// first one, the shelf keeps its standing line rather than promise a
+    /// cadence nobody can see.
+    private var latestWeeklySet: PuzzlePack? {
+        puzzleProvider.availablePacks().filter(\.isWeekly)
+            .max { ($0.releaseDay() ?? .distantPast) < ($1.releaseDay() ?? .distantPast) }
+    }
+
     private var previewNames: String {
         let total = puzzleProvider.totalPuzzleCount
         guard total >= 20 else { return previews.first?.title ?? "" }
@@ -765,6 +779,11 @@ struct PremiumOfferView: View {
 
     /// Yearly against twelve months of Monthly, rounded down.
     private func savingsPercent(_ product: Product) -> Int? {
+        Self.savingsPercent(product, store: store)
+    }
+
+    /// Shared with the in-app sheet's plan bar (`PaywallPlanBar`).
+    static func savingsPercent(_ product: Product, store: StoreService) -> Int? {
         guard product.id == StoreService.yearlyID,
               let monthly = store.products.first(where: { $0.id == StoreService.monthlyID }) else { return nil }
         let full = NSDecimalNumber(decimal: monthly.price * 12).doubleValue

@@ -82,6 +82,8 @@ struct OnboardingView: View {
     // leave that way stay visible only as an absent `onboarding_completed`.
     @State private var premiumArrivedAt: Date?
     @State private var didTapPremiumCTA = false
+    /// The offer page's monthly (and lifetime) plans are showing.
+    @State private var plansExpanded = false
 
     /// Which plan the premium page has selected. Lives here rather than in
     /// `PremiumOfferView` because the CTA that buys it is down in `controls`,
@@ -526,73 +528,21 @@ struct OnboardingView: View {
         )
     }
 
+    /// The offer page, as the Paywall Redesign canvas draws it (2026-11-29):
+    /// the solve and the rating, "Now unlock all 350+ puzzles.", this week's
+    /// set, and the plan bar in `controls`. Top-aligned and scrolling: the
+    /// plan and the button that buys it are in the controls, so nothing here
+    /// has to sit on them any more.
     private var premiumPage: some View {
         let active = page == lastPage
-        // The whole offer when it fits the page; without the tiles, in the
-        // usual scrolling frame, when it doesn't — a 667pt iPhone SE otherwise
-        // hid the prices and the timeline behind the purchase button.
-        // `ViewThatFits` decides per layout pass: nothing to measure or latch.
-        //
-        // Bottom-anchored, as the sheet is (2026-11-11): the plans sit on the
-        // button that buys them and the spare room goes above the chip. It
-        // was top-anchored, which on a Pro Max crowded the chip 8pt under the
-        // ✕ and left a 69pt band between "Or monthly" and the button. Never
-        // centred: the line under the headline changes height with the plan,
-        // and centred, every tap on a plan moved the plans. From the bottom
-        // only the header shifts.
-        return ViewThatFits(in: .vertical) {
-            // 20pt sides, the app's edge and the sheet's: at 24 the headline
-            // beside the fan broke into three lines and the page fell back to
-            // the layout without it (2026-10-24).
-            premiumOffer(compact: false, active: active)
-                .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, Theme.Spacing.m + Theme.Spacing.xs)
-                .padding(.vertical, Theme.Spacing.l)
-            // The sheet's middle size: the chip and a smaller fan kept. On a
-            // 6.1" phone the full page missed by a few dozen points and the
-            // compact one left a band of empty paper above the buy button.
-            premiumOffer(compact: true, keepsSmallHero: true, active: active)
-                .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, Theme.Spacing.m + Theme.Spacing.xs)
-                // The bar above and the controls below already space it: on
-                // a 17e this layout measured 1.7pt over with 12pt here.
-                .padding(.top, Theme.Spacing.s)
-                .padding(.bottom, Theme.Spacing.xs)
-            // The last size, and the one that scrolls if it has to: no chip,
-            // and the gaps a step closer. Until 2026-11-11 this was the
-            // compact page in 24pt of padding, which was as tall as the layout
-            // with the chip — so it never fitted where that didn't, and on a
-            // 6.1" and a 6.3" phone "Or monthly" sat under the buy button.
-            // Measured now: a 17e fits with 3pt to spare, an 18 Pro with 18.
-            // Bottom-anchored like the layouts above when it's shorter than
-            // the page; taller (a mini, an SE), it scrolls from the top.
-            // 20pt sides like them too, so every size shares the button's
-            // edge. No bottom padding: the controls start 16pt below the
-            // last plan card (Monthly, a card since 2026-11-22).
-            pageFrame(spacing: Theme.Spacing.l, alignment: .bottom,
-                      padding: EdgeInsets(top: Theme.Spacing.s,
-                                          leading: Theme.Spacing.m + Theme.Spacing.xs,
-                                          bottom: 0,
-                                          trailing: Theme.Spacing.m + Theme.Spacing.xs)) {
-                premiumOffer(compact: true, tight: true, active: active)
-            }
+        return pageFrame(spacing: 0, alignment: .top,
+                         padding: EdgeInsets(top: Theme.Spacing.s,
+                                             leading: Theme.Spacing.m + Theme.Spacing.xs,
+                                             bottom: Theme.Spacing.m,
+                                             trailing: Theme.Spacing.m + Theme.Spacing.xs)) {
+            OnboardingOfferContent(solvedFirstClue: solved)
+                .entrance(active: active, delay: 0.05, reduceMotion: reduceMotion)
         }
-        .frame(maxHeight: .infinity, alignment: .bottom)
-    }
-
-    private func premiumOffer(
-        compact: Bool, keepsSmallHero: Bool = false, tight: Bool = false, active: Bool
-    ) -> some View {
-        PremiumOfferView(
-            headline: premiumHeadline,
-            selectedID: $selectedPlanID,
-            entranceActive: active,
-            compact: compact,
-            keepsSmallHero: keepsSmallHero,
-            tight: tight
-        )
     }
 
     // MARK: - Building blocks
@@ -710,148 +660,30 @@ struct OnboardingView: View {
             // a product they own would only have StoreKit refuse it.
             Button("Continue") { finish(exit: .premiumContinue) }
                 .buttonStyle(.pillProminent)
-        } else if !store.products.isEmpty {
-            // Above the button, where the eye is when it decides.
-            PremiumReassurance(product: selectedPlan)
-            Button {
-                buySelectedPlan()
-            } label: {
-                Group {
-                    if store.purchaseInFlight {
-                        ProgressView().tint(Theme.onInk)
-                    } else {
-                        // Wraps rather than truncates at accessibility sizes.
-                        Text(premiumCTATitle)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            // Regular size: with the escape demoted to a text link this is the
-            // only pill on the page, so the full height reads as the one action
-            // rather than as part of a wall of buttons.
+        } else {
+            // The sheet's plan bar: one plan chosen, "Other plans" in the
+            // links, the reassurance, the button and its terms.
             //
-            // Gated on loaded products, like the sheet's purchase bar: when
-            // the fetch failed the offer above is a retry card, and a disabled
-            // pill under it was a dead button pretending to be the way out.
-            .buttonStyle(.pillProminent)
-            .premiumOfferButton(purchasing: store.purchaseInFlight)
-            .disabled(store.purchaseInFlight || selectedPlan == nil)
-
-            // The commitment line, always: trial length, the price after it,
-            // and that it renews. The trial timeline used to carry this when
-            // there was a trial; it was removed 2026-10-13, so the line is now
-            // the page's only statement of it — and App Review's requirement.
-            if let plan = selectedPlan,
-               let terms = PremiumOfferView.buyTerms(for: plan, store: store) {
-                // Caption, not footnote: with the cancellation note it's
-                // three lines of small print at footnote size (2026-11-22).
-                Text(terms)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
+            // The way past the offer stays a quiet text link because the ✕
+            // in the progress bar exists: the tonal-pill era was the fix for
+            // a page with no visible escape at all (34% of reachers quit the
+            // app on it after the 2026-08-11 price increase). If quit-on-page
+            // climbs back toward that, re-promote this; don't remove the ✕.
+            // Plain "Not now", as the Paywall Redesign canvas has it
+            // (2026-11-29, Sambulo): it was "Not now, play a free puzzle".
+            // It still lands in the first step of Your First Seven.
+            PaywallPlanBar(
+                selectedID: $selectedPlanID,
+                plansExpanded: $plansExpanded,
+                onBuy: buySelectedPlan,
+                decline: ("Not now", { finish(exit: .freeLink) })
+            )
         }
-
-        // A quiet text link again — but only because the ✕ now exists. The
-        // tonal-pill era was the fix for a page with no visible escape at all
-        // (34% of reachers quit the app on it after the 2026-08-11 price
-        // increase); the ✕ in the progress bar is the affordance those players
-        // were actually scanning for, and with it in place a second full-width
-        // exit button was competing with the one thing this page sells. If
-        // quit-on-page climbs back toward that figure after release, the ✕
-        // wasn't carrying the load — re-promote this, don't remove the ✕.
-        //
-        // "Not now" first, so it reads as declining the offer rather than as
-        // a second way forward (2026-10-24).
-        //
-        // "a free puzzle", not "today's": since 2026-11-07 this lands in the
-        // first step of Your First Seven, not in today's Mini, and Today then
-        // shows a different puzzle under that name. (A player who has
-        // finished the path does get the Mini; "a free puzzle" holds for
-        // both.) Naming the wrong one would be the first promise the app
-        // breaks.
-        // The vertical padding is the tap target: bare subheadline text is
-        // ~20pt tall, and this is an exit — the one control that must never
-        // take two tries. Same treatment as the solve page's Skip.
-        Button("Not now, play a free puzzle") { finish(exit: .freeLink) }
-            .font(.subheadline.weight(.semibold))
-            .tint(.secondary)
-            .padding(.vertical, Theme.Spacing.s)
-
-        // Restore and the legal links are App Store review requirements
-        // wherever a purchase can start — including here. Restore is in the
-        // bar above (`offerBar`), as on the sheet.
-        HStack(spacing: Theme.Spacing.m) {
-            Link("Terms", destination: LegalLinks.terms)
-            Link("Privacy", destination: LegalLinks.privacy)
-        }
-        .font(.caption)
-        .tint(.secondary)
-        .padding(.top, Theme.Spacing.xs)
     }
 
     /// The plan the page has selected, or nil while products are still loading.
     private var selectedPlan: Product? {
         store.products.first { $0.id == selectedPlanID }
-    }
-
-    /// The trial on the *selected* plan. Only yearly carries an introductory
-    /// offer today, so picking monthly or lifetime correctly drops the trial
-    /// language from the button and the line beneath it.
-    private var trialText: String? {
-        guard let plan = selectedPlan else { return nil }
-        return store.introOfferText(for: plan)
-    }
-
-    /// The line under the page's fixed headline, aware of what the player
-    /// just did — and leading with the trial when there is one.
-    ///
-    /// Dismissal telemetry put the median time on this page at four seconds:
-    /// most players skip before reading anything below the headline, and the
-    /// first "free" used to sit in the timeline, half below the fold. The one
-    /// fact that changes a four-second reader's mind is that today costs
-    /// nothing, so when a trial exists it's the first line under the
-    /// headline. (It was the headline itself until 2026-10-24, when the page
-    /// took the canvas's fixed one.)
-    ///
-    /// Keyed to the *selected* plan, like the subhead, the CTA and the
-    /// timeline: monthly carries no introductory offer, and a headline
-    /// promising free above a CTA that charges immediately is the one drift
-    /// this page must never have. "Free for", not "the next N days are" — the
-    /// duration string pluralises ("3 days", "1 month"), and only the former
-    /// phrasing survives both.
-    ///
-    /// Someone who solved the first clue thirty seconds ago has already had the
-    /// product demonstrated to them, so their line keeps the credit. Someone
-    /// who skipped hasn't, so they get the offer cold. No solve tallies in
-    /// either: the most they can have solved is the onboarding mini, and a
-    /// tally of one reads as a tally of nothing.
-    private var premiumHeadline: String {
-        if let plan = selectedPlan, let offer = store.introOffer(for: plan) {
-            // Non-breaking spaces keep the offer in one piece if the line
-            // wraps: "free / for 3 days" split the only phrase the
-            // four-second reader is here to catch.
-            let freePhrase = "free for \(offer.duration)."
-                .replacingOccurrences(of: " ", with: "\u{00a0}")
-            return solved
-                ? "Keep it going —\n\(freePhrase)"
-                : "Everything free for \(offer.duration)."
-        }
-        // Without a trial there's no offer to lead with: the standing line
-        // about what Premium is for (see `PremiumOfferView.subhead`).
-        return PremiumCopy.promise
-    }
-
-    /// Both shared with the sheet — see `PremiumOfferView.ctaTitle` and
-    /// `commitmentText`. Driven by StoreKit, so neither can advertise a trial
-    /// length or a price that isn't configured.
-    private var premiumCTATitle: String {
-        PremiumOfferView.ctaTitle(
-            for: selectedPlan,
-            store: store,
-            puzzleCount: puzzleProvider.totalPuzzleCount
-        )
     }
 
     // MARK: - First solve

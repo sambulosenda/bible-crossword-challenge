@@ -2,15 +2,15 @@
 //  PaywallView.swift
 //  Bible Crossword Challenge
 //
-//  Premium upgrade screen, as the design canvas draws it (2026-10-24): a warm
-//  wash over the paper, the gold chip and a serif promise beside a fan of
-//  locked pack covers, benefits in icon squares, the plans as a radio group,
-//  and one ink CTA.
+//  Premium upgrade screen, as the Paywall Redesign canvas draws it
+//  (2026-11-29): a warm wash over the paper, the gold chip and rating, the
+//  promise ("New puzzles every week") with the entry point's own line under
+//  it, the weekly sets themselves, and a pinned bar with one plan chosen, the
+//  reassurance, a blue button and its terms. The page lives in
+//  `PaywallSheet.swift`; this file is the sheet around it.
 //
-//  Order: promise, benefits, then the plans (yearly with any free trial, monthly,
-//  and a one-time lifetime line), then the CTA and its terms. Close and
-//  Restore sit in the top bar. Purchase/restore go through StoreService
-//  (StoreKit 2).
+//  Close and Restore sit in the top bar. Purchase/restore go through
+//  StoreService (StoreKit 2).
 //
 //  Always presented as a sheet. Pushed onto a navigation stack it collides
 //  with the back button and the tab bar.
@@ -55,11 +55,8 @@ struct PaywallView: View {
 
     @State private var selectedID = StoreService.yearlyID
     @State private var didLogOpen = false
-    /// Drives the offer's staggered entrance (header, cards, plans), as on
-    /// onboarding's premium page — the sheet used to arrive all at once.
-    @State private var entered = false
-    /// Where the overflowing offer rests: its foot, by the buy button.
-    @State private var offerScroll = ScrollPosition(edge: .bottom)
+    /// Monthly (and lifetime) shown in the bar: "Other plans" was tapped.
+    @State private var plansExpanded = false
 
     // Dismissal telemetry. When the sheet appeared, whether the CTA was pressed
     // during this presentation, and a once-only guard — `onDisappear` is the
@@ -83,60 +80,24 @@ struct PaywallView: View {
         // them. The system bar brings its own material on scroll, and drops the
         // magic 64pt top padding the overlay needed.
         NavigationStack {
-            // The whole offer when it fits above the pinned bar; without the
-            // tiles, in a scroll view, when it doesn't. `ViewThatFits` decides
-            // on every layout pass, so there is nothing to measure, time or
-            // latch — an earlier version did, and lost a race with the sheet's
-            // own first layout (a 292pt container on a Pro Max), hiding the
-            // tiles on phones they fit on. On most phones the tiles don't fit
-            // here, and the price outranks the decoration.
-            //
-            // Both sizes sit on the bottom edge. Top-aligned, every point the
-            // page didn't need pooled between the trial timeline and the
-            // pinned button, so the plans and the button that buys them read
-            // as two separate things. The spare room goes above the headline.
-            ViewThatFits(in: .vertical) {
-                offer(compact: false)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                offer(compact: true, keepsSmallHero: true)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                // Without the preview card before giving in to scrolling,
-                // and without it when scrolling too: see `showsPreviews`.
-                offer(compact: true, showsPreviews: false)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                ScrollView {
-                    offer(compact: true, showsPreviews: false)
-                }
-                // Content shorter than the viewport rests on the bottom, and
-                // a taller page opens at its foot: the plans sit just above
-                // the button that buys them. Opened at the top, both plans
-                // started under the pinned bar and Monthly couldn't be seen
-                // without scrolling (iPhone Duo, 2026-11-05).
-                .defaultScrollAnchor(.bottom, for: .alignment)
-                .scrollPosition($offerScroll)
-                // Resting on its foot, a page that overflows has its head
-                // under the top bar. The soft edge left it showing through:
-                // the pack card sat behind ✕ and Restore (iPhone Duo, where
-                // the sheet has 395pt for a 440pt offer). A hard edge gives
-                // the two buttons a bar of their own to stand on.
-                .modifier(HardTopScrollEdge())
-                // `defaultScrollAnchor(for: .initialOffset)` alone isn't
-                // enough: it is applied on the first pass, before the bars
-                // attach (insets 0), and once the 74pt top and 172pt bottom
-                // insets land the page rested mid-scroll, with the headline
-                // half under the bar and a dead band over the button. So the
-                // foot is re-pinned whenever the bars' insets change, until
-                // the player scrolls it themselves.
-                .onScrollGeometryChange(for: EdgeInsets.self) { @Sendable geometry in
-                    geometry.contentInsets
-                } action: { _, _ in
-                    if !offerScroll.isPositionedByUser {
-                        offerScroll.scrollTo(edge: .bottom)
-                    }
-                }
+            // The page scrolls under the pinned bar; the plan and the button
+            // that buys it never move. Top-aligned, so the promise is the
+            // first thing read; the old page rested on its foot by the plans,
+            // because the plans were part of it.
+            ScrollView {
+                PaywallSheetContent(
+                    subhead: subhead.text,
+                    subheadIsBrowse: subhead.isBrowse,
+                    contextPackID: source == .weeklyDrop ? contextPackID : nil
+                )
+                .padding(.horizontal, Theme.Spacing.m + Theme.Spacing.xs)
+                .padding(.top, Theme.Spacing.s)
+                .padding(.bottom, Theme.Spacing.l)
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .onAppear { entered = true }
+            .scrollBounceBehavior(.basedOnSize)
+            .modifier(HardTopScrollEdge())
             .background {
                 // The chip's gold, let down to a wash and faded into the paper
                 // over the top of the page. Under the bars too: it's the page's
@@ -187,7 +148,10 @@ struct PaywallView: View {
                 analytics.log(.paywallOpened(source: source.rawValue))
             }
             if appearedAt == nil { appearedAt = Date() }
-            if let initialPlanID { selectedID = initialPlanID }
+            if let initialPlanID {
+                selectedID = initialPlanID
+                plansExpanded = initialPlanID != StoreService.yearlyID
+            }
             // Default to the trial plan; fall back to whatever loaded.
             if selectedProduct == nil, let first = store.products.first {
                 selectedID = first.id
@@ -215,35 +179,6 @@ struct PaywallView: View {
             }
         }
         .purchaseNoticeAlert(store)
-    }
-
-    /// The offer, at the size `body` chose for it.
-    private func offer(compact: Bool, keepsSmallHero: Bool = false, showsPreviews: Bool = true) -> some View {
-        PremiumOfferView(
-            headline: headlineText,
-            selectedID: $selectedID,
-            entranceActive: entered,
-            highlightedPackID: contextPackID,
-            // The pinned bar's terms line already states the trial, the
-            // renewal and cancelling.
-            compact: compact,
-            keepsSmallHero: keepsSmallHero,
-            // A page already short of room closes its gaps too.
-            tight: !showsPreviews,
-            comparesWithFree: source != .onboarding,
-            showsPreviews: showsPreviews
-        )
-        // 20pt, the app's screen edge.
-        .padding(.horizontal, Theme.Spacing.m + Theme.Spacing.xs)
-        // The bar above and the pinned bar below bring their own room, so a
-        // short page gives these gaps back first.
-        // The page without its previews is the one short of room (iPhone
-        // Duo's sheet: 395pt). With these and the tight gaps it fits there
-        // by a few points, and the headline stays clear of the bar.
-        .padding(.top, !showsPreviews ? Theme.Spacing.s : (compact ? Theme.Spacing.s + 4 : Theme.Spacing.m + Theme.Spacing.xs))
-        .padding(.bottom, !showsPreviews ? 0 : (compact ? Theme.Spacing.s + 4 : Theme.Spacing.l))
-        .frame(maxWidth: 520)
-        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Headline
@@ -276,20 +211,27 @@ struct PaywallView: View {
         }
     }
 
+    /// The line under the promise. A weekly set names itself; an entry point
+    /// with nothing of its own to say (the standing promise, or a weekly
+    /// paywall with no set behind it) says what else Premium opens.
+    private var subhead: (text: String, isBrowse: Bool) {
+        if source == .weeklyDrop {
+            if let contextPackID, let pack = puzzleProvider.pack(id: contextPackID), pack.isWeekly {
+                return ("Finish \(pack.title), then get a new set every Wednesday.", false)
+            }
+            return (PaywallSheetCopy.browseSubhead, true)
+        }
+        let line = headlineText
+        if line == PremiumCopy.promise { return (PaywallSheetCopy.browseSubhead, true) }
+        return (line.replacingOccurrences(of: "\n", with: " "), false)
+    }
+
     // MARK: - Purchase
 
-    /// The purchase bar as it sits in the bottom safe area: the CTA, the terms
-    /// it commits you to, and the housekeeping links, in that order.
-    ///
-    /// The legal row sits outside the "is there anything to buy" check: the
-    /// terms apply whether or not the plans loaded.
+    /// The purchase bar as it sits in the bottom safe area: the plan, the
+    /// reassurance, the button and its terms, and the housekeeping links.
     private var pinnedPurchaseBar: some View {
-        VStack(spacing: Theme.Spacing.s) {
-            if !store.isPremium && !store.products.isEmpty {
-                purchaseSection
-            }
-            legal
-        }
+        PaywallPlanBar(selectedID: $selectedID, plansExpanded: $plansExpanded, onBuy: buy)
         .padding(.horizontal, Theme.Spacing.m + Theme.Spacing.xs)
         // The offer's own column, so the button is as wide as the plans it
         // buys; uncapped it ran past them on a wide sheet (iPhone Duo open).
@@ -304,99 +246,35 @@ struct PaywallView: View {
         .modifier(LegacyBarEdge())
     }
 
-    private var purchaseSection: some View {
-        VStack(spacing: Theme.Spacing.m) {
-            // Above the button, where the eye is when it decides.
-            PremiumReassurance(product: selectedProduct)
-            Button {
-                guard let product = selectedProduct else { return }
-                didTapCTA = true
-                Task {
-                    let plan = PremiumOfferView.planTitle(product).lowercased()
-                    // Before the sheet, not after: this is the only record that
-                    // survives a player who backs out of Apple's dialog, which
-                    // reports nothing at all.
-                    analytics.log(.paywallCTATapped(
-                        plan: plan,
-                        source: source.rawValue,
-                        offersTrial: store.introOfferText(for: product) != nil
-                    ))
-                    // `premium_purchased` is emitted by StoreService, which sees
-                    // every grant rather than only the ones that finish inside
-                    // this call. Logging it here as well would double-count.
-                    switch await store.purchase(product, source: source.rawValue) {
-                    case .purchased:
-                        // Or `paywall_dismissed` reads `.swipe`/`.close` for
-                        // every sale made here, as Onboarding's and the hint
-                        // card's don't.
-                        exitReason = .purchase
-                    case .failed(let reason):
-                        analytics.log(.purchaseFailed(plan: plan, source: source.rawValue, reason: reason))
-                    case .cancelled, .pending:
-                        break
-                    }
-                }
-            } label: {
-                Group {
-                    if store.purchaseInFlight {
-                        ProgressView().tint(Theme.onInk)
-                    } else {
-                        // Wraps rather than truncates: at accessibility sizes
-                        // the label was cut to "Start 7-day free t…" on the
-                        // one button that says what you're agreeing to.
-                        Text(ctaTitle)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            .buttonStyle(.pillProminent)
-            .premiumOfferButton(purchasing: store.purchaseInFlight)
-            .disabled(store.purchaseInFlight || selectedProduct == nil)
-
-            // Restate what happens right at the commit point — purchase anxiety
-            // peaks here, and the trial/price detail otherwise only lives in the
-            // plan row above.
-            if let subtext = ctaSubtext {
-                // Caption, not footnote: with the cancellation note it's
-                // three lines of small print at footnote size (2026-11-22).
-                Text(subtext)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+    /// The button's action: log the tap, buy, and record how the sheet ended.
+    private func buy() {
+        guard let product = selectedProduct else { return }
+        didTapCTA = true
+        Task {
+            let plan = PremiumOfferView.planTitle(product).lowercased()
+            // Before the sheet, not after: this is the only record that
+            // survives a player who backs out of Apple's dialog, which
+            // reports nothing at all.
+            analytics.log(.paywallCTATapped(
+                plan: plan,
+                source: source.rawValue,
+                offersTrial: store.introOfferText(for: product) != nil
+            ))
+            // `premium_purchased` is emitted by StoreService, which sees
+            // every grant rather than only the ones that finish inside
+            // this call. Logging it here as well would double-count.
+            switch await store.purchase(product, source: source.rawValue) {
+            case .purchased:
+                // Or `paywall_dismissed` reads `.swipe`/`.close` for
+                // every sale made here, as Onboarding's and the hint
+                // card's don't.
+                exitReason = .purchase
+            case .failed(let reason):
+                analytics.log(.purchaseFailed(plan: plan, source: source.rawValue, reason: reason))
+            case .cancelled, .pending:
+                break
             }
         }
-        .padding(.top, Theme.Spacing.s)
-    }
-
-    /// Both shared with onboarding's premium page — see
-    /// `PremiumOfferView.ctaTitle` and `commitmentText`.
-    private var ctaTitle: String {
-        PremiumOfferView.ctaTitle(
-            for: selectedProduct,
-            store: store,
-            puzzleCount: puzzleProvider.totalPuzzleCount
-        )
-    }
-
-    private var ctaSubtext: String? {
-        PremiumOfferView.buyTerms(for: selectedProduct, store: store)
-    }
-
-    // MARK: - Legal
-
-    /// Links only. The auto-renewal disclosure lives in `ctaSubtext`, right at
-    /// the commit point where it carries the actual price — repeating it here
-    /// as a vaguer sentence just made the footer say the same thing twice.
-    /// In grey, not the accent: they're housekeeping, and blue beside the
-    /// ink button read as a second call to action.
-    private var legal: some View {
-        HStack(spacing: Theme.Spacing.m + Theme.Spacing.xs) {
-            Link("Terms", destination: LegalLinks.terms)
-            Link("Privacy", destination: LegalLinks.privacy)
-        }
-        .font(.footnote)
-        .tint(.secondary)
     }
 }
 
@@ -555,7 +433,10 @@ struct PremiumBenefit: Identifiable {
     static let all: [PremiumBenefit] = [
         // Three outcomes since the design pass (2026-11): packs and Journeys
         // are shown by name in the cards above, so no row repeats them.
-        PremiumBenefit(icon: "lightbulb", title: "Never stuck, with unlimited hints", short: "Unlimited hints"),
+        // 2026-11-29: the weekly sets lead. Premium's one reason that
+        // recurs for a daily player; hints went last — engaged free players
+        // hit the hint wall on 12% of their days and it sold 0 in 30 days.
+        PremiumBenefit(icon: "calendar.badge.plus", title: "New puzzles every week", short: "New every week"),
         PremiumBenefit(icon: "calendar", title: "Every puzzle, back to day one", short: "Every puzzle"),
         // Premium lifts the 3-verse cap. "Learn", not "Unlimited verses":
         // every verse is already free to read.
@@ -563,6 +444,7 @@ struct PremiumBenefit: Identifiable {
         // 2026-11-24: the weekly freeze. A fourth chip wraps to a second
         // line on a 390pt phone.
         PremiumBenefit(icon: "snowflake", title: "A streak freeze back every week", short: "Weekly freeze"),
+        PremiumBenefit(icon: "lightbulb", title: "Never stuck, with unlimited hints", short: "Unlimited hints"),
     ]
 }
 
