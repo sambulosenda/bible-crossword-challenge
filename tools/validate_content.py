@@ -65,8 +65,11 @@ def check_puzzles(puzzles):
         # on the prefix but renders on the kind.
         if pid.startswith("mini-") and p.get("kind") != "mini":
             error(f"puzzles.json: {pid} is in the mini pool but isn't kind=mini")
-        if p.get("kind") == "mini" and not pid.startswith("mini-"):
-            error(f"puzzles.json: {pid} is kind=mini but isn't a mini- id")
+        # A pack mini (`pack-<slug>-NNN`, kind mini) renders as a mini but
+        # stays out of the mini pool, which the app and schedule split on the
+        # `pack-` prefix.
+        if p.get("kind") == "mini" and not pid.startswith(("mini-", "pack-")):
+            error(f"puzzles.json: {pid} is kind=mini but isn't a mini- or pack- id")
         # Same agreement for the weekly pool: `kind: sunday` and a `sunday-` id.
         if pid.startswith("sunday-") and p.get("kind") != "sunday":
             error(f"puzzles.json: {pid} is in the sunday pool but isn't kind=sunday")

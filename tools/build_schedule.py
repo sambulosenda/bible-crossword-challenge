@@ -16,7 +16,7 @@ Rules:
   in pool order, then the least recently served.
 
 Pools mirror PuzzleProvider: file order of puzzles.json; dailies = no kind and
-not a `pack-` id; minis = kind "mini"; Sundays = kind "sunday", keyed by the
+not a `pack-` id; minis = kind "mini", not a `pack-` id; Sundays = kind "sunday", keyed by the
 date of their week's Sunday.
 
 Usage:
@@ -45,7 +45,7 @@ HORIZON_DAYS = 56
 
 def pools(puzzles):
     daily = [p["id"] for p in puzzles if p.get("kind") is None and not p["id"].startswith("pack-")]
-    mini = [p["id"] for p in puzzles if p.get("kind") == "mini"]
+    mini = [p["id"] for p in puzzles if p.get("kind") == "mini" and not p["id"].startswith("pack-")]
     sunday = [p["id"] for p in puzzles if p.get("kind") == "sunday"]
     return daily, mini, sunday
 

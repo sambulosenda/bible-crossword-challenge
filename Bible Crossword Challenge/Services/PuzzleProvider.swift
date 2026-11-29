@@ -101,7 +101,9 @@ final class PuzzleProvider {
         // this pool preserves the daily-rotation index for every existing
         // player (ids here are content-stable).
         self.puzzles = all.filter { !$0.isMini && !$0.isSunday && !$0.id.hasPrefix("pack-") }
-        self.minis = all.filter(\.isMini)
+        // A pack's minis (the weekly sets' `pack-week-…` 7×7s) render as
+        // minis but belong to their pack, like the full-size exclusives.
+        self.minis = all.filter { $0.isMini && !$0.id.hasPrefix("pack-") }
         self.sundays = all.filter(\.isSunday)
         let loadedPacks = Self.loadBundledPacks(bundle: bundle)
         self.packs = loadedPacks

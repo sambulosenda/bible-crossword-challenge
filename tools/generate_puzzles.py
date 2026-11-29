@@ -19,7 +19,9 @@ solved. Every one is validated against the bundled bsb.json before any puzzle is
 built, and the key is omitted rather than nulled when a word has none.
 
 Specs with "pack": "<slug>" build full-size puzzles that live only inside that
-themed pack: ids "pack-<slug>-NNN", numbered per slug. The app excludes any
+themed pack: ids "pack-<slug>-NNN", numbered per slug. Add "kind": "mini" to a
+pack spec for a 7x7 pack mini (the weekly Premium sets carry one big puzzle and
+two minis); it shares the slug's numbering and never enters the mini pool. The app excludes any
 "pack-" prefixed id from the daily rotation and Archive pool, so pack content
 never perturbs the daily index. Pack specs are processed after dailies and
 minis, keeping both of those outputs byte-identical as packs grow.
@@ -326,12 +328,13 @@ def load_shipped_order(path):
         return {}
 
 
-def process(specs, out, fails, prefix, build_kwargs, shipped_order, extra_fields=None):
+def process(specs, out, fails, prefix, build_kwargs, shipped_order, extra_fields=None, taken=()):
     """Builds one kind of puzzle. IDs are content-stable: a spec's explicit
     "id" is the permanent link to a user's saved PuzzleRecord, so it must NOT
     change when the bank grows. Specs without an id (newly authored) get the
     next free {prefix}-NNN above the current maximum, never renumbering
-    existing puzzles."""
+    existing puzzles. `taken` holds ids already used under the same prefix by
+    another call (a pack's minis after its full-size puzzles)."""
     import datetime
     # Deterministic order, and — more importantly — an *append-only* one.
     #
@@ -369,7 +372,7 @@ def process(specs, out, fails, prefix, build_kwargs, shipped_order, extra_fields
         else (1, written[id(s)])
     ))
 
-    reserved = {s["id"] for s in specs if s.get("id")}
+    reserved = {s["id"] for s in specs if s.get("id")} | set(taken)
     next_free = max((id_num(i, prefix) for i in reserved), default=0) + 1
 
     idx = 0
@@ -420,17 +423,19 @@ def main():
     # Dailies are processed first with unchanged parameters so their output is
     # byte-identical however many minis and pack puzzles are added after them.
     dailies = [s for s in specs if s.get("kind") not in ("mini", "sunday") and not s.get("pack")]
-    minis = [s for s in specs if s.get("kind") == "mini"]
+    minis = [s for s in specs if s.get("kind") == "mini" and not s.get("pack")]
     sundays = [s for s in specs if s.get("kind") == "sunday"]
     packed = [s for s in specs if s.get("pack") and s.get("kind") not in ("mini", "sunday")]
+    packed_minis = [s for s in specs if s.get("pack") and s.get("kind") == "mini"]
     # Read before writing: the file about to be overwritten is the record of the
     # order every existing player's rotation follows.
     shipped_order = load_shipped_order(sys.argv[2])
     process(dailies, out, fails, "daily", {}, shipped_order)
-    process(minis, out, fails, "mini", {
+    mini_kwargs = {
         "min_words": 5, "max_words": 10,
         "canvas": MINI_CANVAS, "allowed_sizes": MINI_SIZES, "max_word_len": 7,
-    }, shipped_order, extra_fields={"kind": "mini"})
+    }
+    process(minis, out, fails, "mini", mini_kwargs, shipped_order, extra_fields={"kind": "mini"})
     # Sunday Specials: processed after dailies and minis so both of those
     # outputs stay byte-identical as the Sunday bank grows. The pool rotates
     # weekly by position, so the same append-only ordering rule applies.
@@ -438,13 +443,32 @@ def main():
         "min_words": 22, "max_words": 48,
         "canvas": SUNDAY_CANVAS, "allowed_sizes": SUNDAY_SIZES, "max_word_len": 15,
     }, shipped_order, extra_fields={"kind": "sunday"})
-    # Pack-exclusive puzzles: full-size build, ids numbered per pack slug so
-    # each pack grows independently. Slugs sorted for deterministic output.
-    by_slug = {}
+    # Pack-exclusive puzzles: full-size build, then the slug's minis, ids
+    # numbered per pack slug so each pack grows independently. Slugs already
+    # shipped keep their place; a new slug appends in the order it is written,
+    # so `git diff` on puzzles.json stays additions only. (Sorted by name
+    # until 2026-11-29, which would have slotted "week-…" in front of
+    # "women-of-the-bible" and moved every one of its lines.)
+    by_slug, minis_by_slug = {}, {}
     for s in packed:
         by_slug.setdefault(s["pack"], []).append(s)
-    for slug in sorted(by_slug):
-        process(by_slug[slug], out, fails, f"pack-{slug}", {}, shipped_order)
+    for s in packed_minis:
+        minis_by_slug.setdefault(s["pack"], []).append(s)
+    written_at = {}
+    for i, s in enumerate(specs):
+        if s.get("pack"):
+            written_at.setdefault(s["pack"], i)
+    def slug_order(slug):
+        shipped = [shipped_order[s["id"]]
+                   for s in by_slug.get(slug, []) + minis_by_slug.get(slug, [])
+                   if s.get("id") in shipped_order]
+        return (0, min(shipped)) if shipped else (1, written_at[slug])
+    for slug in sorted(set(by_slug) | set(minis_by_slug), key=slug_order):
+        prefix = f"pack-{slug}"
+        process(by_slug.get(slug, []), out, fails, prefix, {}, shipped_order)
+        taken = {p["id"] for p in out if p["id"].startswith(prefix + "-")}
+        process(minis_by_slug.get(slug, []), out, fails, prefix, mini_kwargs, shipped_order,
+                extra_fields={"kind": "mini"}, taken=taken)
     json.dump(out, open(sys.argv[2], "w"), indent=2)
     sizes = {}
     diffs = {}
