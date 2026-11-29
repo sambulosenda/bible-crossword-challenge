@@ -589,6 +589,47 @@ final class Bible_Crossword_ChallengeUITests: XCTestCase {
         waitForExpectations(timeout: 10)
     }
 
+    /// Today's "New This Week" row (2026-11-29) logs its impression once a
+    /// set, only once it's on screen, and not again on a return to the tab;
+    /// the set's offer opens the paywall as `weekly_drop`, not `pack_locked`.
+    @MainActor
+    func testWeeklySetRowLogsOnceAndSellsAsWeeklyDrop() throws {
+        // The first set opens on Wednesday 2027-01-06. `-uiShowPieceByPiece`
+        // shows the day's games card a clean-slate player wouldn't get yet.
+        let app = launch(extra: [
+            "-uiFree", "-uiShowPieceByPiece",
+            "-uiToday", "2027-01-06", "-uiSeasonDate", "2027-01-06",
+        ])
+        let row = app.buttons["weeklySetRow"]
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "No weekly row on Today")
+        for _ in 0..<8 where !row.isHittable { app.swipeUp() }
+        let seen = NSPredicate { _, _ in
+            self.loggedEvents().count(of: "upsell_shown", source: "weekly_drop") == 1
+        }
+        expectation(for: seen, evaluatedWith: nil)
+        waitForExpectations(timeout: 10)
+
+        app.swipeDown()
+        app.tabBars.buttons["Puzzles"].tap()
+        app.tabBars.buttons["Today"].tap()
+        for _ in 0..<8 where !row.isHittable { app.swipeUp() }
+        XCTAssertTrue(row.isHittable)
+        XCTAssertEqual(loggedEvents().count(of: "upsell_shown", source: "weekly_drop"), 1, "\(loggedEvents())")
+
+        row.tap()
+        let offer = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Try ' OR label == 'See plans'")
+        ).firstMatch
+        XCTAssertTrue(offer.waitForExistence(timeout: 10), "No offer on the set's page")
+        offer.tap()
+        let opened = NSPredicate { _, _ in
+            self.loggedEvents().count(of: "paywall_opened", source: "weekly_drop") == 1
+        }
+        expectation(for: opened, evaluatedWith: nil)
+        waitForExpectations(timeout: 10)
+        XCTAssertEqual(loggedEvents().count(of: "pack_opened", source: "weekly"), 1, "\(loggedEvents())")
+    }
+
     /// With `premium-row-up` on, the row leads the column, above Keep going,
     /// and keeps its source.
     @MainActor

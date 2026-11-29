@@ -336,6 +336,86 @@ struct PacksTests {
         #expect(packs[1].freePuzzleIDs == nil)
     }
 
+    // MARK: - Weekly sets (2026-11-29)
+
+    /// A set ships in the bundle weeks ahead; nothing shows it before its day.
+    @Test func releaseDateHidesAPackUntilItsDay() {
+        let set = PuzzlePack.fixture(id: "w", puzzleIDs: ["a"], isPremium: true, releaseOn: "2027-01-06", weekly: true)
+        #expect(!set.isAvailable(on: day(2027, 1, 5), calendar: utc))
+        #expect(set.isAvailable(on: day(2027, 1, 6), calendar: utc))
+        #expect(set.isAvailable(on: day(2027, 6, 1), calendar: utc))
+    }
+
+    @Test func releaseDateStartsTheNewBadge() {
+        // The build carrying it went live weeks earlier; "New" counts from
+        // the day it opens.
+        let set = PuzzlePack.fixture(id: "w", puzzleIDs: ["a"], addedOn: "2026-12-20", releaseOn: "2027-01-06")
+        #expect(set.isNew(on: day(2027, 1, 6), calendar: utc))
+        #expect(set.isNew(on: day(2027, 1, 19), calendar: utc))
+        #expect(!set.isNew(on: day(2027, 1, 20), calendar: utc))
+    }
+
+    @Test func thisWeeksSetIsTheNewestOpenedInTheLastWeek() {
+        let first = PuzzlePack.fixture(id: "w1", puzzleIDs: ["a"], releaseOn: "2027-01-06", weekly: true)
+        let second = PuzzlePack.fixture(id: "w2", puzzleIDs: ["b"], releaseOn: "2027-01-13", weekly: true)
+        let notWeekly = PuzzlePack.fixture(id: "p", puzzleIDs: ["c"], releaseOn: "2027-01-12")
+        let packs = [second, notWeekly, first]
+        #expect(PuzzlePack.thisWeeksSet(in: packs, on: day(2027, 1, 5), calendar: utc) == nil)
+        #expect(PuzzlePack.thisWeeksSet(in: packs, on: day(2027, 1, 6), calendar: utc)?.id == "w1")
+        #expect(PuzzlePack.thisWeeksSet(in: packs, on: day(2027, 1, 12), calendar: utc)?.id == "w1")
+        #expect(PuzzlePack.thisWeeksSet(in: packs, on: day(2027, 1, 13), calendar: utc)?.id == "w2")
+        #expect(PuzzlePack.thisWeeksSet(in: packs, on: day(2027, 1, 19), calendar: utc)?.id == "w2")
+        // A late release: the bundled sets ran out. The row goes rather than
+        // call a stale set new.
+        #expect(PuzzlePack.thisWeeksSet(in: packs, on: day(2027, 1, 20), calendar: utc) == nil)
+    }
+
+    @Test func weeklyFieldsDecodeAndAreOptional() throws {
+        let json = #"""
+        [{"id":"w","title":"W","blurb":"b","coverSymbol":"star","isPremium":true,
+          "puzzleIDs":["x"],"releaseOn":"2027-01-06","weekly":true},
+         {"id":"t","title":"T","blurb":"b","coverSymbol":"star","isPremium":true,"puzzleIDs":["z"]}]
+        """#
+        let packs = try JSONDecoder().decode([PuzzlePack].self, from: Data(json.utf8))
+        #expect(packs[0].isWeekly && packs[0].releaseOn == "2027-01-06")
+        #expect(!packs[1].isWeekly && packs[1].releaseOn == nil)
+    }
+
+    /// The bundled sets: Premium, three puzzles (one full-size, two minis),
+    /// the first free, opening a week apart on Wednesdays.
+    @Test func bundledWeeklySetsKeepTheirShape() throws {
+        let provider = PuzzleProvider.shared
+        let sets = provider.packs.filter(\.isWeekly)
+            .sorted { ($0.releaseOn ?? "") < ($1.releaseOn ?? "") }
+        #expect(sets.isEmpty == false, "no weekly sets in packs.json")
+        var previous: Date?
+        for set in sets {
+            #expect(set.isPremium, "\(set.id) must be Premium")
+            #expect(set.season == nil, "\(set.id): a weekly set opens by releaseOn, not a season")
+            let opens = try #require(set.releaseDay(calendar: utc), "\(set.id) has no valid releaseOn")
+            #expect(utc.component(.weekday, from: opens) == 4, "\(set.id) doesn't open on a Wednesday")
+            if let previous {
+                #expect(utc.dateComponents([.day], from: previous, to: opens).day == 7,
+                        "\(set.id) isn't a week after the set before it")
+            }
+            previous = opens
+            let puzzles = provider.puzzles(in: set)
+            #expect(puzzles.count == 3, "\(set.id) has \(puzzles.count) puzzles")
+            #expect(puzzles.filter(\.isMini).count == 2, "\(set.id) needs two minis")
+            #expect(puzzles.allSatisfy { $0.id.hasPrefix("pack-\(set.id)-") })
+            #expect(set.freePuzzleIDs == [set.puzzleIDs[0]], "\(set.id): the first puzzle is the free one")
+        }
+    }
+
+    /// A pack's minis belong to it, not to the daily Mini rotation.
+    @Test func packMinisStayOutOfTheMiniPool() {
+        let provider = PuzzleProvider.shared
+        let packMinis = provider.allPuzzles.filter { $0.isMini && $0.id.hasPrefix("pack-") }
+        #expect(packMinis.isEmpty == false, "expected the weekly sets' minis in the bundle")
+        let pool = Set(provider.minis.map(\.id))
+        #expect(packMinis.allSatisfy { !pool.contains($0.id) })
+    }
+
     // MARK: - Pack-exclusive puzzles (Phase 2)
 
     /// The daily and mini pools must never contain a pack-exclusive puzzle —
@@ -556,12 +636,13 @@ private extension PuzzlePack {
 
     static func fixture(
         id: String, puzzleIDs: [String], season: PackSeason? = nil, addedOn: String? = nil,
-        isPremium: Bool = false, freePuzzleIDs: [String]? = nil
+        isPremium: Bool = false, freePuzzleIDs: [String]? = nil,
+        releaseOn: String? = nil, weekly: Bool? = nil
     ) -> PuzzlePack {
         PuzzlePack(
             id: id, title: id, blurb: "", coverSymbol: "star", accentHex: nil,
             isPremium: isPremium, puzzleIDs: puzzleIDs, season: season, addedOn: addedOn,
-            freePuzzleIDs: freePuzzleIDs
+            freePuzzleIDs: freePuzzleIDs, releaseOn: releaseOn, weekly: weekly
         )
     }
 }

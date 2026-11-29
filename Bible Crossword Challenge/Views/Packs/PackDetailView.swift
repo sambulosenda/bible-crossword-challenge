@@ -28,6 +28,8 @@ enum PackOpenSource: String, Hashable {
     case notification
     /// A `biblecrossword://puzzle` link to one of the pack's locked puzzles.
     case link
+    /// Today's "New This Week" row (`WeeklySetRow`).
+    case weekly
 }
 
 /// A pack push, tagged with the surface that made it.
@@ -59,6 +61,9 @@ struct PackDetailView: View {
 
     private var puzzles: [Puzzle] { puzzleProvider.puzzles(in: pack) }
     private var isLocked: Bool { pack.isPremium && !store.isPremium }
+    /// What a locked puzzle or the offer on this page opens with: a weekly
+    /// set sells the cadence under its own label.
+    private var lockedSource: PaywallSource { pack.isWeekly ? .weeklyDrop : .packLocked }
 
     /// Day and month only ("12 April") — the year is never in question for a
     /// window that is, by definition, running right now.
@@ -78,7 +83,7 @@ struct PackDetailView: View {
         return packPage(puzzles: puzzles, recordsByID: recordsByID, progress: progress)
         .background(Theme.background)
         .safeAreaInset(edge: .bottom) {
-            if isLocked { CollectionLockedOffer { paywallSource = .packLocked } }
+            if isLocked { CollectionLockedOffer { paywallSource = lockedSource } }
         }
         .navigationTitle(pack.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -428,7 +433,7 @@ struct PackDetailView: View {
 
     private func lockedRow(_ puzzle: Puzzle, index: Int, among puzzles: [Puzzle]) -> some View {
         Button {
-            paywallSource = .packLocked
+            paywallSource = lockedSource
         } label: {
             TrackRow(
                 number: index + 1,

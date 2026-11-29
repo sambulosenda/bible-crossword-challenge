@@ -262,6 +262,22 @@ struct PuzzlePack: Codable, Identifiable, Hashable {
     /// pass it.
     var freePuzzleIDs: [String]? = nil
 
+    /// The day the collection opens, ISO "yyyy-MM-dd". Hidden everywhere
+    /// before it — Today, Puzzles, links — and "New" from it.
+    ///
+    /// Puzzles reach phones only in a release, so the weekly sets ship weeks
+    /// ahead in the bundle and open on their own day. Not `addedOn`: that one
+    /// only badges, and a pack without a date there still shows.
+    var releaseOn: String? = nil
+
+    /// One of the weekly Premium sets (2026-11-29): three new puzzles on a
+    /// theme each Wednesday, one of them free. Today's "New This Week" row
+    /// and the Puzzles tab's own shelf carry them; the other shelves and
+    /// Today's carousel don't, so a set isn't offered twice on one screen.
+    var weekly: Bool? = nil
+
+    var isWeekly: Bool { weekly == true }
+
     /// Whether a player may open `puzzleID` from this pack.
     func canPlay(_ puzzleID: String, isPremium premium: Bool) -> Bool {
         premium || !isPremium || (freePuzzleIDs ?? []).contains(puzzleID)
@@ -293,6 +309,9 @@ struct PuzzlePack: Codable, Identifiable, Hashable {
     /// outright rather than teased — a locked "returns in December" row is a
     /// dead end on every surface that would carry it.
     func isAvailable(on date: Date = SeasonClock.now, calendar: Calendar = .current) -> Bool {
+        if let opens = releaseDay(calendar: calendar), calendar.startOfDay(for: date) < opens {
+            return false
+        }
         guard let season else { return true }
         return season.contains(date, calendar: calendar)
     }
@@ -321,7 +340,9 @@ struct PuzzlePack: Codable, Identifiable, Hashable {
     /// A player installing the app long after a pack landed never sees the
     /// badge, which is right — everything is new to them, so nothing is.
     func isNew(on date: Date = SeasonClock.now, calendar: Calendar = .current) -> Bool {
-        guard let addedOn, let added = Self.day(iso: addedOn, calendar: calendar) else {
+        // A dated release is new from the day it opens, not the day the
+        // build carrying it went live.
+        guard let stamp = releaseOn ?? addedOn, let added = Self.day(iso: stamp, calendar: calendar) else {
             return false
         }
         let today = calendar.startOfDay(for: date)
@@ -331,6 +352,35 @@ struct PuzzlePack: Codable, Identifiable, Hashable {
         // A future date reads as not-yet-new rather than new for ever, so a
         // typo'd year can't pin the badge on permanently.
         return (0..<Self.newDays).contains(days)
+    }
+
+    /// `releaseOn` as a day; nil for a pack with no release date (or a
+    /// malformed one, which the packs.json integrity test rejects).
+    func releaseDay(calendar: Calendar = .current) -> Date? {
+        releaseOn.flatMap { Self.day(iso: $0, calendar: calendar) }
+    }
+
+    /// How long a weekly set is "this week's": until the next one is due.
+    static let weeklyDays = 7
+
+    /// The weekly set opened in the last `weeklyDays`, newest first — what
+    /// Today's "New This Week" row offers. Nil when none has, which is also
+    /// what a late release looks like once the bundled sets run out: the row
+    /// goes away rather than calling a month-old set new.
+    static func thisWeeksSet(
+        in packs: [PuzzlePack], on date: Date = SeasonClock.now, calendar: Calendar = .current
+    ) -> PuzzlePack? {
+        let today = calendar.startOfDay(for: date)
+        return packs
+            .filter(\.isWeekly)
+            .compactMap { pack -> (PuzzlePack, Date)? in
+                guard let opens = pack.releaseDay(calendar: calendar), opens <= today,
+                      let age = calendar.dateComponents([.day], from: opens, to: today).day,
+                      age < weeklyDays
+                else { return nil }
+                return (pack, opens)
+            }
+            .max { $0.1 < $1.1 }?.0
     }
 
     /// ISO "yyyy-MM-dd" → that day at midnight. Same shape as `PackSeason`'s

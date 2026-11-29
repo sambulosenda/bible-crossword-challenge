@@ -130,8 +130,14 @@ struct PacksView: View {
             solved: { book.of($0).solved }, isComplete: { book.of($0).isComplete }
         ), isPremium: \.isPremium)
         let seasonal = packs.filter(\.isSeasonal)
+        // The weekly sets on a shelf of their own, newest first: the shelf
+        // is the back catalogue a member is paying to grow, so its order is
+        // the calendar, not what's open.
+        let weekly = packs.filter(\.isWeekly).sorted {
+            ($0.releaseDay() ?? .distantPast) > ($1.releaseDay() ?? .distantPast)
+        }
         let evergreen = openFirst(Self.playOrder(
-            packs.filter { !$0.isSeasonal },
+            packs.filter { !$0.isSeasonal && !$0.isWeekly },
             solved: { book.of($0).solved }, isComplete: { book.of($0).isComplete }
         ), isPremium: \.isPremium)
         let oldTestament = evergreen.filter { packLabels[$0.id]?.testament != .new }
@@ -157,6 +163,7 @@ struct PacksView: View {
                 }
             }
         } more: {
+            packShelf("New Every Week", packs: weekly, book: book, labels: packLabels)
             packShelf("In season", packs: seasonal, book: book, labels: packLabels)
             packShelf("Old Testament", packs: oldTestament, book: book, labels: packLabels)
             packShelf("New Testament", packs: newTestament, book: book, labels: packLabels)

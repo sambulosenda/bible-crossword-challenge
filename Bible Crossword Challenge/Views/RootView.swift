@@ -360,7 +360,8 @@ struct RootView: View {
             // the same rule again, not a new one. A locked pack puzzle opens
             // its pack, where the offer is.
             guard canOpenFromLink(puzzle) else {
-                if let pack = puzzleProvider.pack(forPuzzle: puzzle.id) {
+                // A weekly set not yet open stays closed: no page either.
+                if let pack = puzzleProvider.pack(forPuzzle: puzzle.id), pack.isAvailable() {
                     selectedTab = .puzzles
                     puzzlesPath = NavigationPath([PackRoute(pack: pack, source: .link)])
                 }
@@ -575,8 +576,12 @@ struct RootView: View {
     /// RevenueCat answers.
     private func canOpenFromLink(_ puzzle: Puzzle) -> Bool {
         let premium = store.isPremium || StoreService.lastKnownPremium
-        if let pack = puzzleProvider.pack(forPuzzle: puzzle.id),
-           pack.canPlay(puzzle.id, isPremium: premium) { return true }
+        if let pack = puzzleProvider.pack(forPuzzle: puzzle.id) {
+            // The weekly sets ship in the bundle ahead of their day; a link
+            // can't open one early, Premium or not.
+            guard pack.isAvailable() else { return false }
+            if pack.canPlay(puzzle.id, isPremium: premium) { return true }
+        }
         let id = puzzle.id
         let records = (try? context.fetch(FetchDescriptor<PuzzleRecord>(
             predicate: #Predicate { $0.puzzleID == id }

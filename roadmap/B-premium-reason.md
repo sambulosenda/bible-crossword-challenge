@@ -35,7 +35,13 @@ Ranked by value per effort.
 - After the day's puzzle is done, Today shows a "Continue" row with the next step of a Journey or pack (locked ones labelled Premium).
 - This turns the daily finish into a moment to meet content, not a dead end.
 
-**B3. A new pack every month** (content, ongoing)
+**B3. New puzzles every week** — BUILT 2026-11-29 (replaces "a new pack every month")
+- Readout 2026-11-29: B1/B2 sold nothing extra (non-onboarding buyers 8/30d; graduation row 42 seen → 0 bought). Engaged free players rarely hit a limit, so Premium needed something new rather than more exposure.
+- Each Wednesday a set of 3 (one full-size, two minis), first mini free. Today "New This Week" row, Puzzles "New Every Week" shelf, paywall leads with "New puzzles every week". Paywall source `weekly_drop`, `upsell_shown:weekly_drop`, `pack_opened` source `weekly`.
+- First 5 sets open 2027-01-06 → 02-03 with the January release. How to ship more: `tools/README.md` → Weekly sets.
+- Measure 2 and 4 weeks after Jan 6: weekly_drop impressions → paywall opens → buys; non-onboarding buyers 8/30d → 20+.
+
+**B3 (old). A new pack every month** (content, ongoing)
 - Pairs with theme D's monthly batch: each month one new Premium pack with a "New" badge on Today.
 - Gives Premium a reason to exist for daily players: "new content for members".
 

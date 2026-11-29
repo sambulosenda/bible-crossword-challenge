@@ -43,6 +43,13 @@ struct HomeView: View {
     /// reset a guard it owned.
     @State private var upgradeRowVisible = false
     @State private var didLogUpgradeRow = false
+    /// The weekly set's row (`WeeklySetRow`) is on screen. Held here for the
+    /// same reason as the Premium row's: the row sits in an `if` that a
+    /// purchase or a new week changes.
+    @State private var weeklyRowVisible = false
+    /// The set whose impression has logged while Today is alive — an id, not
+    /// a flag, so next Wednesday's set logs its own.
+    @State private var loggedWeeklySetID: String?
     /// The row leads the column instead of closing the page — see
     /// `PremiumRowPlacement`. Decided on appear, never in `body`: a flag
     /// read is an exposure event, and `body` runs on every redraw.
@@ -131,8 +138,11 @@ struct HomeView: View {
         // Journey is not also a collection. Home carries a Journey card of its
         // own, so without this the carousel offered "The Life of David" a few
         // hundred points below the Journey promoting the same nine puzzles.
+        // The weekly sets have a row of their own under the day's games
+        // (`WeeklySetRow`); in the carousel too, the newest would lead it as
+        // "New" and Today would offer the same set twice.
         let available = PuzzlePack.notShadowedByQuests(
-            puzzleProvider.availablePacks(), quests: puzzleProvider.quests
+            puzzleProvider.availablePacks().filter { !$0.isWeekly }, quests: puzzleProvider.quests
         )
         let seasonal = available.filter(\.isSeasonal)
         let rest = available.filter { !$0.isSeasonal }
@@ -231,6 +241,17 @@ struct HomeView: View {
               paywall == nil, !showStreak, ritualVerse == nil else { return }
         didLogUpgradeRow = true
         analytics.log(.upsellShown(source: UpgradeRow.source(currentStreak: profile.currentStreak).rawValue))
+    }
+
+    /// The weekly set's impression: once per set while Today is alive, only
+    /// while its row is on screen with nothing over it, and only for a
+    /// player it is locked for — Premium players aren't being offered
+    /// anything. The denominator for `paywall_opened` source `weekly_drop`.
+    private func logWeeklyRowIfSeen(_ pack: PuzzlePack) {
+        guard weeklyRowVisible, loggedWeeklySetID != pack.id, pack.isPremium, !store.isPremium,
+              paywall == nil, !showStreak, ritualVerse == nil else { return }
+        loggedWeeklySetID = pack.id
+        analytics.log(.upsellShown(source: PaywallSource.weeklyDrop.rawValue))
     }
 
     #if DEBUG
@@ -744,14 +765,21 @@ struct HomeView: View {
         }
 
         // The day's two short games, under its grids: Clue of the Day, and
-        // Piece by Piece (2026-11-23) as a second row of the same card. Not
-        // while the beginner path leads the page: a player who hasn't
-        // finished a puzzle yet gets one thing to do, and what 2.21 changed
-        // for them is still being read.
+        // Piece by Piece (2026-11-23) as a second row of the same card; then
+        // the week's new set (2026-11-29), Premium's reason for a daily
+        // player. Not while the beginner path leads the page: a player who
+        // hasn't finished a puzzle yet gets one thing to do, and what 2.21
+        // changed for them is still being read.
         if beginner == nil || Self.forcesClueOfTheDay {
             CardGroup(dividerInset: Theme.Spacing.m + CoverRow.coverSide + Theme.Spacing.m) {
                 ClueOfTheDayRow()
                 PieceByPieceRow()
+                if let weekly = PuzzlePack.thisWeeksSet(in: puzzleProvider.packs, on: currentDay) {
+                    WeeklySetRow(pack: weekly, recordsByID: recordsByID) { visible in
+                        weeklyRowVisible = visible
+                        logWeeklyRowIfSeen(weekly)
+                    }
+                }
             }
         }
 

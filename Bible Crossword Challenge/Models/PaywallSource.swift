@@ -62,6 +62,11 @@ enum PaywallSource: String, CaseIterable, Hashable, Identifiable {
     case packLocked = "pack_locked"
     /// Finishing a puzzle inside a pack whose remainder is locked.
     case packCompletion = "pack_completion"
+    /// A locked puzzle, or the offer, in one of the weekly Premium sets —
+    /// reached from Today's "New This Week" row or the Weekly shelf. Its own
+    /// label: the weekly sets are the Premium reason being tested from
+    /// 2026-11-29, and `pack_locked` would bury them under the packs.
+    case weeklyDrop = "weekly_drop"
     /// A premium Journey's detail screen.
     case questLocked = "quest_locked"
     case pathGraduation = "path_graduation"
@@ -123,6 +128,9 @@ enum PaywallSource: String, CaseIterable, Hashable, Identifiable {
             return "The packs are waiting."
         case .packCompletion:
             return "The rest of the pack is waiting."
+        case .weeklyDrop:
+            // The offer is the cadence, not this one set.
+            return "New puzzles\nevery week."
         case .questLocked:
             // The Journey's own promise, in the words its locked state uses.
             return "Every Journey, a step a day."

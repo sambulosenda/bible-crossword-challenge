@@ -188,6 +188,7 @@
       "past_puzzles",
       "pack_locked",
       "pack_completion",
+      "weekly_drop",
       "quest_locked",
       "path_graduation",
       "journey",
@@ -226,7 +227,7 @@
     "rotation" : {
       "epochDay" : "2026-07-01",
       "poolCounts" : {
-        "all" : 358,
+        "all" : 373,
         "daily" : 143,
         "mini" : 148,
         "sunday" : 21

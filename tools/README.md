@@ -187,6 +187,41 @@ the pack disappears for good, with nothing in the app to say so.
 Out-of-window seasonal packs are hidden everywhere — Home, Collections, search.
 That is the intended behaviour, not a bug to report.
 
+## Weekly sets (Premium, since 2026-11-29)
+
+Premium's reason for a daily player: three new puzzles on one theme every
+Wednesday — one full-size, two minis — the first mini free for everyone. Today
+shows the newest as "New This Week"; the Puzzles tab keeps them all on the
+"New Every Week" shelf.
+
+Puzzles only reach phones in a release, so each release carries the next
+**five** weeks, each closed until its day (`releaseOn`). One late release is
+then covered. If the bundled sets run out, Today's row disappears after seven
+days rather than calling an old set new — but the paywall still says "New
+puzzles every week", so don't let it happen.
+
+1. **Specs.** Per set: one full-size spec and two `"kind": "mini"` specs, all
+   with `"pack": "week-<theme>"` and no `id`. The generator numbers the
+   full-size puzzle `-001` and the minis `-002`, `-003`; pack minis never
+   enter the mini pool.
+2. **Generate, write ids back, validate** as in "Ship a pack".
+3. **packs.json**, appended at the end:
+   ```json
+   {
+     "id": "week-epiphany", "title": "Epiphany", "blurb": "One line.",
+     "coverSymbol": "star", "accentHex": null, "isPremium": true,
+     "puzzleIDs": ["pack-week-epiphany-002", "pack-week-epiphany-001", "pack-week-epiphany-003"],
+     "season": null, "freePuzzleIDs": ["pack-week-epiphany-002"],
+     "releaseOn": "2027-01-06", "weekly": true
+   }
+   ```
+   A mini first (the free taste), then the full-size, then the other mini.
+   No `addedOn`: `releaseOn` starts the New badge.
+4. **Test.** `PacksTests.bundledWeeklySetsKeepTheirShape` checks every set:
+   Premium, 3 puzzles with 2 minis, first one free, Wednesdays a week apart.
+5. **Look at it.** Launch with `-uiToday <date> -uiSeasonDate <date> -uiFree
+   -uiShowPieceByPiece` to see a set's Wednesday on Today.
+
 ## Minis
 Specs with `"kind": "mini"` build the Daily Mini pool: 7x7 grids, words 3-7
 letters, 5+ placed. Ids are `mini-NNN` (same permanence rule as dailies — never
