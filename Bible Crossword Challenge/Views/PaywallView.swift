@@ -163,7 +163,9 @@ struct PaywallView: View {
                 // player who paid and sees a retry card still finds it.
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        exitReason = .close
+                        // A purchase already decided how this paywall ends:
+                        // the ✕ after it is only the way out.
+                        if exitReason != .purchase { exitReason = .close }
                         dismiss()
                     } label: {
                         Label("Close", systemImage: "xmark")
@@ -324,7 +326,10 @@ struct PaywallView: View {
                     // this call. Logging it here as well would double-count.
                     switch await store.purchase(product, source: source.rawValue) {
                     case .purchased:
-                        break
+                        // Or `paywall_dismissed` reads `.swipe`/`.close` for
+                        // every sale made here, as Onboarding's and the hint
+                        // card's don't.
+                        exitReason = .purchase
                     case .failed(let reason):
                         analytics.log(.purchaseFailed(plan: plan, source: source.rawValue, reason: reason))
                     case .cancelled, .pending:
