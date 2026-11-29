@@ -297,6 +297,32 @@ struct EngineTests {
         #expect(cell.isCorrect)
     }
 
+    /// Auto-check and the stall nudge judge the letter, not the pen: a right
+    /// pencil letter is not an error, though it still completes nothing.
+    @Test func aRightPencilLetterIsNotJudgedWrong() {
+        let vm = GameViewModel(puzzle: makePuzzle())
+        vm.isPencilMode = true
+        vm.enter("C"); vm.enter("A")
+        let cell = vm.cell(at: GridPos(row: 0, col: 0))
+        #expect(cell.matchesSolution)
+        #expect(!cell.isCorrect)
+        #expect(vm.unmarkedWrongEntryCount == 0)
+
+        vm.select(GridPos(row: 1, col: 0)); vm.enter("X")
+        #expect(!vm.cell(at: GridPos(row: 1, col: 0)).matchesSolution)
+        #expect(vm.unmarkedWrongEntryCount == 1)
+    }
+
+    /// "ß" upper-cases to "SS": it used to trap in `Character(_:)`.
+    @Test func aLetterWithATwoLetterCapitalIsDropped() {
+        let vm = GameViewModel(puzzle: makePuzzle())
+        vm.enter("ß")
+        vm.enter("ﬁ")
+        #expect(vm.cell(at: GridPos(row: 0, col: 0)).entry == nil)
+        vm.enter("c")
+        #expect(vm.cell(at: GridPos(row: 0, col: 0)).entry == "C")
+    }
+
     @Test func penningTheLastPencilCompletesThePuzzle() {
         let vm = GameViewModel(puzzle: makePuzzle())
         vm.isPencilMode = true

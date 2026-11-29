@@ -243,15 +243,24 @@ struct CrosswordGridView: View {
         min(max(side, fit), Self.maxZoomSide)
     }
 
+    /// The narrowest cell worth opening the board's full width at. Its own
+    /// constant, not `minimumFittedSide`: that one answers a different
+    /// question — whether the whole board is worth showing at all — and
+    /// using it here cost the folded Duo its width fit by a single point.
+    /// The pane there is 350pt, so a 15×15 opens at 23pt cells; the boards
+    /// meant to pan both ways are far below it (a 21×21 gets 16pt on the
+    /// same pane, 18 on a large phone in portrait).
+    private static let widthFitSide: CGFloat = 20
+
     /// Where the zoomed board opens. When the board's whole width fits at a
     /// usable size it opens there, so it only scrolls up and down: on the
-    /// folded Duo a 15×15 has the width for 25pt cells but the height for
-    /// 18, and opening at the comfortable 30pt cut three columns off as
+    /// folded Duo a 15×15 has the width for 23pt cells but the height for
+    /// 19, and opening at the comfortable 30pt cut three columns off as
     /// well, a board panned both ways. A board too wide for that (a 21×21
     /// on a phone) opens at the comfortable size, as before.
     private func startingZoomSide(width: CGFloat, cols: CGFloat, fit: CGFloat) -> CGFloat {
         let widthFit = floor(width / cols)
-        let preferred = widthFit >= minimumFittedSide ? min(widthFit, Self.comfortableSide) : Self.comfortableSide
+        let preferred = widthFit >= Self.widthFitSide ? min(widthFit, Self.comfortableSide) : Self.comfortableSide
         return max(fit, preferred)
     }
 

@@ -1672,6 +1672,11 @@ struct CrosswordGameScreen: View {
         let rec = loadOrCreateRecord()
         let priorUsedHint = rec.usedHint
         rec.usedHint = true
+        // Whether this hint is paid for, decided before the reveal for the
+        // same reason: a reveal that finishes the third puzzle counts the
+        // solve first, the learning window closes under it, and the hint the
+        // player took for free was charged to the day's quota.
+        let charged = (!store.isPremium && profile.isStillLearning) ? 0 : type.cost
 
         let didReveal: Bool
         switch type {
@@ -1686,11 +1691,10 @@ struct CrosswordGameScreen: View {
             rec.usedHint = priorUsedHint
             return
         }
-        if !store.isPremium { profile.consumeHint(cost: type.cost) }
+        if !store.isPremium, charged > 0 { profile.consumeHint(cost: charged) }
         // `cost` is what the quota was actually charged: 0 inside the
         // learning window, list price otherwise (premium included — that
         // series predates the window and stays comparable).
-        let charged = (!store.isPremium && profile.isStillLearning) ? 0 : type.cost
         analytics.log(.hintUsed(type: type.rawValue, cost: charged))
         saveProgress()
     }

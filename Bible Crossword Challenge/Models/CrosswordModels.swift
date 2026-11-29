@@ -118,8 +118,17 @@ struct CellState: Hashable {
     /// Marked wrong by a one-shot check; cleared the moment the cell is edited.
     var isCheckedWrong: Bool = false
 
+    /// Counts toward word and puzzle completion: a pen letter that is right.
     var isCorrect: Bool {
         guard let solution, let entry, !isPencil else { return false }
+        return entry == solution
+    }
+
+    /// Whether the letter is right, pen or pencil — what judging a letter
+    /// (auto-check, the stall nudge, VoiceOver's "incorrect") asks. Judging
+    /// by `isCorrect` painted every right pencil letter red under auto-check.
+    var matchesSolution: Bool {
+        guard let solution, let entry else { return false }
         return entry == solution
     }
 }

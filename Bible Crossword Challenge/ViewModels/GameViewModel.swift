@@ -578,7 +578,12 @@ final class GameViewModel {
             advanceWithinWord()
             return
         }
-        let upper = Character(letter.uppercased())
+        // Not `Character(letter.uppercased())`: some letters upper-case to
+        // more than one ("ß" → "SS", "ﬁ" → "FI") and that initializer traps —
+        // a crash from one key on a German hardware keyboard. A letter with
+        // no single capital can't fill one square, so it's dropped.
+        let capital = letter.uppercased()
+        guard capital.count == 1, let upper = capital.first else { return }
         let edited = selected
         grid[edited.row][edited.col].entry = upper
         grid[edited.row][edited.col].isPencil = isPencilMode
@@ -1083,7 +1088,7 @@ final class GameViewModel {
     var unmarkedWrongEntryCount: Int {
         grid.reduce(0) { acc, row in
             acc + row.filter { cell in
-                !cell.isBlock && cell.entry != nil && !cell.isCorrect && !cell.isCheckedWrong
+                !cell.isBlock && cell.entry != nil && !cell.matchesSolution && !cell.isCheckedWrong
             }.count
         }
     }

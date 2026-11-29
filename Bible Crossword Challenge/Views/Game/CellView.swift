@@ -62,7 +62,7 @@ struct CellView: View, Equatable {
     private var tile: RoundedRectangle { RoundedRectangle(cornerRadius: tileRadius, style: .continuous) }
 
         private var errorVisible: Bool {
-        showError && cell.entry != nil && !cell.isCorrect
+        showError && cell.entry != nil && !cell.matchesSolution
     }
 
     private var correctVisible: Bool {
