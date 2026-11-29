@@ -602,6 +602,27 @@ final class Bible_Crossword_ChallengeUITests: XCTestCase {
         XCTAssertEqual(app.buttons.matching(identifier: "upgradeRow").count, 1, "The row shows twice")
     }
 
+    /// A process suspended across a missed day used to come back without the
+    /// streak pass, so the next solve reset the streak to 1 and the freeze
+    /// went unspent. The resume pass spends it, once: a second return to the
+    /// foreground finds the streak current and spends nothing.
+    @MainActor
+    func testResumingAfterAMissedDaySpendsTheFreezeOnce() throws {
+        let app = launch(extra: ["-uiSeedMissedDayOnResume"])
+        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 20))
+        XCTAssertEqual(loggedEvents().count(of: "streak_freeze_used"), 0)
+
+        for _ in 0..<2 {
+            XCUIDevice.shared.press(.home)
+            XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+            app.activate()
+            XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 10))
+        }
+        let events = loggedEvents(waitingFor: "streak_freeze_used")
+        XCTAssertEqual(events.count(of: "streak_freeze_used"), 1, "\(events)")
+        XCTAssertEqual(events.count(of: "streak_broken"), 0, "\(events)")
+    }
+
     // MARK: - Helpers
 
     @MainActor

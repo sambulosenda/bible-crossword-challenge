@@ -146,25 +146,7 @@ struct RootView: View {
                 seedJourney(id: args[flag + 1], done: done)
             }
             #endif
-            // A break is announced once, by the pass that causes it — see
-            // `Streaks.Outcome`. A freeze save needs nothing here: the streak
-            // survived, and StreakCard already carries its own reassurance.
-            // Before normalize, so a top-up that is due covers a missed day.
-            let premium = store.isPremium || StoreService.lastKnownPremium
-            if premium { refillPremiumFreeze(profile) }
-            switch Streaks.normalize(profile) {
-            case .broken(let previous):
-                pendingStreakBreak = previous
-                analytics.log(.streakBroken(previousLength: previous))
-            case .freezeSaved:
-                analytics.log(.streakFreezeUsed(
-                    streak: profile.currentStreak,
-                    freezesLeft: profile.streakFreezes,
-                    premium: premium
-                ))
-            case .unchanged:
-                break
-            }
+            normalizeStreak(profile)
             reconcilePackCompletions(profile)
             // Seed the auto-check default once, here, so the game and the
             // Settings toggle agree whichever is seen first.
@@ -193,10 +175,21 @@ struct RootView: View {
             // on relaunch was blocking every re-ask a returning player was
             // otherwise due.
             if phase == .background { ReminderAskSession.asked = false }
+            #if DEBUG
+            if phase == .background { seedMissedDayOnResumeIfAsked() }
+            #endif
             // Returning to the foreground may cross midnight or land after a solve
             // elsewhere — recompute streak-aware copy from the latest state.
             guard phase == .active, let profile = profiles.first else { return }
             mergeSyncDuplicates()
+            // The launch pass again: iOS keeps the process suspended for
+            // days, and a resume that skipped it let the next solve reset
+            // the streak to 1 through `registerCompletion` without spending
+            // the freeze that should have bridged the missed day — and left
+            // Today, the widget and the reminders on the stale streak.
+            normalizeStreak(profile)
+            reconcilePackCompletions(profile)
+            context.saveLogged("resume normalise")
             WidgetBridge.publish(profile, context: context)
             logWidgetClueEvents()
             Task {
@@ -362,6 +355,17 @@ struct RootView: View {
            let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                .queryItems?.first(where: { $0.name == "id" })?.value,
            let puzzle = puzzleProvider.puzzle(id: id) {
+            // The scheme is public: anyone can type a pack exclusive's id
+            // into Safari. Every caller in the app checks first, so this is
+            // the same rule again, not a new one. A locked pack puzzle opens
+            // its pack, where the offer is.
+            guard canOpenFromLink(puzzle) else {
+                if let pack = puzzleProvider.pack(forPuzzle: puzzle.id) {
+                    selectedTab = .puzzles
+                    puzzlesPath = NavigationPath([PackRoute(pack: pack, source: .link)])
+                }
+                return
+            }
             selectedTab = .today
             todayPath = NavigationPath([puzzle])
             return
@@ -564,6 +568,48 @@ struct RootView: View {
         .tracksToday()
     }
 
+    /// Whether a `biblecrossword://puzzle` link may open `puzzle`: the
+    /// Library's rule (`PuzzleAccess`) or its pack's (`PuzzlePack.canPlay`,
+    /// which covers free packs and a locked pack's free sample). Premium
+    /// from the last known state too: a cold launch from a link lands before
+    /// RevenueCat answers.
+    private func canOpenFromLink(_ puzzle: Puzzle) -> Bool {
+        let premium = store.isPremium || StoreService.lastKnownPremium
+        if let pack = puzzleProvider.pack(forPuzzle: puzzle.id),
+           pack.canPlay(puzzle.id, isPremium: premium) { return true }
+        let id = puzzle.id
+        let records = (try? context.fetch(FetchDescriptor<PuzzleRecord>(
+            predicate: #Predicate { $0.puzzleID == id }
+        ))) ?? []
+        return PuzzleAccess(provider: puzzleProvider, challengedIDs: challengeService.pendingPuzzleIDs)
+            .canPlay(puzzle, isPremium: premium, hasProgress: !records.isEmpty)
+    }
+
+    /// The streak pass, on launch and on every return to the foreground.
+    ///
+    /// A break is announced once, by the pass that causes it — see
+    /// `Streaks.Outcome` — so running it on each resume can't re-announce
+    /// one. A freeze save needs nothing here: the streak survived, and
+    /// StreakCard already carries its own reassurance. The Premium top-up
+    /// goes first, so a top-up that is due covers a missed day.
+    private func normalizeStreak(_ profile: PlayerProfile) {
+        let premium = store.isPremium || StoreService.lastKnownPremium
+        if premium { refillPremiumFreeze(profile) }
+        switch Streaks.normalize(profile) {
+        case .broken(let previous):
+            pendingStreakBreak = previous
+            analytics.log(.streakBroken(previousLength: previous))
+        case .freezeSaved:
+            analytics.log(.streakFreezeUsed(
+                streak: profile.currentStreak,
+                freezesLeft: profile.streakFreezes,
+                premium: premium
+            ))
+        case .unchanged:
+            break
+        }
+    }
+
     /// Premium's weekly freeze, when a week has passed since the last one.
     private func refillPremiumFreeze(_ profile: PlayerProfile) {
         let last = premiumFreezeRefillDay == 0
@@ -601,6 +647,25 @@ struct RootView: View {
         p.lastCompletedDate = calendar.date(byAdding: .day, value: -4, to: Date())
         pendingStreakBreak = 0  // let normalize be the thing that reports it
     }
+
+    /// `-uiSeedMissedDayOnResume`: on the first trip to the background, date
+    /// a 5-day streak with one freeze to the day before yesterday — what a
+    /// process suspended across a missed day comes back to. The resume pass
+    /// should spend the freeze. Once per launch, so a second trip tests that
+    /// the pass doesn't spend another.
+    private func seedMissedDayOnResumeIfAsked() {
+        guard ProcessInfo.processInfo.arguments.contains("-uiSeedMissedDayOnResume"),
+              !Self.didSeedMissedDay, let p = profiles.first else { return }
+        Self.didSeedMissedDay = true
+        p.currentStreak = 5
+        p.bestStreak = max(p.bestStreak, 5)
+        p.streakFreezes = 1
+        p.lastCompletedDate = Calendar.current.date(
+            byAdding: .day, value: -2, to: Calendar.current.startOfDay(for: Date())
+        )
+        context.saveLogged("seed missed day")
+    }
+    private static var didSeedMissedDay = false
 
     /// Marks today's daily and mini as solved on an earlier day — which is what
     /// the rotation wrap does to the whole cohort on 2026-09-21 and 2026-09-29.

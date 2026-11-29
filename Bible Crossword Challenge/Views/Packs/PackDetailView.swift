@@ -26,6 +26,8 @@ enum PackOpenSource: String, Hashable {
     case home
     case packs
     case notification
+    /// A `biblecrossword://puzzle` link to one of the pack's locked puzzles.
+    case link
 }
 
 /// A pack push, tagged with the surface that made it.
