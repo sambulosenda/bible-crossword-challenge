@@ -152,7 +152,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   );
 
   // {} = show the default retention message configured in App Store Connect.
-  return json(messageId ? { message: { id: messageId } } : {});
+  // `messageIdentifier`, Apple's name for a message's id everywhere in this
+  // API: the `id` sent until 2026-11-26 matched nothing, so every reply fell
+  // back to the default message.
+  return json(messageId ? { message: { messageIdentifier: messageId } } : {});
 };
 
 // Anything but POST: report the endpoint is alive without leaking detail.
