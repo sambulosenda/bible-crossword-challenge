@@ -225,6 +225,11 @@ struct ClueBarView: View {
         }
     }
 
+    /// "4 Across", in ink: the head of the number line.
+    private func clueName(_ slot: Slot) -> Text {
+        Text("\(slot.number) \(slot.direction.label)").foregroundStyle(.primary)
+    }
+
     /// What follows the clue's name on its number line: the answer's length,
     /// or, for a player who has never finished a puzzle and has yet to press
     /// a key, "Your turn" (see `GameViewModel.showsFirstTurnCue`).
@@ -470,11 +475,18 @@ struct ClueBarView: View {
                     // alone, and the suffix would push more of them into the
                     // shrink. The clue's name in ink, its length in grey: one
                     // line in two weights, so the bar has a head without a box.
-                    Text("\(Text("\(slot.number) \(slot.direction.label)").foregroundStyle(.primary)) · \(labelTail(for: slot))")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .layoutPriority(1)
+                    //
+                    // The length gives way when the line is short, not the
+                    // pills: with the nudge and Verse both up, "4 Across · 6
+                    // letters" ran under "Check answers" (2026-11-29).
+                    ViewThatFits(in: .horizontal) {
+                        Text("\(clueName(slot)) · \(labelTail(for: slot))")
+                        clueName(slot)
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .layoutPriority(1)
                     // Without this the row hugs its content and the
                     // spacer collapses, parking the pill against the
                     // number instead of out at the column's edge.
@@ -491,6 +503,9 @@ struct ClueBarView: View {
                             nudgeBody
                             if showsVerseButton { verseLabel }
                         }
+                        // At full width, as the overlay draws them: a
+                        // squeezed twin reserved less than the pills took.
+                        .fixedSize()
                         .hidden()
                     }
                 }
