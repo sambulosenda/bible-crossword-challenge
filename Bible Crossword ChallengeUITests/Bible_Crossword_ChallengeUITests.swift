@@ -292,7 +292,11 @@ final class Bible_Crossword_ChallengeUITests: XCTestCase {
 
         let offer = app.buttons["familyBoardOffer"]
         XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 15), "No completion screen")
-        for _ in 0..<4 where !(offer.exists && offer.isHittable) { app.swipeUp() }
+        // Hittable isn't seen: at rest the row can sit under the bottom bar,
+        // where XCUITest calls it hittable (no button over its middle) but
+        // the page rightly doesn't count it. The page's end brings
+        // everything under the verse clear of the bar.
+        app.swipeUp()
         XCTAssertTrue(offer.exists && offer.isHittable, "No family board row\n\(app.debugDescription)")
         var events = loggedEvents(waitingFor: "family_board_offer_shown")
         XCTAssertEqual(events.count(of: "family_board_offer_shown"), 1, "\(events)")
