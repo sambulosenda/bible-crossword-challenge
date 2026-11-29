@@ -191,6 +191,7 @@
       "quest_locked",
       "path_graduation",
       "journey",
+      "print",
       "trial_abandon",
       "onboarding"
     ],
