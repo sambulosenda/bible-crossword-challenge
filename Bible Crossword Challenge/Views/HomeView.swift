@@ -382,6 +382,7 @@ struct HomeView: View {
             freezes: profile.streakFreezes,
             savedRecently: freezeSavedToday,
             completedWeekdays: completedWeekdaysThisWeek,
+            frozenWeekdays: frozenWeekdaysThisWeek,
             endedRun: pendingStreakBreak > 0 ? pendingStreakBreak : nil,
             weeklyRefill: store.isPremium
         )
@@ -458,6 +459,18 @@ struct HomeView: View {
     private var freezeSavedToday: Bool {
         guard let used = profile.lastFreezeUsedDate else { return false }
         return calendar.isDate(used, inSameDayAs: currentDay)
+    }
+
+    /// The day the last freeze covered, if it falls in this week: the day
+    /// before it was spent (`Streaks.normalize` spends it the morning after
+    /// the miss). Only the latest is stored, which covers this week's row
+    /// unless two were spent in it.
+    private var frozenWeekdaysThisWeek: Set<Int> {
+        guard let used = profile.lastFreezeUsedDate,
+              let missed = calendar.date(byAdding: .day, value: -1, to: used),
+              let week = calendar.dateInterval(of: .weekOfYear, for: currentDay),
+              week.contains(missed) else { return [] }
+        return [calendar.component(.weekday, from: missed)]
     }
 
     /// Weekdays with a completed puzzle in the current week, for the streak
@@ -606,6 +619,7 @@ struct HomeView: View {
             // large title collapses into the bar on scroll, so it costs its
             // height only at the top of the page.
             .navigationTitle("Today")
+            .modifier(TodayDateSubtitle(day: currentDay))
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 // From day two, when there is a run to lose; a 1 said
@@ -885,6 +899,29 @@ struct HomeView: View {
             upgradeRow
         }
 
+        // Locked packs show again (2026-11-04), after the ones the player can
+        // open — `collectionPacks` ranks them there. Hidden since 2026-10-24
+        // as "a second pitch", but the 30-day readout says wanting a locked
+        // collection is what sells: locked pack/journey/archive pages tap
+        // through at ~21% against 1% for the hint wall, and they were opened
+        // only 38 times because Today never showed one. The tile's lock says
+        // Premium; its page carries the trial button. A shelf of nothing but
+        // finished packs is still a dead end, and a shelf of one still goes.
+        //
+        // Above Keep going since 2026-12-05: it is the most-opened thing in
+        // this column (76 players in 30 days, ahead of the Journey's 66) and
+        // sat last, under the Premium row, where few scrolled.
+        let packs = collectionPacks(recordsByID)
+        if packs.count > 1,
+           packs.contains(where: { !PackProgress(pack: $0, recordsByID: recordsByID).isComplete }) {
+            CollectionsCarousel(
+                packs: packs,
+                recordsByID: recordsByID,
+                isPremium: store.isPremium,
+                onShowAll: onShowPacks
+            )
+        }
+
         // Ordered by what players actually open, not by what the app
         // wants opened. 30 days to 2026-10-03: packs carousel 76
         // players, Journey 66, next achievement 63, memory verses 35
@@ -955,26 +992,27 @@ struct HomeView: View {
                     .buttonStyle(PressableCardStyle())
                     .accessibilityHint("Opens your badges")
                 }
-            }
 
-            // The Bible: search, reading, plans and the books map, which had
-            // a tab of their own until 2026-10-13 — about 1 in 20 actives did
-            // anything there. A link under the list, not a row of it: Keep
-            // going is progress, and a place to read isn't. A one-row card of
-            // its own (tried 2026-10-24) read as stranded.
-            Button {
-                path.append(VersesRoute())
-            } label: {
-                Label("Open your Bible", systemImage: "book")
-                    .font(.headline)
-                    .foregroundStyle(Theme.accent)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, Theme.Spacing.s)
-                    .contentShape(.rect)
+                // The Bible: search, reading, plans and the books map, which
+                // had a tab of their own until 2026-10-13 — about 1 in 20
+                // actives did anything there. The last row here since
+                // 2026-12-05: as a bare blue link between two cards it read
+                // as unfinished. (2026-10-24 kept it out of this list as "not
+                // progress", and a one-row card of its own read as stranded.)
+                Button {
+                    path.append(VersesRoute())
+                } label: {
+                    CoverRow(
+                        symbol: "book",
+                        tint: .secondary,
+                        title: "Your Bible",
+                        subtitle: "Read, search and reading plans"
+                    )
+                    .cardRowPadding()
+                }
+                .buttonStyle(PressableCardStyle())
+                .accessibilityHint("Opens search, reading and reading plans")
             }
-            .buttonStyle(.plain)
-            .padding(.horizontal, Theme.Spacing.m)
-            .accessibilityHint("Opens search, reading and reading plans")
 
             // The offer as one row, last on the page (2026-10-24). It was a
             // card of its own under the shelf — chip, headline, three benefits
@@ -990,24 +1028,6 @@ struct HomeView: View {
             }
         }
 
-        // Locked packs show again (2026-11-04), after the ones the player can
-        // open — `collectionPacks` ranks them there. Hidden since 2026-10-24
-        // as "a second pitch", but the 30-day readout says wanting a locked
-        // collection is what sells: locked pack/journey/archive pages tap
-        // through at ~21% against 1% for the hint wall, and they were opened
-        // only 38 times because Today never showed one. The tile's lock says
-        // Premium; its page carries the trial button. A shelf of nothing but
-        // finished packs is still a dead end, and a shelf of one still goes.
-        let packs = collectionPacks(recordsByID)
-        if packs.count > 1,
-           packs.contains(where: { !PackProgress(pack: $0, recordsByID: recordsByID).isComplete }) {
-            CollectionsCarousel(
-                packs: packs,
-                recordsByID: recordsByID,
-                isPremium: store.isPremium,
-                onShowAll: onShowPacks
-            )
-        }
     }
 
     private var emptyDailyCard: some View {
@@ -1038,7 +1058,8 @@ struct HomeView: View {
                   calendar.isDate(at, inSameDayAs: currentDay),
                   let puzzle = puzzleProvider.puzzle(id: record.puzzleID),
                   !puzzle.verse.isEmpty, !puzzle.reference.isEmpty else { return nil }
-            return DailyRitual.Solve(reference: puzzle.reference, verse: puzzle.verse, completedAt: at)
+            return DailyRitual.Solve(reference: puzzle.reference, verse: puzzle.verse, completedAt: at,
+                                     title: puzzle.title)
         }
         return DailyRitual.make(
             day: currentDay,
@@ -1165,6 +1186,24 @@ struct HomeView: View {
         }
         #endif
         return puzzleProvider.verseOfTheDay(on: currentDay, excluding: daily?.id, calendar: calendar)
+    }
+}
+
+// MARK: - Date
+
+/// The date under "Today" where the system can set it (iOS 26's navigation
+/// subtitle): a daily app with no date on its day's page (2026-12-05). The
+/// header's own date line went in 2026-07 for the 70pt it cost; this costs
+/// none.
+private struct TodayDateSubtitle: ViewModifier {
+    let day: Date
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content.navigationSubtitle(day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+        } else {
+            content
+        }
     }
 }
 
@@ -1316,7 +1355,7 @@ private enum PuzzleBilling {
 
     /// The one-line description the compact row shows when the puzzle is
     /// unplayed. "A quick two-minute puzzle" is a promise only the Mini keeps.
-    func blurb(_ puzzle: Puzzle) -> String {
+    func blurb(_ puzzle: Puzzle, weekday: Int) -> String {
         switch self {
         // Clues only: "15×15 · 20 clues" broke after the dot on a third-
         // width tile, and the kind above it already says it's the big grid.
@@ -1324,8 +1363,11 @@ private enum PuzzleBilling {
         case .mini: "About 2 min"
         // How long this one stays: "Every Sunday" was a schedule, and on a
         // Thursday told the player nothing. One phrase — "21×21 · this week"
-        // broke after the dot on a third-width tile.
-        case .sunday: "This week"
+        // broke after the dot on a third-width tile. The Special's week runs
+        // Sunday to Saturday (`PuzzleProvider.sundaySpecial`), so its end is
+        // a day: "This week" on a Saturday hid that it went at midnight
+        // (2026-12-05).
+        case .sunday: weekday == 7 ? "Last day" : "Until Saturday"
         }
     }
 }
@@ -1716,8 +1758,12 @@ private struct UpgradeRow: View {
         store.yearly.map { store.introOffer(for: $0) != nil } ?? false
     }
 
+    /// At a week or more, the row gives the run a reason to want Premium —
+    /// the weekly freeze — rather than praising the run and then selling:
+    /// "12 days in a row / Go further with Premium" read as a compliment
+    /// that turned into an ad (2026-12-05).
     private var title: String {
-        isStreakVariant ? "\(currentStreak) days in a row" : "Premium"
+        isStreakVariant ? "Keep your \(currentStreak)-day run safe" : "Premium"
     }
 
     /// The trial when there is one, never "Unlock": the row opens the
@@ -1725,7 +1771,7 @@ private struct UpgradeRow: View {
     private var subtitle: String {
         let offer = hasTrial ? PremiumCopy.cardCTA(store) : "See plans"
         return isStreakVariant
-            ? "Go further with Premium · \(offer.lowercased())"
+            ? "Premium adds a freeze every week · \(offer.lowercased())"
             : "\(offer) · every pack and Journey"
     }
 
@@ -1862,6 +1908,16 @@ private struct CompactPuzzleRow: View {
     /// A tile a third wide (three across): the title gets a third line.
     var isNarrow = false
 
+    @Environment(\.today) private var today
+    @Environment(\.calendar) private var calendar
+
+    /// Unplayed and not started: the tile reads as something to tap, not a
+    /// label (2026-12-05).
+    private var isFresh: Bool {
+        if case .play(let state) = presentation, state != .inProgress { return true }
+        return false
+    }
+
     /// Only a puzzle finished today wears the green check. Each pool wraps on
     /// its own schedule — the mini's eight days after the daily's — and a repeat
     /// there tells the same streak-ending lie.
@@ -1878,6 +1934,14 @@ private struct CompactPuzzleRow: View {
                 .labelStyle(.titleAndIcon)
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(FeatureTint.solved)
+                .monospacedDigit()
+                .fixedSize(horizontal: false, vertical: true)
+        } else if isFresh {
+            // A play glyph, ink not blue: blue is the hero's button alone.
+            Label(state, systemImage: "play.fill")
+                .labelStyle(.titleAndIcon)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.primary)
                 .monospacedDigit()
                 .fixedSize(horizontal: false, vertical: true)
         } else {
@@ -1944,7 +2008,7 @@ private struct CompactPuzzleRow: View {
             // 17e, and the row's kind already says which grid it is.
             return "In progress"
         case .play:
-            return billing.blurb(puzzle)
+            return billing.blurb(puzzle, weekday: calendar.component(.weekday, from: today))
         }
     }
 
@@ -1953,7 +2017,7 @@ private struct CompactPuzzleRow: View {
         case .solvedToday, .playedBefore, .play(.inProgress):
             return "\(billing.spoken). \(puzzle.title). \(state)."
         case .play:
-            return "\(billing.spoken). \(puzzle.title). \(billing.blurb(puzzle))."
+            return "\(billing.spoken). \(puzzle.title). \(billing.blurb(puzzle, weekday: calendar.component(.weekday, from: today)))."
         }
     }
 }

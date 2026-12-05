@@ -170,11 +170,15 @@ struct DailyRitualCard: View {
     private func detail(_ beat: DailyRitual.Beat) -> String {
         switch beat {
         case .puzzle:
-            if ritual.done.contains(.puzzle) { return "Done" }
+            // Which one: "Done" under a daily still saying Start Puzzle read
+            // as a contradiction when the solve was a pack's (2026-12-05).
+            if ritual.done.contains(.puzzle) {
+                return ritual.verse?.puzzleTitle.map { "Solved \($0)" } ?? "Done"
+            }
             return puzzleTitle ?? "Today's puzzle, above"
         case .verse:
             guard let verse = ritual.verse else { return "Opens when you finish a puzzle" }
-            return verse.reference
+            return verse.puzzleTitle.map { "\(verse.reference) · from \($0)" } ?? verse.reference
         case .review:
             switch ritual.review {
             case nil: return "Done"

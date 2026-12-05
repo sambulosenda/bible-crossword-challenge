@@ -20,6 +20,10 @@ struct StreakCard: View {
     /// `Calendar` weekday numbers (1 = Sunday) with a completed puzzle this
     /// week, driving the week row.
     var completedWeekdays: Set<Int> = []
+    /// Weekdays this week a streak freeze covered: drawn as a snowflake, not
+    /// an empty circle — a gap under a run that kept going read as a wrong
+    /// count (2026-12-05).
+    var frozenWeekdays: Set<Int> = []
     /// The run that just broke, while its comeback is pending. Said here, in
     /// the sheet the bar's flame opens, instead of on a card of its own.
     var endedRun: Int? = nil
@@ -72,7 +76,7 @@ struct StreakCard: View {
                 }
             }
 
-            WeekRow(completedWeekdays: completedWeekdays)
+            WeekRow(completedWeekdays: completedWeekdays, frozenWeekdays: frozenWeekdays)
 
             // At streak 0 there is nothing to protect, and "freeze" is a word
             // the new player hasn't met: say what to do today instead. When a
@@ -285,6 +289,8 @@ struct WeekRow: View {
     enum Style { case circles, dots }
 
     let completedWeekdays: Set<Int>
+    /// Days a freeze covered (see `StreakCard.frozenWeekdays`).
+    var frozenWeekdays: Set<Int> = []
     var style: Style = .circles
 
     @Environment(\.calendar) private var calendar
@@ -336,6 +342,12 @@ struct WeekRow: View {
                         // The circle stops at 32pt, so the check does too.
                         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                         .foregroundStyle(.white)
+                } else if frozenWeekdays.contains(day) {
+                    Circle().fill(Color.cyan.opacity(0.15))
+                    Image(systemName: "snowflake")
+                        .font(.caption.weight(.bold))
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                        .foregroundStyle(.cyan)
                 } else {
                     Circle().fill(Color.primary.opacity(0.06))
                     if isToday {

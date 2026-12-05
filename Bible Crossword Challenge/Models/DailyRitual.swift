@@ -31,6 +31,10 @@ struct DailyRitual: Equatable {
     struct Verse: Equatable, Hashable, Identifiable {
         let reference: String
         let text: String
+        /// The puzzle it came from. Named on the card: three verses on Today
+        /// (the day's, the hero's and this one) read as one muddle without
+        /// it (2026-12-05).
+        var puzzleTitle: String? = nil
         var id: String { MemoryCloze.referenceKey(reference) }
     }
 
@@ -65,6 +69,7 @@ struct DailyRitual: Equatable {
         let reference: String
         let verse: String
         let completedAt: Date
+        var title: String? = nil
     }
 
     /// The ritual for `day` (any moment in it).
@@ -82,7 +87,7 @@ struct DailyRitual: Equatable {
         memory: MemoryVerseStore
     ) -> DailyRitual {
         let latest = solvesToday.max { $0.completedAt < $1.completedAt }
-        let verse = latest.map { Verse(reference: $0.reference, text: $0.verse) }
+        let verse = latest.map { Verse(reference: $0.reference, text: $0.verse, puzzleTitle: $0.title) }
 
         var done = Set<Beat>()
         if latest != nil { done.insert(.puzzle) }

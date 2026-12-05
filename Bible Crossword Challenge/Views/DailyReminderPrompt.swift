@@ -358,7 +358,10 @@ struct ReminderAskCard: View {
             RowIcon(symbol: "bell.fill", tint: FeatureTint.streak)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text("Remind me at \(reminderTimeText)")
+                // "Daily", not a bare time: "Remind me at 21:00" shown at
+                // 21:17 read as a time already gone (2026-12-05). True at
+                // any hour, so no clock in the body.
+                Text("Remind me daily at \(reminderTimeText)")
                     .font(.subheadline.weight(.semibold))
                 Text(why)
                     .font(.footnote)
@@ -386,7 +389,7 @@ struct ReminderAskCard: View {
             }
             .buttonStyle(.plain)
             .disabled(working)
-            .accessibilityLabel("Remind me at \(reminderTimeText)")
+            .accessibilityLabel("Remind me daily at \(reminderTimeText)")
             .accessibilityHint("Asks for notification permission")
 
             // The decline, as the other asks' "Not now" — logged the same.
