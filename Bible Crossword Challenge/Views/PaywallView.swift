@@ -34,14 +34,13 @@ struct PaywallView: View {
     /// leaves in a fortnight is not the promise for the shelf as a whole.
     var subject: String? = nil
 
-    /// The pack the player just ran into, when they came from one. Only used to
-    /// put that collection's cover on top of the header's fan.
-    ///
-    /// Separate from `subject`, which is deliberately nil for evergreen packs —
-    /// it exists to write a headline about a season running out, and an
-    /// evergreen pack has no season to run out. The fan wants the pack in every
-    /// case, so it needs its own parameter rather than a title to match on.
+    /// The pack the player just ran into, when they came from one (seasonal,
+    /// evergreen, or weekly). Shown directly inside the paywall's hero card so
+    /// the offer matches what they just tried to open.
     var contextPackID: String? = nil
+
+    /// The Journey the player just ran into, when they came from `QuestDetailView`.
+    var contextQuestID: String? = nil
 
     /// The plan to open on, when the entry point knows which one the player
     /// already chose — today only the trial re-offer, which puts them back on
@@ -51,12 +50,16 @@ struct PaywallView: View {
     @Environment(StoreService.self) private var store
     @Environment(\.analytics) private var analytics
     @Environment(\.puzzleProvider) private var puzzleProvider
+    @Environment(\.today) private var today
+    @Environment(\.calendar) private var calendar
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedID = StoreService.yearlyID
     @State private var didLogOpen = false
     /// Monthly (and lifetime) shown in the bar: "Other plans" was tapped.
     @State private var plansExpanded = false
+    /// The scroll view's height between the bars; 0 until it is laid out.
+    @State private var visibleRoom: CGFloat = 0
 
     // Dismissal telemetry. When the sheet appeared, whether the CTA was pressed
     // during this presentation, and a once-only guard — `onDisappear` is the
@@ -86,17 +89,28 @@ struct PaywallView: View {
             // because the plans were part of it.
             ScrollView {
                 PaywallSheetContent(
-                    subhead: subhead.text,
-                    subheadIsBrowse: subhead.isBrowse,
-                    contextPackID: source == .weeklyDrop ? contextPackID : nil
+                    headline: resolvedHeadline,
+                    subhead: resolvedSubhead,
+                    contextPackID: contextPackID,
+                    contextQuestID: contextQuestID,
+                    room: max(0, visibleRoom - Theme.Spacing.s)
                 )
-                .padding(.horizontal, Theme.Spacing.m + Theme.Spacing.xs)
+                .padding(.horizontal, PaywallMetrics.margin)
                 .padding(.top, Theme.Spacing.s)
                 .padding(.bottom, Theme.Spacing.l)
                 .frame(maxWidth: 520)
                 .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
+            // The room between the bars, which decides how tall the wall can
+            // be and still leave the promise on the first screen. Read live,
+            // never latched: a sheet's first layout pass is a few hundred
+            // points short of where it settles.
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                geometry.containerSize.height
+            } action: { _, height in
+                visibleRoom = height
+            }
             .modifier(HardTopScrollEdge())
             .background {
                 // The chip's gold, let down to a wash and faded into the paper
@@ -150,7 +164,7 @@ struct PaywallView: View {
             if appearedAt == nil { appearedAt = Date() }
             if let initialPlanID {
                 selectedID = initialPlanID
-                plansExpanded = initialPlanID != StoreService.yearlyID
+                plansExpanded = initialPlanID == StoreService.lifetimeID
             }
             // Default to the trial plan; fall back to whatever loaded.
             if selectedProduct == nil, let first = store.products.first {
@@ -211,19 +225,42 @@ struct PaywallView: View {
         }
     }
 
-    /// The line under the promise. A weekly set names itself; an entry point
-    /// with nothing of its own to say (the standing promise, or a weekly
-    /// paywall with no set behind it) says what else Premium opens.
-    private var subhead: (text: String, isBrowse: Bool) {
-        if source == .weeklyDrop {
-            if let contextPackID, let pack = puzzleProvider.pack(id: contextPackID), pack.isWeekly {
-                return ("Finish \(pack.title), then get a new set every Wednesday.", false)
-            }
-            return (PaywallSheetCopy.browseSubhead, true)
-        }
+    private var catalogueFloor: Int {
+        max(50, puzzleProvider.totalPuzzleCount / 50 * 50)
+    }
+
+    private var hasLiveWeekly: Bool {
+        PaywallContentCard.hasOpenedWeeklySet(in: puzzleProvider.packs, on: today, calendar: calendar)
+    }
+
+    /// The hero headline shown at `.largeTitle` weight. Intent-driven walls
+    /// keep their own specific headline; generic browse entry points lead with
+    /// the concrete outcome ("Unlock all 350+ Bible crosswords.").
+    private var resolvedHeadline: String {
         let line = headlineText
-        if line == PremiumCopy.promise { return (PaywallSheetCopy.browseSubhead, true) }
-        return (line.replacingOccurrences(of: "\n", with: " "), false)
+        if line == PremiumCopy.promise {
+            return PaywallSheetCopy.browseHeadline(catalogueFloor: catalogueFloor, hasLiveWeekly: hasLiveWeekly)
+        }
+        return line
+    }
+
+    /// The line directly beneath the hero headline, matched to the pack,
+    /// Journey, or entry point that opened the sheet.
+    private var resolvedSubhead: String {
+        if source == .weeklyDrop, let contextPackID,
+           let pack = puzzleProvider.pack(id: contextPackID), pack.isWeekly {
+            return "Finish \(pack.title), then get 3 new puzzles every Wednesday."
+        }
+        if let contextPackID, let pack = puzzleProvider.pack(id: contextPackID) {
+            return "Unlock every crossword in \(pack.title), plus all \(catalogueFloor)+ puzzles in the library."
+        }
+        if let contextQuestID, let quest = puzzleProvider.quest(id: contextQuestID) {
+            return "Walk all \(quest.puzzleIDs.count) steps of \(quest.title), plus every pack and past puzzle."
+        }
+        if headlineText == PremiumCopy.promise {
+            return PaywallSheetCopy.browseSubhead(hasLiveWeekly: hasLiveWeekly)
+        }
+        return PaywallSheetCopy.wallSubhead(catalogueFloor: catalogueFloor, hasLiveWeekly: hasLiveWeekly)
     }
 
     // MARK: - Purchase
@@ -232,7 +269,7 @@ struct PaywallView: View {
     /// reassurance, the button and its terms, and the housekeeping links.
     private var pinnedPurchaseBar: some View {
         PaywallPlanBar(selectedID: $selectedID, plansExpanded: $plansExpanded, onBuy: buy)
-        .padding(.horizontal, Theme.Spacing.m + Theme.Spacing.xs)
+        .padding(.horizontal, PaywallMetrics.margin)
         // The offer's own column, so the button is as wide as the plans it
         // buys; uncapped it ran past them on a wide sheet (iPhone Duo open).
         .frame(maxWidth: 520)

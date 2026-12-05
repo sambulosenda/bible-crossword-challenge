@@ -122,7 +122,7 @@ struct QuestDetailView: View {
         // the header has scrolled under it.
         .revealedTitle(quest.title, when: headerScrolledAway)
         .sheet(item: $paywallSource) { source in
-            PaywallView(source: source)
+            PaywallView(source: source, contextQuestID: quest.id)
         }
         .sheet(item: $printDocument) { document in
             PrintPreviewSheet(document: document)

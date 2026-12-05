@@ -876,6 +876,7 @@ struct PremiumReassurance: View {
 
     @ViewBuilder
     private func items(_ product: Product) -> some View {
+        // No date (2026-10-13): "now" answers the question at the button.
         if store.introOffer(for: product) != nil {
             item("No payment now")
         }
@@ -886,6 +887,7 @@ struct PremiumReassurance: View {
         HStack(spacing: 5) {
             Image(systemName: "checkmark")
                 .font(.caption.weight(.bold))
+                .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             Text(text)
         }

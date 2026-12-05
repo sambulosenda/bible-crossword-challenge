@@ -19,6 +19,7 @@
 //  series in PostHog and makes its history read as a drop to zero.
 //
 
+import Foundation
 import Testing
 @testable import Bible_Crossword_Challenge
 
@@ -117,5 +118,39 @@ struct PaywallSourceTests {
     func trialReofferSourceIsItsOwn() {
         #expect(TrialReoffer.source == .trialAbandon)
         #expect(TrialReoffer.source.rawValue == "trial_abandon")
+    }
+
+    @Test("weekly sets are not treated as live before their release date")
+    @MainActor
+    func weeklySetsRespectReleaseDate() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(secondsFromGMT: 0))
+        let pack = PuzzlePack(
+            id: "week-epiphany",
+            title: "Epiphany",
+            blurb: "Test",
+            coverSymbol: "star",
+            accentHex: nil,
+            isPremium: true,
+            puzzleIDs: [],
+            season: nil,
+            addedOn: nil,
+            releaseOn: "2027-01-06",
+            weekly: true
+        )
+        let december = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 4)))
+        let launchDay = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 6)))
+
+        #expect(!PaywallContentCard.hasOpenedWeeklySet(in: [pack], on: december, calendar: calendar))
+        #expect(PaywallContentCard.hasOpenedWeeklySet(in: [pack], on: launchDay, calendar: calendar))
+    }
+
+    @Test("browse copy avoids promising weekly drops before they launch")
+    func browseCopyMatchesLiveWeeklyState() {
+        let before = PaywallSheetCopy.browseHeadline(catalogueFloor: 350, hasLiveWeekly: false)
+        let after = PaywallSheetCopy.browseHeadline(catalogueFloor: 350, hasLiveWeekly: true)
+        #expect(before.contains("350+"))
+        #expect(!before.lowercased().contains("week"))
+        #expect(after.lowercased().contains("week"))
     }
 }

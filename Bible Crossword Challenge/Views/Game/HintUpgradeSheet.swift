@@ -143,21 +143,9 @@ struct HintUpgradeSheet: View {
             }
 
             VStack(spacing: Theme.Spacing.s) {
-                // At the point two in five tappers back out of Apple's sheet:
-                // the answer to "will this charge me?", above the button
-                // rather than in the small print under it.
-                if trial != nil {
-                    Label {
-                        // No cancel line (2026-11-03), as on every buy
-                        // screen: it read as an invitation to.
-                        Text("Nothing to pay today")
-                            .foregroundStyle(.primary)
-                    } icon: {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(Theme.accent)
-                    }
-                    .font(.subheadline.weight(.semibold))
-                }
+                // "No payment now" + cancel anytime directly above the CTA,
+                // matching the main paywall and onboarding offer.
+                PremiumReassurance(product: product)
 
                 Button(action: buy) {
                     Group {

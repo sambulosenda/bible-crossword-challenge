@@ -100,6 +100,9 @@ struct OnboardingView: View {
     /// puzzle, and once solved the clue and spare gaps give way to the
     /// verse — see `firstSolvePage`.
     @State private var shortSolvePage = false
+    /// The offer page's height above its plan bar, which decides how many
+    /// rows of the library wall it shows; 0 until the page is laid out.
+    @State private var offerRoom: CGFloat = 0
     @State private var wrongAttempts = 0
 
     private let reminderPage = 3
@@ -178,6 +181,9 @@ struct OnboardingView: View {
             logStep(page)
         }
         .task {
+            // Warm the live App Store rating during page 1 so social proof is
+            // already in memory before the player arrives at the offer page.
+            async let ratingPrefetch: Void = AppStoreRating.shared.refreshIfStale()
             await notifications.refreshStatus()
             asksReminder = ReminderAsk.decide(.onboarding, ReminderAsk.State(
                 remindersEnabled: remindersEnabled,
@@ -189,6 +195,12 @@ struct OnboardingView: View {
                 lastAskDay: reminderAskLastDay == 0 ? nil : Date(timeIntervalSinceReferenceDate: reminderAskLastDay),
                 askedThisSession: ReminderAskSession.asked
             ))
+            await ratingPrefetch
+        }
+        .onChange(of: store.products.count) { _, _ in
+            if selectedPlan == nil, let first = store.products.first {
+                selectedPlanID = first.id
+            }
         }
         .purchaseNoticeAlert(store)
     }
@@ -528,20 +540,20 @@ struct OnboardingView: View {
         )
     }
 
-    /// The offer page, as the Paywall Redesign canvas draws it (2026-11-29):
-    /// the solve and the rating, "Now unlock all 350+ puzzles.", this week's
-    /// set, and the plan bar in `controls`. Top-aligned and scrolling: the
-    /// plan and the button that buys it are in the controls, so nothing here
-    /// has to sit on them any more.
+    /// The offer page (2026-12-05): the library wall, the solve, "Unlock all
+    /// 350+ Bible crosswords.", the rating, and the plan bar in `controls`.
+    /// Top-aligned and scrolling: the plan and the button that buys it are in
+    /// the controls, so nothing here has to sit on them.
     private var premiumPage: some View {
         let active = page == lastPage
         return pageFrame(spacing: 0, alignment: .top,
                          padding: EdgeInsets(top: Theme.Spacing.s,
-                                             leading: Theme.Spacing.m + Theme.Spacing.xs,
+                                             leading: PaywallMetrics.margin,
                                              bottom: Theme.Spacing.m,
-                                             trailing: Theme.Spacing.m + Theme.Spacing.xs)) {
-            OnboardingOfferContent(solvedFirstClue: solved)
-                .entrance(active: active, delay: 0.05, reduceMotion: reduceMotion)
+                                             trailing: PaywallMetrics.margin),
+                         onVisibleHeight: { offerRoom = $0 }) {
+            OnboardingOfferContent(solvedFirstClue: solved, room: max(0, offerRoom - Theme.Spacing.s))
+            .entrance(active: active, delay: 0.05, reduceMotion: reduceMotion)
         }
     }
 
@@ -661,22 +673,17 @@ struct OnboardingView: View {
             Button("Continue") { finish(exit: .premiumContinue) }
                 .buttonStyle(.pillProminent)
         } else {
-            // The sheet's plan bar: one plan chosen, "Other plans" in the
-            // links, the reassurance, the button and its terms.
-            //
-            // The way past the offer stays a quiet text link because the ✕
-            // in the progress bar exists: the tonal-pill era was the fix for
-            // a page with no visible escape at all (34% of reachers quit the
-            // app on it after the 2026-08-11 price increase). If quit-on-page
-            // climbs back toward that, re-promote this; don't remove the ✕.
-            // Plain "Not now", as the Paywall Redesign canvas has it
-            // (2026-11-29, Sambulo): it was "Not now, play a free puzzle".
-            // It still lands in the first step of Your First Seven.
+            // The top-left glass ✕ in `offerBar` is the visible escape (fixing
+            // the earlier quit-on-page spike). Removing a second "Not now"
+            // button beneath the blue CTA prevents muscle-memory dismissal
+            // right after Page 3's "Not now" and keeps the billing terms
+            // directly attached to the buy button. `fallbackDecline` still
+            // provides a bottom exit if StoreKit products fail to load.
             PaywallPlanBar(
                 selectedID: $selectedPlanID,
                 plansExpanded: $plansExpanded,
                 onBuy: buySelectedPlan,
-                decline: ("Not now", { finish(exit: .freeLink) })
+                fallbackDecline: ("Continue free", { finish(exit: .freeLink) })
             )
         }
     }
