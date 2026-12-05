@@ -153,4 +153,82 @@ struct PaywallSourceTests {
         #expect(!before.lowercased().contains("week"))
         #expect(after.lowercased().contains("week"))
     }
+
+    @Test("onboarding copy uses no name a new player hasn't met, and no weekly promise before launch")
+    func onboardingCopyIsPlainAndHonest() {
+        let before = PaywallSheetCopy.onboardingSubhead(catalogueFloor: 350, hasLiveWeekly: false)
+        let after = PaywallSheetCopy.onboardingSubhead(catalogueFloor: 350, hasLiveWeekly: true)
+        for line in [PaywallSheetCopy.onboardingHeadline, before, after] {
+            #expect(!line.contains("Journey"), "\(line) uses the app's own name for a series")
+            #expect(!line.lowercased().contains("pack"), "\(line) uses the app's own name for a set")
+            // 49 of 66 books have a puzzle. "Genesis to Revelation" is the claim.
+            #expect(!line.lowercased().contains("whole bible"))
+            #expect(!line.lowercased().contains("every book"))
+        }
+        #expect(before.contains("350+"))
+        #expect(after.contains("350+"))
+        #expect(!before.contains("Wednesday"))
+        #expect(after.contains("Wednesday"))
+    }
+
+    // MARK: - Library wall fit
+
+    /// `free` is what the wall has: the room, less the promise and the space
+    /// under the wall.
+    private func fit(free: CGFloat, largeType: Bool = false) -> PaywallLibraryWall.Fit {
+        .forRoom(free + 200 + PaywallLibraryWall.Fit.spaceBelow, promiseHeight: 200, largeType: largeType)
+    }
+
+    @Test("a phone gets one tall row, not two rows of small covers")
+    func phoneWallIsOneTallRow() {
+        // 6.3" phone, onboarding: about 250pt for the wall.
+        #expect(fit(free: 250) == .init(rows: 1, coverHeight: 232))
+        // The in-app sheet and smaller phones: the row takes what there is.
+        #expect(fit(free: 226) == .init(rows: 1, coverHeight: 226))
+        #expect(fit(free: 150) == .init(rows: 1, coverHeight: 150))
+        #expect(fit(free: 104) == .init(rows: 1, coverHeight: 104))
+    }
+
+    @Test("no wall when a row would push the promise off the first screen")
+    func noWallWithoutRoom() {
+        #expect(fit(free: 103).rows == 0)
+        #expect(fit(free: -40).rows == 0)
+    }
+
+    @Test("a second row only where one would leave a hole, and never small")
+    func secondRowFillsAHole() {
+        // Up to the slack, the room under a lone row is breathing space.
+        #expect(fit(free: 272) == .init(rows: 1, coverHeight: 232))
+        // Past it (a 6.9" phone), two rows fill the room.
+        #expect(fit(free: 273) == .init(rows: 2, coverHeight: 131))
+        #expect(fit(free: 332) == .init(rows: 2, coverHeight: 161))
+        // An iPad: two rows at their tallest.
+        #expect(fit(free: 700) == .init(rows: 2, coverHeight: 180))
+        for free in stride(from: CGFloat(104), through: 900, by: 7) {
+            let wall = fit(free: free)
+            if wall.rows == 2 { #expect(wall.coverHeight > 130, "two small rows at \(free)pt") }
+            let used = CGFloat(wall.rows) * wall.coverHeight + CGFloat(max(0, wall.rows - 1)) * PaywallLibraryWall.gap
+            #expect(used <= free, "the wall overflows \(free)pt")
+        }
+    }
+
+    @Test("the room isn't known on the first pass: one row, not none")
+    func unknownRoomStartsWithOneRow() {
+        #expect(PaywallLibraryWall.Fit.forRoom(0, promiseHeight: 200) == .standard)
+        #expect(PaywallLibraryWall.Fit.standard.rows == 1)
+    }
+
+    @Test("larger text keeps the wall to one short row at most")
+    func largeTypeKeepsTheWallSmall() {
+        #expect(fit(free: 250, largeType: true).rows == 0)
+        #expect(fit(free: 320, largeType: true) == .init(rows: 1, coverHeight: 112))
+        #expect(fit(free: 900, largeType: true) == .init(rows: 1, coverHeight: 112))
+    }
+
+    @Test("a cover keeps a book's shape as it grows")
+    func coverWidensWithHeight() {
+        #expect(PaywallLibraryWall.Fit(rows: 2, coverHeight: 131).coverWidth == 124)
+        #expect(PaywallLibraryWall.Fit(rows: 1, coverHeight: 180).coverWidth == 124)
+        #expect(PaywallLibraryWall.Fit(rows: 1, coverHeight: 232).coverWidth == 160)
+    }
 }

@@ -30,8 +30,9 @@ import StoreKit
 // MARK: - Copy
 
 enum PaywallSheetCopy {
-    /// Outcome-led headline for browse entry points that have no specific wall
-    /// behind them (Profile, Settings, fallback).
+    /// Headline for browse entry points that have no specific wall behind
+    /// them (Profile, Settings, fallback). It names the library, because a
+    /// player who is already in the app knows what the library is.
     static func browseHeadline(catalogueFloor: Int, hasLiveWeekly: Bool) -> String {
         hasLiveWeekly
             ? "Unlock \(catalogueFloor)+ puzzles\n& new ones weekly."
@@ -50,6 +51,21 @@ enum PaywallSheetCopy {
         hasLiveWeekly
             ? "Plus all \(catalogueFloor)+ puzzles, every Journey and pack, and a new set every Wednesday."
             : "Plus all \(catalogueFloor)+ puzzles, every Journey and pack, and unlimited hints."
+    }
+
+    /// Onboarding's headline: what the player gets, not what is locked. On
+    /// day 0 they have solved one clue and seen none of the library, so
+    /// "unlock" has nothing to point at yet.
+    static let onboardingHeadline = "Play your way\nthrough the Bible."
+
+    /// Onboarding's supporting line, in words a player needs no tour to
+    /// read: no "Journey", no "pack". The catalogue runs Genesis to
+    /// Revelation (49 books at 373 puzzles), which is what this says and
+    /// all it says: never "the whole Bible".
+    static func onboardingSubhead(catalogueFloor: Int, hasLiveWeekly: Bool) -> String {
+        hasLiveWeekly
+            ? "\(catalogueFloor)+ crosswords from Genesis to Revelation, plus 3 new ones every Wednesday."
+            : "\(catalogueFloor)+ crosswords from Genesis to Revelation. Play any of them, any time."
     }
 
     /// Primary action label. Names the trial duration when eligible ("Try 7 days free")
@@ -159,10 +175,10 @@ struct OnboardingOfferContent: View {
                     PremiumChip()
                 }
                 PaywallPromise(
-                    headline: "Unlock all \(catalogueFloor)+\nBible crosswords.",
-                    subhead: hasLiveWeekly
-                        ? "Every Journey, pack and past puzzle, plus 3 new ones every Wednesday."
-                        : "Every Journey, pack and past puzzle, ready to play today."
+                    headline: PaywallSheetCopy.onboardingHeadline,
+                    subhead: PaywallSheetCopy.onboardingSubhead(
+                        catalogueFloor: catalogueFloor, hasLiveWeekly: hasLiveWeekly
+                    )
                 )
                 .padding(.top, Theme.Spacing.s + 2)
             }
@@ -285,19 +301,40 @@ struct PaywallLibraryWall: View {
         var isNew = false
     }
 
-    /// How much wall a page has room for: two rows wherever they fit, one
-    /// on a short screen, none when even that would push the promise off the
-    /// first screen. The covers take the height the room has, their grids
-    /// growing with them, so a sheet too short for two rows gets one tall
-    /// row rather than a hole under the rating, and an iPad gets two.
+    /// How much wall a page has room for: one tall row where one row can
+    /// fill the room (most phones), two where it would leave a hole (the
+    /// tallest phones, an iPad), none when even one would push the promise
+    /// off the first screen.
+    ///
+    /// One row first, because a cover is only worth showing at a size
+    /// where its grid reads as a puzzle. Two rows on a 6.3" phone were two
+    /// rows of 40pt grids: texture, not a library. The covers take the
+    /// height the room has and keep a book's shape as they grow, so the
+    /// wall fills the screen it is on.
     struct Fit: Equatable {
         var rows: Int
         var coverHeight: CGFloat
 
-        static let standard = Fit(rows: 2, coverHeight: 112)
-        /// From two lines of title under a small grid, to a grid as wide
-        /// as the cover.
-        static let coverHeights: ClosedRange<CGFloat> = 104...180
+        /// A cover is a book: it widens as it grows, from the standard
+        /// width at `tall` and under.
+        var coverWidth: CGFloat {
+            max(PaywallLibraryWall.coverWidth, (coverHeight * Self.shape).rounded())
+        }
+
+        static let standard = Fit(rows: 1, coverHeight: tall)
+        /// The shortest cover: two lines of title under a small grid.
+        static let shortest: CGFloat = 104
+        /// A cover whose grid is as wide as the standard cover: as tall
+        /// as a cover in two rows gets.
+        static let tall: CGFloat = 180
+        /// The tallest lone row. Past this a cover is a poster and barely
+        /// two are on a phone's screen at once.
+        static let tallest: CGFloat = 232
+        /// Room a lone row may leave under the promise before it reads as
+        /// a hole, and a second row is the better use of it.
+        static let slack: CGFloat = 40
+        /// Width over height: the standard cover at `tall`.
+        static let shape: CGFloat = PaywallLibraryWall.coverWidth / tall
         /// Between the wall and the line under it.
         static let spaceBelow: CGFloat = Theme.Spacing.m
 
@@ -305,20 +342,24 @@ struct PaywallLibraryWall: View {
         /// needs `promiseHeight` of them. The standard wall while the room
         /// isn't known yet, so the common case never starts short and grows.
         /// Larger text needs more than `promiseHeight` knows, so it gets one
-        /// row at most.
+        /// short row at most.
         static func forRoom(_ room: CGFloat, promiseHeight: CGFloat, largeType: Bool = false) -> Fit {
             guard room > 0 else { return largeType ? Fit(rows: 1, coverHeight: 112) : .standard }
             let free = room - promiseHeight - spaceBelow
+            if largeType {
+                // The words need the room: the wall stays small.
+                let oneRow = (free - promiseHeight).rounded(.down)
+                return oneRow >= shortest ? Fit(rows: 1, coverHeight: min(oneRow, 112)) : Fit(rows: 0, coverHeight: 0)
+            }
+            let oneRow = min(free.rounded(.down), tallest)
+            guard oneRow >= shortest else { return Fit(rows: 0, coverHeight: 0) }
+            if free - oneRow <= slack {
+                return Fit(rows: 1, coverHeight: oneRow)
+            }
+            // Past the slack two rows are each over 130pt: never the
+            // small covers this rule exists to avoid.
             let twoRows = ((free - PaywallLibraryWall.gap) / 2).rounded(.down)
-            if !largeType, twoRows >= coverHeights.lowerBound {
-                return Fit(rows: 2, coverHeight: min(twoRows, coverHeights.upperBound))
-            }
-            let oneRow = (largeType ? free - promiseHeight : free).rounded(.down)
-            if oneRow >= coverHeights.lowerBound {
-                // Larger text keeps the wall small: the words need the room.
-                return Fit(rows: 1, coverHeight: min(oneRow, largeType ? standard.coverHeight : coverHeights.upperBound))
-            }
-            return Fit(rows: 0, coverHeight: 0)
+            return Fit(rows: 2, coverHeight: min(twoRows, tall))
         }
     }
 
@@ -370,7 +411,7 @@ struct PaywallLibraryWall: View {
 
     /// Where a strip sits `elapsed` seconds in. Even rows drift left, odd
     /// rows right, half a cover apart so their edges never line up.
-    static func offset(elapsed: Double, row: Int, count: Int) -> CGFloat {
+    static func offset(elapsed: Double, row: Int, count: Int, coverWidth: CGFloat = PaywallLibraryWall.coverWidth) -> CGFloat {
         let pitch = coverWidth + gap
         let period = pitch * CGFloat(count)
         guard period > 0 else { return 0 }
@@ -392,9 +433,10 @@ struct PaywallLibraryWall: View {
                     Color.clear
                         .frame(height: fit.coverHeight)
                         .overlay(alignment: .leading) {
-                            LibraryWallStrip(covers: covers, coverHeight: fit.coverHeight)
+                            LibraryWallStrip(covers: covers, coverWidth: fit.coverWidth, coverHeight: fit.coverHeight)
                                 .equatable()
-                                .offset(x: Self.offset(elapsed: elapsed, row: row, count: covers.count))
+                                .offset(x: Self.offset(elapsed: elapsed, row: row, count: covers.count,
+                                                       coverWidth: fit.coverWidth))
                         }
                 }
             }
@@ -419,13 +461,14 @@ struct PaywallLibraryWall: View {
 /// One row of the wall, drawn twice end to end so it can wrap without a seam.
 private struct LibraryWallStrip: View, Equatable {
     let covers: [PaywallLibraryWall.Cover]
+    let coverWidth: CGFloat
     let coverHeight: CGFloat
 
     var body: some View {
         HStack(spacing: PaywallLibraryWall.gap) {
             ForEach(0..<2, id: \.self) { _ in
                 ForEach(covers) { cover in
-                    LibraryWallCover(cover: cover, height: coverHeight)
+                    LibraryWallCover(cover: cover, width: coverWidth, height: coverHeight)
                 }
             }
         }
@@ -437,6 +480,7 @@ private struct LibraryWallStrip: View, Equatable {
 /// title in the serif, its passage under it. `PackCover` at wall size.
 private struct LibraryWallCover: View {
     let cover: PaywallLibraryWall.Cover
+    let width: CGFloat
     let height: CGFloat
 
     private static let padding: CGFloat = 11
@@ -444,7 +488,7 @@ private struct LibraryWallCover: View {
     /// The grid takes what the two lines of title and the passage leave,
     /// up to the cover's own width.
     private var gridSide: CGFloat {
-        min(PaywallLibraryWall.coverWidth - Self.padding * 2, max(26, height - 78))
+        min(width - Self.padding * 2, max(26, height - 78))
     }
 
     var body: some View {
@@ -485,7 +529,7 @@ private struct LibraryWallCover: View {
                 .padding(.top, 3)
         }
         .padding(Self.padding)
-        .frame(width: PaywallLibraryWall.coverWidth, height: height, alignment: .topLeading)
+        .frame(width: width, height: height, alignment: .topLeading)
         .background(Theme.surface, in: .rect(cornerRadius: 16, style: .continuous))
     }
 }
@@ -798,8 +842,14 @@ struct PaywallBenefitsList: View {
             rows.append(Row(icon: "calendar.badge.plus", text: "3 new puzzles every Wednesday"))
         }
         rows += [
-            Row(icon: "books.vertical", text: "Every pack and Bible Journey"),
-            Row(icon: "calendar", text: "Every past puzzle, back to day one"),
+            // "Pack" and "Journey" are the app's names for these, and a new
+            // player hasn't met either yet.
+            Row(icon: "books.vertical", text: isOnboarding
+                ? "Every themed set and story series"
+                : "Every pack and Bible Journey"),
+            Row(icon: "calendar", text: isOnboarding
+                ? "Every past daily puzzle"
+                : "Every past puzzle, back to day one"),
             Row(icon: "lightbulb", text: "Unlimited hints"),
             Row(icon: "brain", text: "Unlimited memory verses"),
             Row(icon: "printer", text: "Print any puzzle or pack"),
@@ -941,26 +991,39 @@ struct PaywallPlanBar: View {
                     .tint(.secondary)
                     .frame(minHeight: 44)
             }
-            links.padding(.top, Theme.Spacing.xs)
+            links
         }
     }
 
     /// Other plans (until they're open), Terms, Privacy: housekeeping, in grey.
+    /// Small type, full-size targets: each is 44pt tall and the gaps between
+    /// them belong to them, so none is a 16pt strip to aim at. The row is
+    /// laid out 8pt shorter than its targets, which reach into the terms
+    /// above and the margin below: nothing there can be tapped.
     private var links: some View {
-        HStack(spacing: Theme.Spacing.m + Theme.Spacing.xs) {
+        HStack(spacing: 0) {
             if !showsAllPlans, monthly != nil || lifetime != nil {
-                Button("Other plans") {
+                Button {
                     withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.3)) {
                         plansExpanded = true
                     }
+                } label: {
+                    linkLabel("Other plans")
                 }
-                .frame(minHeight: 36)
             }
-            Link("Terms", destination: LegalLinks.terms)
-            Link("Privacy", destination: LegalLinks.privacy)
+            Link(destination: LegalLinks.terms) { linkLabel("Terms") }
+            Link(destination: LegalLinks.privacy) { linkLabel("Privacy") }
         }
         .font(.footnote)
         .tint(.secondary)
+        .padding(.vertical, -4)
+    }
+
+    private func linkLabel(_ title: String) -> some View {
+        Text(title)
+            .padding(.horizontal, (Theme.Spacing.m + Theme.Spacing.xs) / 2)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(.rect)
     }
 
     // MARK: Plan card

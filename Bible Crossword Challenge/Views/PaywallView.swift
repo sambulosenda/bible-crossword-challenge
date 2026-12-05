@@ -53,6 +53,7 @@ struct PaywallView: View {
     @Environment(\.today) private var today
     @Environment(\.calendar) private var calendar
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
 
     @State private var selectedID = StoreService.yearlyID
     @State private var didLogOpen = false
@@ -115,12 +116,17 @@ struct PaywallView: View {
             .background {
                 // The chip's gold, let down to a wash and faded into the paper
                 // over the top of the page. Under the bars too: it's the page's
-                // colour, not content.
+                // colour, not content. Light only: gold let down onto
+                // near-black is brown at any strength you can see, and the
+                // sheet's top read as mud. In the dark the gold is the chip
+                // and the stars.
                 ZStack(alignment: .top) {
                     Theme.background
-                    LinearGradient(colors: [Theme.premiumWash, Theme.background],
-                                   startPoint: .top, endPoint: .bottom)
-                        .frame(height: 380)
+                    if colorScheme == .light {
+                        LinearGradient(colors: [Theme.premiumWash, Theme.background],
+                                       startPoint: .top, endPoint: .bottom)
+                            .frame(height: 380)
+                    }
                 }
                 .ignoresSafeArea()
             }
