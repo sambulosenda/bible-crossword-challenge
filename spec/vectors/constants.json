@@ -227,7 +227,7 @@
     "rotation" : {
       "epochDay" : "2026-07-01",
       "poolCounts" : {
-        "all" : 373,
+        "all" : 388,
         "daily" : 143,
         "mini" : 148,
         "sunday" : 21

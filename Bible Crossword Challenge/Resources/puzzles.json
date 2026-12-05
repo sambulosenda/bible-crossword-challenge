@@ -54874,5 +54874,1759 @@
       }
     ],
     "kind": "mini"
+  },
+  {
+    "id": "pack-week-jonah-001",
+    "title": "Salvation Is from the LORD",
+    "difficulty": "medium",
+    "verse": "But I, with the voice of thanksgiving, will sacrifice to You. I will fulfill what I have vowed. Salvation is from the LORD!\u201d",
+    "reference": "Jonah 2:9",
+    "publishDate": "2026-07-01",
+    "size": 15,
+    "grid": [
+      "..ROWED........",
+      "C.O............",
+      "A.O............",
+      "PIT..H...V..F..",
+      "T.SLEEP.JOPPA..",
+      "A..O.B...W..R..",
+      "I..TARSHISH.E..",
+      "N..S.E.....N...",
+      ".....WIND.FISH.",
+      "......D....N...",
+      "..CARGO..SHEOL.",
+      "..A...L....V...",
+      "..L...SEAWEED..",
+      "TEMPLE.....H...",
+      "..............."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "across",
+        "row": 0,
+        "col": 2,
+        "text": "The men ___ hard to get back to dry land",
+        "answer": "ROWED",
+        "reference": "Jonah 1:13"
+      },
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 2,
+        "text": "Jonah descended to those of the mountains",
+        "answer": "ROOTS",
+        "reference": "Jonah 2:6"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 1,
+        "col": 0,
+        "text": "He woke Jonah and told him to call on his God",
+        "answer": "CAPTAIN",
+        "reference": "Jonah 1:6"
+      },
+      {
+        "number": 3,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "You raised my life from it, O LORD",
+        "answer": "PIT",
+        "reference": "Jonah 2:6"
+      },
+      {
+        "number": 4,
+        "direction": "down",
+        "row": 3,
+        "col": 5,
+        "text": "\"I am a ___,\" Jonah told the sailors",
+        "answer": "HEBREW",
+        "reference": "Jonah 1:9"
+      },
+      {
+        "number": 5,
+        "direction": "down",
+        "row": 3,
+        "col": 9,
+        "text": "The sailors made them to the LORD",
+        "answer": "VOWS",
+        "reference": "Jonah 1:16"
+      },
+      {
+        "number": 6,
+        "direction": "down",
+        "row": 3,
+        "col": 12,
+        "text": "He paid it and went aboard",
+        "answer": "FARE",
+        "reference": "Jonah 1:3"
+      },
+      {
+        "number": 7,
+        "direction": "across",
+        "row": 4,
+        "col": 2,
+        "text": "What Jonah fell into below deck",
+        "answer": "SLEEP",
+        "reference": "Jonah 1:5"
+      },
+      {
+        "number": 8,
+        "direction": "down",
+        "row": 4,
+        "col": 3,
+        "text": "Cast to find who was to blame",
+        "answer": "LOTS",
+        "reference": "Jonah 1:7"
+      },
+      {
+        "number": 9,
+        "direction": "across",
+        "row": 4,
+        "col": 8,
+        "text": "Port where he found a ship",
+        "answer": "JOPPA",
+        "reference": "Jonah 1:3"
+      },
+      {
+        "number": 10,
+        "direction": "across",
+        "row": 6,
+        "col": 3,
+        "text": "Where Jonah set out to flee, away from the LORD",
+        "answer": "TARSHISH",
+        "reference": "Jonah 1:3"
+      },
+      {
+        "number": 11,
+        "direction": "down",
+        "row": 7,
+        "col": 11,
+        "text": "The great city whose wickedness came up before the LORD",
+        "answer": "NINEVEH",
+        "reference": "Jonah 1:2"
+      },
+      {
+        "number": 12,
+        "direction": "across",
+        "row": 8,
+        "col": 5,
+        "text": "The LORD hurled a great one upon the sea",
+        "answer": "WIND",
+        "reference": "Jonah 1:4"
+      },
+      {
+        "number": 13,
+        "direction": "down",
+        "row": 8,
+        "col": 6,
+        "text": "Those who cling to worthless ones forsake loving devotion",
+        "answer": "IDOLS",
+        "reference": "Jonah 2:8"
+      },
+      {
+        "number": 14,
+        "direction": "across",
+        "row": 8,
+        "col": 10,
+        "text": "The LORD appointed a great one",
+        "answer": "FISH",
+        "reference": "Jonah 1:17"
+      },
+      {
+        "number": 15,
+        "direction": "across",
+        "row": 10,
+        "col": 2,
+        "text": "Thrown overboard to lighten the load",
+        "answer": "CARGO",
+        "reference": "Jonah 1:5"
+      },
+      {
+        "number": 15,
+        "direction": "down",
+        "row": 10,
+        "col": 2,
+        "text": "The raging sea grew this once Jonah was thrown in",
+        "answer": "CALM",
+        "reference": "Jonah 1:15"
+      },
+      {
+        "number": 16,
+        "direction": "across",
+        "row": 10,
+        "col": 9,
+        "text": "From its belly Jonah called for help",
+        "answer": "SHEOL",
+        "reference": "Jonah 2:2"
+      },
+      {
+        "number": 17,
+        "direction": "across",
+        "row": 12,
+        "col": 6,
+        "text": "It wrapped around his head",
+        "answer": "SEAWEED",
+        "reference": "Jonah 2:5"
+      },
+      {
+        "number": 18,
+        "direction": "across",
+        "row": 13,
+        "col": 0,
+        "text": "I will look once more toward Your holy ___",
+        "answer": "TEMPLE",
+        "reference": "Jonah 2:4"
+      }
+    ]
+  },
+  {
+    "id": "pack-week-jonah-002",
+    "title": "Who Knows? God May Turn",
+    "difficulty": "easy",
+    "verse": "When God saw their actions\u2014that they had turned from their evil ways\u2014He relented from the disaster He had threatened to bring upon them.",
+    "reference": "Jonah 3:10",
+    "publishDate": "2026-07-01",
+    "size": 7,
+    "grid": [
+      "L.FAST.",
+      "E.L....",
+      "A.O.A..",
+      "SECOND.",
+      "T.K.G..",
+      "....E..",
+      ".DECREE"
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 0,
+        "text": "From the greatest of them to the ___",
+        "answer": "LEAST",
+        "reference": "Jonah 3:5"
+      },
+      {
+        "number": 2,
+        "direction": "across",
+        "row": 0,
+        "col": 2,
+        "text": "The Ninevites believed God and proclaimed one",
+        "answer": "FAST",
+        "reference": "Jonah 3:5"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 0,
+        "col": 2,
+        "text": "Herd or ___: none could eat or drink",
+        "answer": "FLOCK",
+        "reference": "Jonah 3:7"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 2,
+        "col": 4,
+        "text": "God may turn from His fierce ___",
+        "answer": "ANGER",
+        "reference": "Jonah 3:9"
+      },
+      {
+        "number": 4,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "The word of the LORD came to Jonah a ___ time",
+        "answer": "SECOND",
+        "reference": "Jonah 3:1"
+      },
+      {
+        "number": 5,
+        "direction": "across",
+        "row": 6,
+        "col": 1,
+        "text": "Issued by the king and his nobles",
+        "answer": "DECREE",
+        "reference": "Jonah 3:7"
+      }
+    ],
+    "kind": "mini"
+  },
+  {
+    "id": "pack-week-jonah-003",
+    "title": "Should I Not Care?",
+    "difficulty": "easy",
+    "verse": "So should I not care about the great city of Nineveh, which has more than 120,000 people who cannot tell their right hand from their left, and many cattle as well?\u201d",
+    "reference": "Jonah 4:11",
+    "publishDate": "2026-07-02",
+    "size": 7,
+    "grid": [
+      "..V....",
+      "E.I.C.W",
+      "A.N.A.O",
+      "SHELTER",
+      "T...T.M",
+      "....L..",
+      "SHADE.."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 2,
+        "text": "The LORD God appointed it to grow over Jonah's head",
+        "answer": "VINE",
+        "reference": "Jonah 4:6"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 1,
+        "col": 0,
+        "text": "Jonah sat down on this side of the city",
+        "answer": "EAST",
+        "reference": "Jonah 4:5"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 1,
+        "col": 4,
+        "text": "Nineveh had many of them as well",
+        "answer": "CATTLE",
+        "reference": "Jonah 4:11"
+      },
+      {
+        "number": 4,
+        "direction": "down",
+        "row": 1,
+        "col": 6,
+        "text": "God appointed it to attack the plant",
+        "answer": "WORM",
+        "reference": "Jonah 4:7"
+      },
+      {
+        "number": 5,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "Jonah made one east of the city",
+        "answer": "SHELTER",
+        "reference": "Jonah 4:5"
+      },
+      {
+        "number": 6,
+        "direction": "across",
+        "row": 6,
+        "col": 0,
+        "text": "He sat in it to see what would happen",
+        "answer": "SHADE",
+        "reference": "Jonah 4:5"
+      }
+    ],
+    "kind": "mini"
+  },
+  {
+    "id": "pack-week-timothy-001",
+    "title": "Fight the Good Fight",
+    "difficulty": "medium",
+    "verse": "Fight the good fight of the faith. Take hold of the eternal life to which you were called when you made the good confession before many witnesses.",
+    "reference": "1 Timothy 6:12",
+    "publishDate": "2026-07-01",
+    "size": 15,
+    "grid": [
+      "..P..GENEROUS..",
+      "..I.........I..",
+      "..L.EPHESUS.N..",
+      "..L..I......N..",
+      "EXAMPLE.G...E..",
+      "..R..A.SAVIOR..",
+      "W....T..I...S..",
+      "I.MACEDONIA....",
+      "N.E......M.M.C.",
+      "ELDERS...M.Y.O.",
+      "..I.....ROOT.N.",
+      "..A......R.H.T.",
+      "NOTHING..T.S.E.",
+      "..O......A...N.",
+      "..RANSOM.LIGHT."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 2,
+        "text": "The church is the ___ and foundation of the truth",
+        "answer": "PILLAR",
+        "reference": "1 Timothy 3:15"
+      },
+      {
+        "number": 2,
+        "direction": "across",
+        "row": 0,
+        "col": 5,
+        "text": "Instruct the rich to be ___ and ready to share",
+        "answer": "GENEROUS",
+        "reference": "1 Timothy 6:18"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 0,
+        "col": 12,
+        "text": "Christ Jesus came to save them, of whom I am the worst",
+        "answer": "SINNERS",
+        "reference": "1 Timothy 1:15"
+      },
+      {
+        "number": 4,
+        "direction": "across",
+        "row": 2,
+        "col": 4,
+        "text": "City where Timothy was to stay on",
+        "answer": "EPHESUS",
+        "reference": "1 Timothy 1:3"
+      },
+      {
+        "number": 5,
+        "direction": "down",
+        "row": 2,
+        "col": 5,
+        "text": "Christ made the good confession before him",
+        "answer": "PILATE",
+        "reference": "1 Timothy 6:13"
+      },
+      {
+        "number": 6,
+        "direction": "across",
+        "row": 4,
+        "col": 0,
+        "text": "Set one for the believers in speech and conduct",
+        "answer": "EXAMPLE",
+        "reference": "1 Timothy 4:12"
+      },
+      {
+        "number": 7,
+        "direction": "down",
+        "row": 4,
+        "col": 8,
+        "text": "Godliness with contentment is great ___",
+        "answer": "GAIN",
+        "reference": "1 Timothy 6:6"
+      },
+      {
+        "number": 8,
+        "direction": "across",
+        "row": 5,
+        "col": 7,
+        "text": "God our ___, in Paul's opening greeting",
+        "answer": "SAVIOR",
+        "reference": "1 Timothy 1:1"
+      },
+      {
+        "number": 9,
+        "direction": "down",
+        "row": 6,
+        "col": 0,
+        "text": "Use a little for your stomach, Paul advised",
+        "answer": "WINE",
+        "reference": "1 Timothy 5:23"
+      },
+      {
+        "number": 10,
+        "direction": "across",
+        "row": 7,
+        "col": 2,
+        "text": "Where Paul went when he urged Timothy to stay",
+        "answer": "MACEDONIA",
+        "reference": "1 Timothy 1:3"
+      },
+      {
+        "number": 10,
+        "direction": "down",
+        "row": 7,
+        "col": 2,
+        "text": "One between God and men, the man Christ Jesus",
+        "answer": "MEDIATOR",
+        "reference": "1 Timothy 2:5"
+      },
+      {
+        "number": 11,
+        "direction": "down",
+        "row": 7,
+        "col": 9,
+        "text": "The King eternal, ___, and invisible",
+        "answer": "IMMORTAL",
+        "reference": "1 Timothy 1:17"
+      },
+      {
+        "number": 12,
+        "direction": "down",
+        "row": 8,
+        "col": 11,
+        "text": "Some devoted themselves to these and endless genealogies",
+        "answer": "MYTHS",
+        "reference": "1 Timothy 1:4"
+      },
+      {
+        "number": 13,
+        "direction": "down",
+        "row": 8,
+        "col": 13,
+        "text": "With food and clothing, we will be ___",
+        "answer": "CONTENT",
+        "reference": "1 Timothy 6:8"
+      },
+      {
+        "number": 14,
+        "direction": "across",
+        "row": 9,
+        "col": 0,
+        "text": "They laid hands on Timothy",
+        "answer": "ELDERS",
+        "reference": "1 Timothy 4:14"
+      },
+      {
+        "number": 15,
+        "direction": "across",
+        "row": 10,
+        "col": 8,
+        "text": "The love of money is the ___ of all kinds of evil",
+        "answer": "ROOT",
+        "reference": "1 Timothy 6:10"
+      },
+      {
+        "number": 16,
+        "direction": "across",
+        "row": 12,
+        "col": 0,
+        "text": "What we brought into the world",
+        "answer": "NOTHING",
+        "reference": "1 Timothy 6:7"
+      },
+      {
+        "number": 17,
+        "direction": "across",
+        "row": 14,
+        "col": 2,
+        "text": "He gave Himself as one for all",
+        "answer": "RANSOM",
+        "reference": "1 Timothy 2:6"
+      },
+      {
+        "number": 18,
+        "direction": "across",
+        "row": 14,
+        "col": 9,
+        "text": "He dwells in it, unapproachable",
+        "answer": "LIGHT",
+        "reference": "1 Timothy 6:16"
+      }
+    ]
+  },
+  {
+    "id": "pack-week-timothy-002",
+    "title": "Fan into Flame",
+    "difficulty": "easy",
+    "verse": "For God has not given us a spirit of fear, but of power, love, and self-control.",
+    "reference": "2 Timothy 1:7",
+    "publishDate": "2026-07-01",
+    "size": 7,
+    "grid": [
+      "..TEARS",
+      "G....O.",
+      "U..H.M.",
+      "ASHAMED",
+      "R..N...",
+      "D..D...",
+      ".WISE.."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "across",
+        "row": 0,
+        "col": 2,
+        "text": "Paul recalled Timothy's and longed to see him",
+        "answer": "TEARS",
+        "reference": "2 Timothy 1:4"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 0,
+        "col": 5,
+        "text": "Onesiphorus searched there until he found Paul",
+        "answer": "ROME",
+        "reference": "2 Timothy 1:17"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 1,
+        "col": 0,
+        "text": "___ the treasure entrusted to you",
+        "answer": "GUARD",
+        "reference": "2 Timothy 1:14"
+      },
+      {
+        "number": 4,
+        "direction": "down",
+        "row": 2,
+        "col": 3,
+        "text": "The gift came through the laying on of Paul's",
+        "answer": "HANDS",
+        "reference": "2 Timothy 1:6"
+      },
+      {
+        "number": 5,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "Do not be ___ of the testimony of our Lord",
+        "answer": "ASHAMED",
+        "reference": "2 Timothy 1:8"
+      },
+      {
+        "number": 6,
+        "direction": "across",
+        "row": 6,
+        "col": 1,
+        "text": "Scripture can make you ___ for salvation",
+        "answer": "WISE",
+        "reference": "2 Timothy 3:15"
+      }
+    ],
+    "kind": "mini"
+  },
+  {
+    "id": "pack-week-timothy-003",
+    "title": "Preach the Word",
+    "difficulty": "easy",
+    "verse": "Preach the word; be prepared in season and out of season; reprove, rebuke, and encourage with every form of patient instruction.",
+    "reference": "2 Timothy 4:2",
+    "publishDate": "2026-07-02",
+    "size": 7,
+    "grid": [
+      "V...D..",
+      "E.C.R.T",
+      "SOLDIER",
+      "S.O.N.O",
+      "E.A.K.A",
+      "LUKE..S",
+      "......."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 0,
+        "text": "One for honor, useful to the Master",
+        "answer": "VESSEL",
+        "reference": "2 Timothy 2:21"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 0,
+        "col": 4,
+        "text": "Paul was being poured out like a ___ offering",
+        "answer": "DRINK",
+        "reference": "2 Timothy 4:6"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 1,
+        "col": 2,
+        "text": "Paul left it with Carpus",
+        "answer": "CLOAK",
+        "reference": "2 Timothy 4:13"
+      },
+      {
+        "number": 4,
+        "direction": "down",
+        "row": 1,
+        "col": 6,
+        "text": "Where Carpus kept Paul's things",
+        "answer": "TROAS",
+        "reference": "2 Timothy 4:13"
+      },
+      {
+        "number": 5,
+        "direction": "across",
+        "row": 2,
+        "col": 0,
+        "text": "Join me in suffering, like a good one",
+        "answer": "SOLDIER",
+        "reference": "2 Timothy 2:3"
+      },
+      {
+        "number": 6,
+        "direction": "across",
+        "row": 5,
+        "col": 0,
+        "text": "Only he was with Paul",
+        "answer": "LUKE",
+        "reference": "2 Timothy 4:11"
+      }
+    ],
+    "kind": "mini"
+  },
+  {
+    "id": "pack-week-job-001",
+    "title": "I Will Come Forth as Gold",
+    "difficulty": "medium",
+    "verse": "Yet He knows the way I have taken; when He has tested me, I will come forth as gold.",
+    "reference": "Job 23:10",
+    "publishDate": "2026-07-01",
+    "size": 15,
+    "grid": [
+      "........THUNDER",
+      "B.....B.O......",
+      "R.....R.P....C.",
+      "E...PLEIADES.O.",
+      "A..S..A.Z..I.R.",
+      "TEETH.D..R.LEAD",
+      "H..U...O.U.V.L.",
+      "...MISERABLE...",
+      ".F.P.P.I.I.R...",
+      ".A...A.O.E.....",
+      "FLOWER.N.SHADOW",
+      ".C...K..C......",
+      ".O...STYLUS....",
+      ".N......A......",
+      ".....PAPYRUS..."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "across",
+        "row": 0,
+        "col": 8,
+        "text": "Who can understand the ___ of His power?",
+        "answer": "THUNDER",
+        "reference": "Job 26:14"
+      },
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 8,
+        "text": "That from Cush cannot compare to wisdom",
+        "answer": "TOPAZ",
+        "reference": "Job 28:19"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 1,
+        "col": 0,
+        "text": "My life is but a ___",
+        "answer": "BREATH",
+        "reference": "Job 7:7"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 1,
+        "col": 6,
+        "text": "Job treasured God's words more than his daily ___",
+        "answer": "BREAD",
+        "reference": "Job 23:12"
+      },
+      {
+        "number": 4,
+        "direction": "down",
+        "row": 2,
+        "col": 13,
+        "text": "It and quartz are unworthy of mention beside wisdom",
+        "answer": "CORAL",
+        "reference": "Job 28:18"
+      },
+      {
+        "number": 5,
+        "direction": "across",
+        "row": 3,
+        "col": 4,
+        "text": "Constellation God made with the Bear and Orion",
+        "answer": "PLEIADES",
+        "reference": "Job 9:9"
+      },
+      {
+        "number": 6,
+        "direction": "down",
+        "row": 3,
+        "col": 11,
+        "text": "There is a mine for it",
+        "answer": "SILVER",
+        "reference": "Job 28:1"
+      },
+      {
+        "number": 7,
+        "direction": "down",
+        "row": 4,
+        "col": 3,
+        "text": "Even if it dies in the soil, the tree may sprout",
+        "answer": "STUMP",
+        "reference": "Job 14:8"
+      },
+      {
+        "number": 8,
+        "direction": "across",
+        "row": 5,
+        "col": 0,
+        "text": "I have escaped by the skin of my ___",
+        "answer": "TEETH",
+        "reference": "Job 19:20"
+      },
+      {
+        "number": 9,
+        "direction": "down",
+        "row": 5,
+        "col": 9,
+        "text": "The price of wisdom is beyond them",
+        "answer": "RUBIES",
+        "reference": "Job 28:18"
+      },
+      {
+        "number": 10,
+        "direction": "across",
+        "row": 5,
+        "col": 11,
+        "text": "An iron stylus on ___",
+        "answer": "LEAD",
+        "reference": "Job 19:24"
+      },
+      {
+        "number": 11,
+        "direction": "down",
+        "row": 6,
+        "col": 7,
+        "text": "God made it, with the Bear and the Pleiades",
+        "answer": "ORION",
+        "reference": "Job 9:9"
+      },
+      {
+        "number": 12,
+        "direction": "across",
+        "row": 7,
+        "col": 3,
+        "text": "___ comforters are you all",
+        "answer": "MISERABLE",
+        "reference": "Job 16:2"
+      },
+      {
+        "number": 13,
+        "direction": "down",
+        "row": 7,
+        "col": 5,
+        "text": "Man is born to trouble as surely as they fly upward",
+        "answer": "SPARKS",
+        "reference": "Job 5:7"
+      },
+      {
+        "number": 14,
+        "direction": "down",
+        "row": 8,
+        "col": 1,
+        "text": "Its eye has not seen the miner's path",
+        "answer": "FALCON",
+        "reference": "Job 28:7"
+      },
+      {
+        "number": 15,
+        "direction": "across",
+        "row": 10,
+        "col": 0,
+        "text": "Man comes forth like one, then withers",
+        "answer": "FLOWER",
+        "reference": "Job 14:2"
+      },
+      {
+        "number": 16,
+        "direction": "across",
+        "row": 10,
+        "col": 9,
+        "text": "Man is like a fleeting one",
+        "answer": "SHADOW",
+        "reference": "Job 14:2"
+      },
+      {
+        "number": 17,
+        "direction": "down",
+        "row": 11,
+        "col": 8,
+        "text": "Your defenses are defenses of ___",
+        "answer": "CLAY",
+        "reference": "Job 13:12"
+      },
+      {
+        "number": 18,
+        "direction": "across",
+        "row": 12,
+        "col": 5,
+        "text": "Job wished his words inscribed by an iron one",
+        "answer": "STYLUS",
+        "reference": "Job 19:24"
+      },
+      {
+        "number": 19,
+        "direction": "across",
+        "row": 14,
+        "col": 5,
+        "text": "Does it grow where there is no marsh?",
+        "answer": "PAPYRUS",
+        "reference": "Job 8:11"
+      }
+    ]
+  },
+  {
+    "id": "pack-week-job-002",
+    "title": "Where Were You?",
+    "difficulty": "easy",
+    "verse": "Where were you when I laid the foundations of the earth? Tell Me, if you have understanding.",
+    "reference": "Job 38:4",
+    "publishDate": "2026-07-01",
+    "size": 7,
+    "grid": [
+      "E.HAWK.",
+      "A...A..",
+      "G.D.V..",
+      "LIONESS",
+      "E.O.S.N",
+      "..R...O",
+      "..S.DEW"
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 0,
+        "text": "Does it soar at your command?",
+        "answer": "EAGLE",
+        "reference": "Job 39:27"
+      },
+      {
+        "number": 2,
+        "direction": "across",
+        "row": 0,
+        "col": 2,
+        "text": "Does it take flight by your understanding?",
+        "answer": "HAWK",
+        "reference": "Job 39:26"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 0,
+        "col": 4,
+        "text": "Here your proud ___ must stop",
+        "answer": "WAVES",
+        "reference": "Job 38:11"
+      },
+      {
+        "number": 4,
+        "direction": "down",
+        "row": 2,
+        "col": 2,
+        "text": "Who enclosed the sea behind them?",
+        "answer": "DOORS",
+        "reference": "Job 38:8"
+      },
+      {
+        "number": 5,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "Can you hunt the prey for her?",
+        "answer": "LIONESS",
+        "reference": "Job 38:39"
+      },
+      {
+        "number": 6,
+        "direction": "down",
+        "row": 3,
+        "col": 6,
+        "text": "Have you entered its storehouses?",
+        "answer": "SNOW",
+        "reference": "Job 38:22"
+      },
+      {
+        "number": 7,
+        "direction": "across",
+        "row": 6,
+        "col": 4,
+        "text": "Who has begotten its drops?",
+        "answer": "DEW",
+        "reference": "Job 38:28"
+      }
+    ],
+    "kind": "mini"
+  },
+  {
+    "id": "pack-week-job-003",
+    "title": "Now My Eyes Have Seen You",
+    "difficulty": "easy",
+    "verse": "My ears had heard of You, but now my eyes have seen You.",
+    "reference": "Job 42:5",
+    "publishDate": "2026-07-02",
+    "size": 7,
+    "grid": [
+      "..J....",
+      "..E...K",
+      "C.M...E",
+      "ELIPHAZ",
+      "D.M.O.I",
+      "A.A.O.A",
+      "R.H.K.H"
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 2,
+        "text": "Job's first daughter",
+        "answer": "JEMIMAH",
+        "reference": "Job 42:14"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 1,
+        "col": 6,
+        "text": "Job's second daughter",
+        "answer": "KEZIAH",
+        "reference": "Job 42:14"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 2,
+        "col": 0,
+        "text": "Behemoth's tail sways like one",
+        "answer": "CEDAR",
+        "reference": "Job 40:17"
+      },
+      {
+        "number": 4,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "The Temanite told to offer a burnt offering",
+        "answer": "ELIPHAZ",
+        "reference": "Job 42:7"
+      },
+      {
+        "number": 5,
+        "direction": "down",
+        "row": 3,
+        "col": 4,
+        "text": "Can you pull in Leviathan with one?",
+        "answer": "HOOK",
+        "reference": "Job 41:1"
+      }
+    ],
+    "kind": "mini"
+  },
+  {
+    "id": "pack-week-deuteronomy-001",
+    "title": "What Does the LORD Ask?",
+    "difficulty": "medium",
+    "verse": "And now, O Israel, what does the LORD your God ask of you but to fear the LORD your God by walking in all His ways, to love Him, to serve the LORD your God with all your heart and with all your soul,",
+    "reference": "Deuteronomy 10:12",
+    "publishDate": "2026-07-01",
+    "size": 15,
+    "grid": [
+      ".PROPHET.......",
+      "..E............",
+      "N.L.........B..",
+      "E.E...C..POOR..",
+      "STARS.I.W.L.I..",
+      "T.S.C.T.E.I.B..",
+      "..E.R.I.I.V.E..",
+      "...FOREIGNER...",
+      ".J..L.S.H.S.S..",
+      "MUZZLE..T...A..",
+      ".D......SEVENTY",
+      ".GRAPES.....D..",
+      ".E.X...ARAMEAN.",
+      ".SHEAF......L..",
+      ".........HORSES"
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "across",
+        "row": 0,
+        "col": 1,
+        "text": "God will raise up one like Moses",
+        "answer": "PROPHET",
+        "reference": "Deuteronomy 18:15"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 0,
+        "col": 2,
+        "text": "The seventh year is the year of ___",
+        "answer": "RELEASE",
+        "reference": "Deuteronomy 15:9"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 2,
+        "col": 0,
+        "text": "Let the mother bird go if you find one",
+        "answer": "NEST",
+        "reference": "Deuteronomy 22:6"
+      },
+      {
+        "number": 4,
+        "direction": "down",
+        "row": 2,
+        "col": 12,
+        "text": "The great God accepts none",
+        "answer": "BRIBE",
+        "reference": "Deuteronomy 10:17"
+      },
+      {
+        "number": 5,
+        "direction": "down",
+        "row": 3,
+        "col": 6,
+        "text": "Three were set apart for the manslayer",
+        "answer": "CITIES",
+        "reference": "Deuteronomy 19:2"
+      },
+      {
+        "number": 6,
+        "direction": "across",
+        "row": 3,
+        "col": 9,
+        "text": "Do not shut your hand to your ___ brother",
+        "answer": "POOR",
+        "reference": "Deuteronomy 15:7"
+      },
+      {
+        "number": 7,
+        "direction": "down",
+        "row": 3,
+        "col": 10,
+        "text": "Do not go over the branches again when beating them",
+        "answer": "OLIVES",
+        "reference": "Deuteronomy 24:20"
+      },
+      {
+        "number": 8,
+        "direction": "across",
+        "row": 4,
+        "col": 0,
+        "text": "God made Israel as numerous as them",
+        "answer": "STARS",
+        "reference": "Deuteronomy 10:22"
+      },
+      {
+        "number": 9,
+        "direction": "down",
+        "row": 4,
+        "col": 4,
+        "text": "The king was to copy the law onto one",
+        "answer": "SCROLL",
+        "reference": "Deuteronomy 17:18"
+      },
+      {
+        "number": 10,
+        "direction": "down",
+        "row": 4,
+        "col": 8,
+        "text": "Keep accurate and honest ones",
+        "answer": "WEIGHTS",
+        "reference": "Deuteronomy 25:15"
+      },
+      {
+        "number": 11,
+        "direction": "across",
+        "row": 7,
+        "col": 3,
+        "text": "Love him, for you were one in Egypt",
+        "answer": "FOREIGNER",
+        "reference": "Deuteronomy 10:19"
+      },
+      {
+        "number": 12,
+        "direction": "down",
+        "row": 8,
+        "col": 1,
+        "text": "Appoint them and officials in every town",
+        "answer": "JUDGES",
+        "reference": "Deuteronomy 16:18"
+      },
+      {
+        "number": 13,
+        "direction": "down",
+        "row": 8,
+        "col": 12,
+        "text": "They did not wear out in forty years",
+        "answer": "SANDALS",
+        "reference": "Deuteronomy 29:5"
+      },
+      {
+        "number": 14,
+        "direction": "across",
+        "row": 9,
+        "col": 0,
+        "text": "Do not do it to an ox treading grain",
+        "answer": "MUZZLE",
+        "reference": "Deuteronomy 25:4"
+      },
+      {
+        "number": 15,
+        "direction": "across",
+        "row": 10,
+        "col": 8,
+        "text": "How many went down to Egypt",
+        "answer": "SEVENTY",
+        "reference": "Deuteronomy 10:22"
+      },
+      {
+        "number": 16,
+        "direction": "across",
+        "row": 11,
+        "col": 1,
+        "text": "What remains of them is for the widow",
+        "answer": "GRAPES",
+        "reference": "Deuteronomy 24:21"
+      },
+      {
+        "number": 17,
+        "direction": "down",
+        "row": 11,
+        "col": 3,
+        "text": "Its blade might fly off the handle",
+        "answer": "AXE",
+        "reference": "Deuteronomy 19:5"
+      },
+      {
+        "number": 18,
+        "direction": "across",
+        "row": 12,
+        "col": 7,
+        "text": "My father was a wandering ___",
+        "answer": "ARAMEAN",
+        "reference": "Deuteronomy 26:5"
+      },
+      {
+        "number": 19,
+        "direction": "across",
+        "row": 13,
+        "col": 1,
+        "text": "If you forget one in the field, leave it",
+        "answer": "SHEAF",
+        "reference": "Deuteronomy 24:19"
+      },
+      {
+        "number": 20,
+        "direction": "across",
+        "row": 14,
+        "col": 9,
+        "text": "The king must not acquire many",
+        "answer": "HORSES",
+        "reference": "Deuteronomy 17:16"
+      }
+    ]
+  },
+  {
+    "id": "pack-week-deuteronomy-002",
+    "title": "The Word Is Near You",
+    "difficulty": "easy",
+    "verse": "But the word is very near you; it is in your mouth and in your heart, so that you may obey it.",
+    "reference": "Deuteronomy 30:14",
+    "publishDate": "2026-07-01",
+    "size": 7,
+    "grid": [
+      "G......",
+      "A.C....",
+      "T.U..W.",
+      "HORIZON",
+      "E.S..M.",
+      "R.E..B.",
+      "..SEA.."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 0,
+        "text": "From the farthest horizon He will ___ you",
+        "answer": "GATHER",
+        "reference": "Deuteronomy 30:4"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 1,
+        "col": 2,
+        "text": "Set before Israel with the blessings",
+        "answer": "CURSES",
+        "reference": "Deuteronomy 30:1"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 2,
+        "col": 5,
+        "text": "He will make you abound in its fruit",
+        "answer": "WOMB",
+        "reference": "Deuteronomy 30:9"
+      },
+      {
+        "number": 4,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "Even if banished to the farthest one",
+        "answer": "HORIZON",
+        "reference": "Deuteronomy 30:4"
+      },
+      {
+        "number": 5,
+        "direction": "across",
+        "row": 6,
+        "col": 2,
+        "text": "Nor is it beyond the ___",
+        "answer": "SEA",
+        "reference": "Deuteronomy 30:13"
+      }
+    ],
+    "kind": "mini"
+  },
+  {
+    "id": "pack-week-deuteronomy-003",
+    "title": "He Is the Rock",
+    "difficulty": "easy",
+    "verse": "He is the Rock, His work is perfect; all His ways are just. A God of faithfulness without injustice, righteous and upright is He.",
+    "reference": "Deuteronomy 32:4",
+    "publishDate": "2026-07-02",
+    "size": 7,
+    "grid": [
+      "T....R.",
+      "H..MOAB",
+      "I.J..I.",
+      "REUBEN.",
+      "T.D...D",
+      "Y.APPLE",
+      "..H...W"
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 0,
+        "text": "Days Israel grieved for Moses",
+        "answer": "THIRTY",
+        "reference": "Deuteronomy 34:8"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 0,
+        "col": 5,
+        "text": "Let my teaching fall like it",
+        "answer": "RAIN",
+        "reference": "Deuteronomy 32:2"
+      },
+      {
+        "number": 3,
+        "direction": "across",
+        "row": 1,
+        "col": 3,
+        "text": "Land where Moses died",
+        "answer": "MOAB",
+        "reference": "Deuteronomy 34:5"
+      },
+      {
+        "number": 4,
+        "direction": "down",
+        "row": 2,
+        "col": 2,
+        "text": "O LORD, hear the cry of ___",
+        "answer": "JUDAH",
+        "reference": "Deuteronomy 33:7"
+      },
+      {
+        "number": 5,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "Let him live and not die",
+        "answer": "REUBEN",
+        "reference": "Deuteronomy 33:6"
+      },
+      {
+        "number": 6,
+        "direction": "down",
+        "row": 4,
+        "col": 6,
+        "text": "Let my speech settle like it",
+        "answer": "DEW",
+        "reference": "Deuteronomy 32:2"
+      },
+      {
+        "number": 7,
+        "direction": "across",
+        "row": 5,
+        "col": 2,
+        "text": "He guarded Israel as the ___ of His eye",
+        "answer": "APPLE",
+        "reference": "Deuteronomy 32:10"
+      }
+    ],
+    "kind": "mini"
+  },
+  {
+    "id": "pack-week-hebrews-001",
+    "title": "A High Priest Forever",
+    "difficulty": "medium",
+    "verse": "Let us then approach the throne of grace with confidence, so that we may receive mercy and find grace to help us in our time of need.",
+    "reference": "Hebrews 4:16",
+    "publishDate": "2026-07-01",
+    "size": 15,
+    "grid": [
+      "SWORD...C......",
+      "A.....P.O.OATH.",
+      "BUILDER.V...E..",
+      "B.....OBEDIENCE",
+      "A.....P.N...T..",
+      "T...B.H.ABRAHAM",
+      "H...R.E.N.....A",
+      "...FOOTSTOOL..R",
+      "S...T.S.......R",
+      "A...H..H..A...O",
+      "L...E..E..N...W",
+      "E...RADIANCE...",
+      "MOSES..R..H....",
+      "..........O....",
+      "....SCEPTER...."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "across",
+        "row": 0,
+        "col": 0,
+        "text": "God's word is sharper than any double-edged one",
+        "answer": "SWORD",
+        "reference": "Hebrews 4:12"
+      },
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 0,
+        "text": "A ___ rest remains for the people of God",
+        "answer": "SABBATH",
+        "reference": "Hebrews 4:9"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 0,
+        "col": 8,
+        "text": "Jesus mediates a better one",
+        "answer": "COVENANT",
+        "reference": "Hebrews 8:6"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 1,
+        "col": 6,
+        "text": "God spoke to our fathers through them",
+        "answer": "PROPHETS",
+        "reference": "Hebrews 1:1"
+      },
+      {
+        "number": 4,
+        "direction": "across",
+        "row": 1,
+        "col": 10,
+        "text": "God guaranteed His promise with one",
+        "answer": "OATH",
+        "reference": "Hebrews 6:17"
+      },
+      {
+        "number": 5,
+        "direction": "down",
+        "row": 1,
+        "col": 12,
+        "text": "What Abraham gave Melchizedek",
+        "answer": "TENTH",
+        "reference": "Hebrews 7:2"
+      },
+      {
+        "number": 6,
+        "direction": "across",
+        "row": 2,
+        "col": 0,
+        "text": "He has greater honor than the house",
+        "answer": "BUILDER",
+        "reference": "Hebrews 3:3"
+      },
+      {
+        "number": 7,
+        "direction": "across",
+        "row": 3,
+        "col": 6,
+        "text": "The Son learned it from what He suffered",
+        "answer": "OBEDIENCE",
+        "reference": "Hebrews 5:8"
+      },
+      {
+        "number": 8,
+        "direction": "down",
+        "row": 5,
+        "col": 4,
+        "text": "Jesus is not ashamed to call them this",
+        "answer": "BROTHERS",
+        "reference": "Hebrews 2:11"
+      },
+      {
+        "number": 9,
+        "direction": "across",
+        "row": 5,
+        "col": 8,
+        "text": "After waiting patiently, he obtained the promise",
+        "answer": "ABRAHAM",
+        "reference": "Hebrews 6:15"
+      },
+      {
+        "number": 10,
+        "direction": "down",
+        "row": 5,
+        "col": 14,
+        "text": "The word divides joints and ___",
+        "answer": "MARROW",
+        "reference": "Hebrews 4:12"
+      },
+      {
+        "number": 11,
+        "direction": "across",
+        "row": 7,
+        "col": 3,
+        "text": "Until I make Your enemies one for Your feet",
+        "answer": "FOOTSTOOL",
+        "reference": "Hebrews 1:13"
+      },
+      {
+        "number": 12,
+        "direction": "down",
+        "row": 8,
+        "col": 0,
+        "text": "Melchizedek was its king",
+        "answer": "SALEM",
+        "reference": "Hebrews 7:1"
+      },
+      {
+        "number": 13,
+        "direction": "down",
+        "row": 9,
+        "col": 7,
+        "text": "The Son was appointed ___ of all things",
+        "answer": "HEIR",
+        "reference": "Hebrews 1:2"
+      },
+      {
+        "number": 14,
+        "direction": "down",
+        "row": 9,
+        "col": 10,
+        "text": "Our hope is one for the soul",
+        "answer": "ANCHOR",
+        "reference": "Hebrews 6:19"
+      },
+      {
+        "number": 15,
+        "direction": "across",
+        "row": 11,
+        "col": 4,
+        "text": "The Son is the ___ of God's glory",
+        "answer": "RADIANCE",
+        "reference": "Hebrews 1:3"
+      },
+      {
+        "number": 16,
+        "direction": "across",
+        "row": 12,
+        "col": 0,
+        "text": "Faithful as a servant in all God's house",
+        "answer": "MOSES",
+        "reference": "Hebrews 3:5"
+      },
+      {
+        "number": 17,
+        "direction": "across",
+        "row": 14,
+        "col": 4,
+        "text": "Justice is the ___ of Your kingdom",
+        "answer": "SCEPTER",
+        "reference": "Hebrews 1:8"
+      }
+    ]
+  },
+  {
+    "id": "pack-week-hebrews-002",
+    "title": "Behind the Curtain",
+    "difficulty": "easy",
+    "verse": "He did not enter by the blood of goats and calves, but He entered the Most Holy Place once for all by His own blood, thus securing eternal redemption.",
+    "reference": "Hebrews 9:12",
+    "publishDate": "2026-07-01",
+    "size": 7,
+    "grid": [
+      "O.....M",
+      "N.A.T.A",
+      "CURTAIN",
+      "E.K.B.N",
+      "....L.A",
+      ".ASHES.",
+      "......."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 0,
+        "text": "How often a year the high priest entered",
+        "answer": "ONCE",
+        "reference": "Hebrews 9:7"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 0,
+        "col": 6,
+        "text": "Kept in a gold jar inside the ark",
+        "answer": "MANNA",
+        "reference": "Hebrews 9:4"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 1,
+        "col": 2,
+        "text": "Gold-covered, it held the tablets",
+        "answer": "ARK",
+        "reference": "Hebrews 9:4"
+      },
+      {
+        "number": 4,
+        "direction": "down",
+        "row": 1,
+        "col": 4,
+        "text": "In the first room, with the lampstand",
+        "answer": "TABLE",
+        "reference": "Hebrews 9:2"
+      },
+      {
+        "number": 5,
+        "direction": "across",
+        "row": 2,
+        "col": 0,
+        "text": "The Most Holy Place was behind the second one",
+        "answer": "CURTAIN",
+        "reference": "Hebrews 9:3"
+      },
+      {
+        "number": 6,
+        "direction": "across",
+        "row": 5,
+        "col": 1,
+        "text": "Those of a heifer sanctified the unclean",
+        "answer": "ASHES",
+        "reference": "Hebrews 9:13"
+      }
+    ],
+    "kind": "mini"
+  },
+  {
+    "id": "pack-week-hebrews-003",
+    "title": "The Same Yesterday",
+    "difficulty": "easy",
+    "verse": "Jesus Christ is the same yesterday and today and forever.",
+    "reference": "Hebrews 13:8",
+    "publishDate": "2026-07-02",
+    "size": 7,
+    "grid": [
+      "PRAISE.",
+      "R......",
+      "I.W.H..",
+      "SHADOW.",
+      "O.T.P..",
+      "N.E.E..",
+      "..R...."
+    ],
+    "clues": [
+      {
+        "number": 1,
+        "direction": "across",
+        "row": 0,
+        "col": 0,
+        "text": "Offer God a sacrifice of it",
+        "answer": "PRAISE",
+        "reference": "Hebrews 13:15"
+      },
+      {
+        "number": 1,
+        "direction": "down",
+        "row": 0,
+        "col": 0,
+        "text": "Remember those in it as if bound with them",
+        "answer": "PRISON",
+        "reference": "Hebrews 13:3"
+      },
+      {
+        "number": 2,
+        "direction": "down",
+        "row": 2,
+        "col": 2,
+        "text": "Our bodies washed with pure ___",
+        "answer": "WATER",
+        "reference": "Hebrews 10:22"
+      },
+      {
+        "number": 3,
+        "direction": "down",
+        "row": 2,
+        "col": 4,
+        "text": "Hold resolutely to the ___ we profess",
+        "answer": "HOPE",
+        "reference": "Hebrews 10:23"
+      },
+      {
+        "number": 4,
+        "direction": "across",
+        "row": 3,
+        "col": 0,
+        "text": "The law is only one of the good things to come",
+        "answer": "SHADOW",
+        "reference": "Hebrews 10:1"
+      }
+    ],
+    "kind": "mini"
   }
 ]
