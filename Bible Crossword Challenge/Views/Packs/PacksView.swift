@@ -120,7 +120,7 @@ struct PacksView: View {
             recordsByID: recordsByID
         )
         let packLabels = Dictionary(
-            packs.map { ($0.id, PackCoverLabel(puzzles: puzzleProvider.puzzles(in: $0))) },
+            packs.map { ($0.id, PackCoverLabel(puzzles: puzzleProvider.puzzles(in: $0), title: $0.title)) },
             uniquingKeysWith: { a, _ in a }
         )
         // On each shelf: something to do first, locked after what's open,
@@ -140,11 +140,21 @@ struct PacksView: View {
             packs.filter { !$0.isSeasonal && !$0.isWeekly },
             solved: { book.of($0).solved }, isComplete: { book.of($0).isComplete }
         ), isPremium: \.isPremium)
-        let oldTestament = evergreen.filter { packLabels[$0.id]?.testament != .new }
-        let newTestament = evergreen.filter { packLabels[$0.id]?.testament == .new }
+        // A pack drawing on both Testaments gets a shelf of its own: shelved
+        // by majority, "Genesis through Acts" and "Judges through Luke" sat
+        // under Old Testament (2026-12-05).
+        let acrossBible = evergreen.filter { packLabels[$0.id]?.spansBothTestaments == true }
+        let oneTestament = evergreen.filter { packLabels[$0.id]?.spansBothTestaments != true }
+        let oldTestament = oneTestament.filter { packLabels[$0.id]?.testament != .new }
+        let newTestament = oneTestament.filter { packLabels[$0.id]?.testament == .new }
 
         let lockedCount = quests.filter { isLocked($0.isPremium) }.count
-            + packs.filter { isLocked($0.isPremium) }.count
+            + packs.filter {
+                // Counts the covers that show a lock: one with its free
+                // sample still unplayed doesn't.
+                isLocked($0.isPremium)
+                    && $0.unsolvedFreePuzzleID(isPremium: store.isPremium, recordsByID: recordsByID) == nil
+            }.count
 
         // Where to start on the left of a wide window, the shelves on the
         // right: Today's columns. Across the whole width the two rows above
@@ -167,6 +177,7 @@ struct PacksView: View {
             packShelf("In season", packs: seasonal, book: book, labels: packLabels)
             packShelf("Old Testament", packs: oldTestament, book: book, labels: packLabels)
             packShelf("New Testament", packs: newTestament, book: book, labels: packLabels)
+            packShelf("Across the Bible", packs: acrossBible, book: book, labels: packLabels)
 
             // A free player's one offer for everything locked above,
             // at the foot of the tab rather than a lock on its own.
@@ -240,7 +251,9 @@ struct PacksView: View {
             label: label ?? PackCoverLabel(puzzles: []),
             grid: puzzleProvider.puzzles(in: pack).first?.grid,
             fallbackSymbol: pack.coverSymbol,
-            isLocked: locked,
+            // No padlock while the free sample is unplayed: a lock over
+            // "First one free" said two things at once (2026-12-05).
+            isLocked: locked && !hasFreeSample,
             badge: PackBadge.forPack(pack)
         )
     }
@@ -252,12 +265,15 @@ struct PacksView: View {
         let size = "\(progress.total) step\(progress.total == 1 ? "" : "s")"
         let meta = locked ? size
             : progress.isComplete ? "Complete"
-            : progress.solved > 0 ? QuestProgress.stepLine(solved: progress.solved, total: progress.total)
+            // Solved, as a pack's tile counts: a step number here named a
+            // different step than the page did when steps were solved out
+            // of order, and the page owns which step is next.
+            : progress.solved > 0 ? "\(progress.solved) of \(progress.total) solved"
             : size
         return ShelfTile(
             title: quest.title,
             meta: meta,
-            label: PackCoverLabel(puzzles: puzzleProvider.puzzles(in: quest)),
+            label: PackCoverLabel(puzzles: puzzleProvider.puzzles(in: quest), title: quest.title),
             grid: puzzleProvider.puzzles(in: quest).first?.grid,
             fallbackSymbol: quest.coverSymbol,
             isLocked: locked
@@ -270,8 +286,8 @@ struct PacksView: View {
     /// (merged 2026-11-03). A row, not a shelf — it's a list to search and
     /// filter, and the shelves above are the curated way in.
     private func allPuzzlesRow(recordsByID: [String: PuzzleRecord]) -> some View {
-        let all = puzzleProvider.puzzles + puzzleProvider.sundays + puzzleProvider.minis
-        let solved = all.count { recordsByID[$0.id]?.isCompleted == true }
+        let solved = (puzzleProvider.puzzles + puzzleProvider.sundays + puzzleProvider.minis)
+            .count { recordsByID[$0.id]?.isCompleted == true }
         // Under the text, past the cover: see `CardGroup.iconRowInset`.
         return CardGroup(dividerInset: Theme.Spacing.m + CoverRow.coverSide + Theme.Spacing.m) {
             // The calendar leads: a day is how a daily player remembers a
@@ -291,9 +307,13 @@ struct PacksView: View {
                     symbol: "square.grid.3x3",
                     tint: .secondary,
                     title: "All Puzzles",
+                    // No total: this list holds the daily, Mini and Sunday
+                    // puzzles, the paywall counts the packs too, and the two
+                    // numbers side by side ("312" here, "350+" there) read as
+                    // a contradiction (2026-12-05).
                     subtitle: solved > 0
-                        ? "\(all.count) crosswords · \(solved) solved"
-                        : "\(all.count) crosswords to search and filter"
+                        ? "Daily, Mini and Sunday · \(solved) solved"
+                        : "Every daily, Mini and Sunday puzzle"
                 )
                 .cardRowPadding()
             }
@@ -317,7 +337,9 @@ struct PacksView: View {
                         Text("Every pack and Journey")
                             .font(.title3.weight(.bold))
                             .foregroundStyle(Color.primary)
-                        Text("\(count) more to play above, plus hints whenever you need them.")
+                        // Named, not "6 more to play above": the count was
+                        // of nothing in particular (2026-12-05).
+                        Text("The \(count) with a lock above, plus hints whenever you need them.")
                             .font(.subheadline)
                             .foregroundStyle(Color(uiColor: .secondaryLabel))
                             .fixedSize(horizontal: false, vertical: true)

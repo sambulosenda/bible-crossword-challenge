@@ -1626,10 +1626,11 @@ private struct CollectionsCarousel: View {
         return ShelfTile(
             title: pack.title,
             meta: meta,
-            label: PackCoverLabel(puzzles: puzzles),
+            label: PackCoverLabel(puzzles: puzzles, title: pack.title),
             grid: puzzles.first?.grid,
             fallbackSymbol: pack.coverSymbol,
-            isLocked: locked,
+            // As on the Puzzles tab: no padlock over "First one free".
+            isLocked: locked && !hasFreeSample,
             badge: PackBadge.forPack(pack)
         )
         .frame(width: tileWidth)

@@ -295,7 +295,7 @@ struct ProfileView: View {
     private func journeySubtitle(_ journey: QuestLine, progress: QuestProgress) -> String {
         if progress.solved == 0 { return "\(journey.title) · one step a day" }
         if progress.steppedToday { return "Step \(progress.solved) of \(progress.total) done · next one tomorrow" }
-        return QuestProgress.stepLine(solved: progress.solved, total: progress.total)
+        return QuestProgress.stepLine(progress)
     }
 
     /// The badges, gold once there's one earned; before then, grey, naming

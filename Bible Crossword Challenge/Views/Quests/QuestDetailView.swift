@@ -347,9 +347,13 @@ struct QuestDetailView: View {
 
 extension QuestProgress {
     /// "Step 1 of 5" — shared by the row and the lead card so the same run
-    /// can't be described two ways on one screen.
-    static func stepLine(solved: Int, total: Int) -> String {
-        "Step \(min(solved + 1, total)) of \(total)"
+    /// can't be described two ways on one screen. The step is the first
+    /// unsolved one, as the page's up-next card counts it: from the solve
+    /// count, steps 3 and 5 solved out of order read "Step 3 of 5" outside
+    /// and "Step 1 of 5" inside (2026-12-05).
+    static func stepLine(_ progress: QuestProgress) -> String {
+        let step = progress.currentIndex.map { $0 + 1 } ?? progress.total
+        return "Step \(step) of \(progress.total)"
     }
 }
 
@@ -401,6 +405,6 @@ struct QuestHomeCard: View {
         if progress.solved == 0 { return "Journey · \(progress.total) steps, one a day" }
         if progress.steppedToday { return "Step \(progress.solved) of \(progress.total) done · next one tomorrow" }
         // "Step", as the Packs tab and the journey itself count it.
-        return "\(QuestProgress.stepLine(solved: progress.solved, total: progress.total)) is ready"
+        return "\(QuestProgress.stepLine(progress)) is ready"
     }
 }

@@ -59,6 +59,8 @@ struct PastPuzzlesView: View {
         let total: Int
         let solved: Int
         let locked: Int
+        /// Days this player can open and hasn't solved.
+        let openToPlay: Int
     }
 
     private func makePage(for kind: PastPuzzleKind) -> Page {
@@ -86,7 +88,8 @@ struct PastPuzzlesView: View {
             states: states,
             total: days.count,
             solved: states.values.count { $0 == .solved },
-            locked: states.values.count { $0 == .locked }
+            locked: states.values.count { $0 == .locked },
+            openToPlay: states.values.count { $0 == .open || $0 == .inProgress }
         )
     }
 
@@ -149,22 +152,56 @@ struct PastPuzzlesView: View {
     }
 
     /// How much of the calendar is filled in, as the Library states it.
+    ///
+    /// With days locked, what's open to play rather than a bar: "2 of 121
+    /// days solved" over a sliver of bar scored a free player against days
+    /// they couldn't open (2026-12-05). A key says what the discs mean —
+    /// a locked day was a grey number, and a tap on it a surprise paywall.
     private func summary(_ page: Page) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-            Text("\(page.solved) of ^[\(page.total) day](inflect: true) solved")
-                .font(.subheadline.weight(.semibold))
-            ProgressView(value: Double(page.solved), total: Double(max(page.total, 1)))
-                .tint(Theme.progressBar)
             if page.locked > 0 {
+                Text(page.openToPlay > 0
+                     ? "^[\(page.openToPlay) day](inflect: true) free to play · \(page.solved) solved"
+                     : "\(page.solved) solved")
+                    .font(.subheadline.weight(.semibold))
                 // The rule, once, in the player's terms.
                 Text("The last week is free, and anything you start stays yours.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .padding(.top, 2)
+                legend
+                    .padding(.top, Theme.Spacing.xs)
+            } else {
+                Text("\(page.solved) of ^[\(page.total) day](inflect: true) solved")
+                    .font(.subheadline.weight(.semibold))
+                ProgressView(value: Double(page.solved), total: Double(max(page.total, 1)))
+                    .tint(Theme.progressBar)
             }
         }
         .padding(.horizontal, Theme.Spacing.xs)
         .accessibilityElement(children: .combine)
+    }
+
+    /// Solved, free, Premium: the three looks a day can have, drawn as the
+    /// calendar draws them.
+    private var legend: some View {
+        HStack(spacing: Theme.Spacing.m) {
+            legendItem("Solved") { Circle().fill(Theme.ink) }
+            legendItem("Free") { Circle().fill(Color(uiColor: .tertiarySystemFill)) }
+            legendItem("Premium") {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(Color(uiColor: .tertiaryLabel))
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+    }
+
+    private func legendItem<Mark: View>(_ title: String, @ViewBuilder mark: () -> Mark) -> some View {
+        HStack(spacing: 6) {
+            mark().frame(width: 12, height: 12)
+            Text(title)
+        }
     }
 
     // MARK: - Month
@@ -257,6 +294,13 @@ struct PastPuzzlesView: View {
                         .fill(.orange)
                         .frame(width: 5, height: 5)
                         .offset(y: 4)
+                } else if state == .locked {
+                    // Small enough that a month of them stays quiet; the
+                    // legend above says what it means.
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 7, weight: .bold))
+                        .foregroundStyle(Color(uiColor: .tertiaryLabel))
+                        .offset(y: 5)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: Self.cellSide)
@@ -271,7 +315,7 @@ struct PastPuzzlesView: View {
         switch state {
         case .solved: Theme.onInk
         case .inProgress, .open: .primary
-        case .locked: Color(uiColor: .secondaryLabel)
+        case .locked: Color(uiColor: .tertiaryLabel)
         }
     }
 

@@ -26,8 +26,17 @@ struct PackCoverLabel: Equatable {
     let caption: String
     /// The Testament most of the pack's puzzles come from, for shelving.
     let testament: Testament?
+    /// Draws on both Testaments: shelved on its own, not by majority.
+    let spansBothTestaments: Bool
+    /// What a shelf cover sets large. The book for a one-book collection;
+    /// for one spanning several, its title — the first book's name alone
+    /// ("Isaiah" over "through Luke") named one book of many and none of the
+    /// theme (2026-12-05).
+    let headline: String
+    /// The line under the headline: where in the book, or the span of books.
+    let headlineSubtitle: String
 
-    init(puzzles: [Puzzle]) {
+    init(puzzles: [Puzzle], title: String? = nil) {
         let pairs = puzzles.compactMap { puzzle -> (BibleCanon.Book, Int)? in
             guard let ref = ScriptureRef(puzzle.reference),
                   let book = BibleCanon.book(named: ref.book) else { return nil }
@@ -60,7 +69,19 @@ struct PackCoverLabel: Equatable {
 
         let oldCount = pairs.filter { $0.0.testament == .old }.count
         testament = pairs.isEmpty ? nil : (oldCount * 2 >= pairs.count ? .old : .new)
+        spansBothTestaments = oldCount > 0 && oldCount < pairs.count
+
+        if books.count > 1, let title, !title.isEmpty {
+            headline = title
+            headlineSubtitle = caption
+        } else {
+            headline = mark
+            headlineSubtitle = subtitle
+        }
     }
+
+    /// The headline is the collection's title, which can run to two lines.
+    var headlineIsTitle: Bool { headline != mark }
 }
 
 extension PuzzlePack {
@@ -107,18 +128,27 @@ struct PackCover: View {
 
             Spacer(minLength: Theme.Spacing.s)
 
-            if label.mark.isEmpty {
+            if label.headline.isEmpty {
                 Image(systemName: fallbackSymbol)
                     .font(.largeTitle)
+            } else if label.headlineIsTitle {
+                // A title, two lines at a smaller size: "Women of the Bible"
+                // at the book size shrank to a whisper on one line.
+                Text(label.headline)
+                    .font(.system(size: markSize * 0.7, weight: .semibold, design: .serif))
+                    .tracking(-0.4)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                    .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text(label.mark)
+                Text(label.headline)
                     .font(.system(size: markSize, weight: .semibold, design: .serif))
                     .tracking(-0.8)
                     .lineLimit(1)
                     .minimumScaleFactor(0.55)
             }
-            if !label.subtitle.isEmpty {
-                Text(label.subtitle)
+            if !label.headlineSubtitle.isEmpty {
+                Text(label.headlineSubtitle)
                     .font(.footnote.weight(.semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)

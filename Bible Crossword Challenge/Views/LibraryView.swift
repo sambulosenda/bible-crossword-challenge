@@ -45,6 +45,10 @@ struct LibraryView: View {
     /// Which length of puzzle — a 15×15, a 7×7 or a 21×21 is a different
     /// sitting, and the free list used to run all three together.
     @State private var kind: LibraryKind = .all
+    /// Bible order on request: the default (play order free, catalogue
+    /// order Premium) put Acts, 2 Kings and Numbers side by side, with no
+    /// way to read the list book by book (2026-12-05).
+    @State private var sort: LibrarySort = .suggested
     /// The premium section shows a taste of what's locked, not all of it.
     @State private var showAllLocked = false
     @State private var showPaywall = false
@@ -72,7 +76,7 @@ struct LibraryView: View {
 
     private var filtered: [Puzzle] {
         guard kind == .all || kind == .daily else { return [] }
-        return puzzles.filter(matches)
+        return ordered(puzzles.filter(matches))
     }
 
     /// Minis honour every filter, difficulty included — by their own
@@ -80,12 +84,12 @@ struct LibraryView: View {
     /// outright, so picking "Medium" quietly hid every 7×7 without saying so.
     private var filteredMinis: [Puzzle] {
         guard kind == .all || kind == .mini else { return [] }
-        return minis.filter(matches)
+        return ordered(minis.filter(matches))
     }
 
     private var filteredSundays: [Puzzle] {
         guard kind == .all || kind == .sunday else { return [] }
-        return sundays.filter(matches)
+        return ordered(sundays.filter(matches))
     }
 
     /// Title or verse reference: in a Bible app "Psalm" or "John" should find
@@ -93,9 +97,33 @@ struct LibraryView: View {
     private func matches(_ puzzle: Puzzle) -> Bool {
         (query.isEmpty
             || puzzle.title.localizedCaseInsensitiveContains(query)
-            || puzzle.reference.localizedCaseInsensitiveContains(query))
+            || puzzle.reference.localizedCaseInsensitiveContains(query)
+            || bookName(of: puzzle).localizedCaseInsensitiveContains(query))
             && (difficulty == nil || puzzle.difficulty == difficulty)
             && statusMatches(puzzle)
+    }
+
+    /// The canon's name for the puzzle's book: references say "Psalm 23:1",
+    /// so a search for "Psalms" found nothing (2026-12-05).
+    private func bookName(of puzzle: Puzzle) -> String {
+        guard let ref = ScriptureRef(puzzle.reference),
+              let book = BibleCanon.book(named: ref.book) else { return "" }
+        return book.displayName
+    }
+
+    /// Bible order when asked for it: book, chapter, verse. Unparsed
+    /// references go last, in the order they came.
+    private func ordered(_ list: [Puzzle]) -> [Puzzle] {
+        guard sort == .bible else { return list }
+        func key(_ puzzle: Puzzle) -> (Int, Int, Int) {
+            guard let ref = ScriptureRef(puzzle.reference),
+                  let book = BibleCanon.book(named: ref.book) else { return (Int.max, 0, 0) }
+            return (BibleCanon.position(of: book.name), ref.chapter, ref.verse ?? 0)
+        }
+        return list.enumerated()
+            .map { (key: key($0.element), offset: $0.offset, puzzle: $0.element) }
+            .sorted { ($0.key.0, $0.key.1, $0.key.2, $0.offset) < ($1.key.0, $1.key.1, $1.key.2, $1.offset) }
+            .map(\.puzzle)
     }
 
     /// Playable rows in the order a player wants them: started, then not yet
@@ -128,7 +156,7 @@ struct LibraryView: View {
         (filtered + filteredSundays + filteredMinis).first { status(for: $0) != .completed }
     }
 
-    private var isFiltering: Bool { difficulty != nil || statusFilter != .all }
+    private var isFiltering: Bool { difficulty != nil || statusFilter != .all || sort != .suggested }
 
     private var completedCount: Int {
         let ids = Set(puzzles.map(\.id))
@@ -293,6 +321,13 @@ struct LibraryView: View {
                     }
                 }
                 .pickerStyle(.inline)
+
+                Picker("Sort", selection: $sort) {
+                    ForEach(LibrarySort.allCases) { sort in
+                        Text(sort.label).tag(sort)
+                    }
+                }
+                .pickerStyle(.inline)
             } label: {
                 Image(systemName: isFiltering
                     ? "line.3.horizontal.decrease.circle.fill"
@@ -437,7 +472,7 @@ struct LibraryView: View {
     private var freeList: some View {
         let gate = access
         let split = partitioned(gate: gate)
-        let playable = playOrder(split.free)
+        let playable = sort == .bible ? split.free : playOrder(split.free)
         let locked = (showAllLocked || !query.isEmpty) ? split.locked : Array(split.locked.prefix(Self.lockedPreview))
         let hiddenLocked = split.locked.count - locked.count
 
@@ -450,7 +485,7 @@ struct LibraryView: View {
                 Section {
                     rows(playable, row)
                 } header: {
-                    freeHeader(freeCount: playable.count)
+                    freeHeader(playable)
                 } footer: {
                     // The rule, under the list it explains — as a header it
                     // made a two-line block over the first row.
@@ -534,8 +569,20 @@ struct LibraryView: View {
     /// grows past seven as they start puzzles and keep them; the line under it
     /// says so, where "27 to play" over "this week's seven are free" read as a
     /// sum that didn't add up.
-    private func freeHeader(freeCount: Int) -> some View {
-        Text("^[\(freeCount) puzzle](inflect: true) to play")
+    ///
+    /// "To play" counts only what's left: a search for "David" that found two
+    /// solved puzzles said "2 puzzles to play" over two green ticks
+    /// (2026-12-05). The solved ones are named apart.
+    private func freeHeader(_ playable: [Puzzle]) -> some View {
+        let solved = playable.count { status(for: $0) == .completed }
+        let left = playable.count - solved
+        let lead = left > 0
+            ? Text("^[\(left) puzzle](inflect: true) to play")
+            : Text("^[\(solved) puzzle](inflect: true) solved")
+        let tail = left > 0 && solved > 0
+            ? Text(" · \(solved) solved").foregroundStyle(Color.secondary)
+            : Text("")
+        return (lead + tail)
             .font(.title3.weight(.semibold))
             .foregroundStyle(Color.primary)
             .textCase(nil)
@@ -615,6 +662,21 @@ private enum LibraryKind: String, CaseIterable, Identifiable {
         case .daily: return "Daily"
         case .mini: return "Mini"
         case .sunday: return "Sunday"
+        }
+    }
+}
+
+// MARK: - Sort
+
+private enum LibrarySort: String, CaseIterable, Identifiable {
+    case suggested, bible
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .suggested: return "Suggested Order"
+        case .bible: return "Bible Order"
         }
     }
 }

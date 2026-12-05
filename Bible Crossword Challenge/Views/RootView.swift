@@ -35,6 +35,10 @@ struct RootView: View {
     /// three bounds what two devices can add between them.
     @AppStorage("premiumFreezeRefillDay") private var premiumFreezeRefillDay = 0.0
     @State private var selectedTab: RootTab = .today
+    /// Re-taps of a tab already showing its root: each bump scrolls that
+    /// tab's cards to the top (see `CardColumns`).
+    @State private var todayRetaps = 0
+    @State private var puzzlesRetaps = 0
     /// Settings, presented over whichever tab is showing: Profile's gear opens
     /// it, and so does ⌘, on a hardware keyboard.
     @State private var showSettings = false
@@ -514,7 +518,22 @@ struct RootView: View {
 
     private func mainTabs(_ profile: PlayerProfile) -> some View {
         @Bindable var router = readerRouter
-        return TabView(selection: $selectedTab) {
+        // A re-tap sets the selection to the tab it already holds. With the
+        // tab's stack at its root, that's the ask to go back to the top.
+        let selection = Binding<RootTab>(
+            get: { selectedTab },
+            set: { tab in
+                if tab == selectedTab {
+                    switch tab {
+                    case .today where todayPath.isEmpty: todayRetaps += 1
+                    case .puzzles where puzzlesPath.isEmpty: puzzlesRetaps += 1
+                    default: break
+                    }
+                }
+                selectedTab = tab
+            }
+        )
+        return TabView(selection: selection) {
             Tab("Today", systemImage: "calendar", value: RootTab.today) {
                 // "Packs ›" asks for the shelf, not whichever pack the tab
                 // was last left open on.
@@ -522,12 +541,14 @@ struct RootView: View {
                     puzzlesPath = NavigationPath()
                     selectedTab = .puzzles
                 }
+                .environment(\.scrollToTopSignal, todayRetaps)
             }
             // Packs and Library as one tab since 2026-11-03: both were ways
             // into the same puzzles. The shelves lead; "All Puzzles" pushes
             // the searchable list that was the Library tab.
             Tab("Puzzles", systemImage: "square.grid.3x3", value: RootTab.puzzles) {
                 PacksView(profile: profile, path: $puzzlesPath)
+                    .environment(\.scrollToTopSignal, puzzlesRetaps)
             }
             // No Verses tab since 2026-10-13: it's pushed from Today's
             // "Bible" row (see HomeView). About 1 in 20 actives used it in a

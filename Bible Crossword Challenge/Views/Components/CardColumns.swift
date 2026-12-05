@@ -81,12 +81,35 @@ struct CardColumns<Lead: View, More: View>: View {
     /// One scrolling column of cards at the readable width. `width` is the
     /// measured window width when the column stands alone, `nil` in a split.
     private func column<Content: View>(width: CGFloat?, @ViewBuilder _ content: () -> Content) -> some View {
-        ScrollView {
+        TopScrollingColumn {
             VStack(alignment: alignment, spacing: spacing, content: content)
                 .padding(.vertical, insetsContent ? Theme.Spacing.m : 0)
                 .padding(.horizontal, insetsContent ? sideMargin : 0)
                 .frame(maxWidth: maxWidth)
                 .modifier(ColumnWidth(width: width))
+        }
+    }
+}
+
+/// A column's scroll view, sent back to the top when its tab is tapped
+/// again. The system's own tab re-tap didn't reach these scroll views — they
+/// sit inside a GeometryReader — so tapping Puzzles mid-shelf did nothing
+/// (2026-12-05). `RootView` bumps `scrollToTopSignal` on a re-tap.
+private struct TopScrollingColumn<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.scrollToTopSignal) private var signal
+    @State private var position = ScrollPosition(edge: .top)
+
+    var body: some View {
+        ScrollView {
+            content
+        }
+        .scrollPosition($position)
+        .onChange(of: signal) {
+            // Lands with the large title still in the bar: getting it to
+            // unfold takes a target past the top, which rubber-bands
+            // visibly (tried 2026-12-05).
+            withAnimation { position.scrollTo(edge: .top) }
         }
     }
 }
@@ -124,4 +147,7 @@ extension EnvironmentValues {
     /// True inside one of `CardColumns`' two side-by-side columns, so a card
     /// can size itself to half a window rather than a phone.
     @Entry var inCardColumnSplit: Bool = false
+    /// Bumped when the tab showing this column is tapped while already
+    /// showing its root; a column scrolls to its top on each change.
+    @Entry var scrollToTopSignal: Int = 0
 }
