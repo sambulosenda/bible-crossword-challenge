@@ -283,5 +283,100 @@
     ],
     "releaseOn": "2027-02-03",
     "weekly": true
+  },
+  {
+    "id": "week-jonah",
+    "title": "Jonah and the Great City",
+    "blurb": "The prophet who ran, his prayer from the deep, and a city that turned.",
+    "coverSymbol": "fish",
+    "accentHex": null,
+    "isPremium": true,
+    "puzzleIDs": [
+      "pack-week-jonah-002",
+      "pack-week-jonah-001",
+      "pack-week-jonah-003"
+    ],
+    "season": null,
+    "freePuzzleIDs": [
+      "pack-week-jonah-002"
+    ],
+    "releaseOn": "2027-02-10",
+    "weekly": true
+  },
+  {
+    "id": "week-timothy",
+    "title": "Letters to Timothy",
+    "blurb": "Paul's charge to his young coworker: guard the faith and fight the good fight.",
+    "coverSymbol": "envelope",
+    "accentHex": null,
+    "isPremium": true,
+    "puzzleIDs": [
+      "pack-week-timothy-002",
+      "pack-week-timothy-001",
+      "pack-week-timothy-003"
+    ],
+    "season": null,
+    "freePuzzleIDs": [
+      "pack-week-timothy-002"
+    ],
+    "releaseOn": "2027-02-17",
+    "weekly": true
+  },
+  {
+    "id": "week-job",
+    "title": "Job: Out of the Whirlwind",
+    "blurb": "Job's laments, his hope of a Redeemer, and the LORD's answer from the storm.",
+    "coverSymbol": "cloud.bolt",
+    "accentHex": null,
+    "isPremium": true,
+    "puzzleIDs": [
+      "pack-week-job-002",
+      "pack-week-job-001",
+      "pack-week-job-003"
+    ],
+    "season": null,
+    "freePuzzleIDs": [
+      "pack-week-job-002"
+    ],
+    "releaseOn": "2027-02-24",
+    "weekly": true
+  },
+  {
+    "id": "week-deuteronomy",
+    "title": "Deuteronomy: Choose Life",
+    "blurb": "Moses' last words on the plains of Moab, from mercy for the widow to the view from Pisgah.",
+    "coverSymbol": "mountain.2",
+    "accentHex": null,
+    "isPremium": true,
+    "puzzleIDs": [
+      "pack-week-deuteronomy-002",
+      "pack-week-deuteronomy-001",
+      "pack-week-deuteronomy-003"
+    ],
+    "season": null,
+    "freePuzzleIDs": [
+      "pack-week-deuteronomy-002"
+    ],
+    "releaseOn": "2027-03-03",
+    "weekly": true
+  },
+  {
+    "id": "week-hebrews",
+    "title": "Hebrews: A Better Covenant",
+    "blurb": "The Son above the angels, a high priest forever, and a covenant written on the heart.",
+    "coverSymbol": "building.columns",
+    "accentHex": null,
+    "isPremium": true,
+    "puzzleIDs": [
+      "pack-week-hebrews-002",
+      "pack-week-hebrews-001",
+      "pack-week-hebrews-003"
+    ],
+    "season": null,
+    "freePuzzleIDs": [
+      "pack-week-hebrews-002"
+    ],
+    "releaseOn": "2027-03-10",
+    "weekly": true
   }
 ]
