@@ -58,6 +58,11 @@ struct QuestDetailView: View {
     @State private var paywallSource: PaywallSource?
     @State private var printDocument: PrintablePDF.Document?
     @State private var headerScrolledAway = false
+    /// "Solve X to open this step.", shown for a moment after a tap on a step
+    /// whose turn hasn't come. The tap used to do nothing, and a row that
+    /// ignores a finger reads as broken.
+    @State private var orderNote: String?
+    @State private var orderNoteTaps = 0
 
     private var steps: [Puzzle] { puzzleProvider.puzzles(in: quest) }
     private var isLocked: Bool { quest.isPremium && !store.isPremium }
@@ -97,6 +102,30 @@ struct QuestDetailView: View {
         .background(Theme.background)
         .safeAreaInset(edge: .bottom) {
             if isLocked { CollectionLockedOffer { paywallSource = .questLocked } }
+        }
+        .overlay(alignment: .bottom) {
+            if let orderNote {
+                Text(orderNote)
+                    .font(.subheadline.weight(.medium))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, Theme.Spacing.m)
+                    .padding(.vertical, Theme.Spacing.s + 4)
+                    .background(.regularMaterial, in: .capsule)
+                    .padding(.horizontal, Theme.Spacing.l)
+                    .padding(.bottom, Theme.Spacing.m)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .accessibilityAddTraits(.isStaticText)
+            }
+        }
+        .animation(.snappy(duration: 0.25), value: orderNote)
+        .sensoryFeedback(.impact(weight: .light), trigger: orderNoteTaps)
+        // Each tap restarts the clock, so the note stays while they keep
+        // tapping and leaves 2.5s after the last one.
+        .task(id: orderNoteTaps) {
+            guard orderNote != nil else { return }
+            try? await Task.sleep(for: .seconds(2.5))
+            guard !Task.isCancelled else { return }
+            orderNote = nil
         }
         // White bar items over the cover; the system's own once it has
         // scrolled away and the bar sits on the paper.
@@ -242,9 +271,20 @@ struct QuestDetailView: View {
             .buttonStyle(PressableCardStyle())
             .accessibilityHint("Opens Premium plans")
         } else if state == .upcoming {
-            // Not navigable: the sequence is the point. It unlocks the moment
-            // the step before it is solved — no date gate, just order.
-            row(index: index, puzzle: puzzle, state: state)
+            // Not playable: the sequence is the point. It unlocks the moment
+            // the step before it is solved — no date gate, just order. The
+            // tap answers with which step comes first, rather than nothing.
+            Button {
+                let before = index > 0 ? steps[index - 1].title : nil
+                orderNote = before.map { "Solve \($0) to open this step." }
+                    ?? "Solve the step before to open this one."
+                orderNoteTaps += 1
+                if let orderNote { AccessibilityNotification.Announcement(orderNote).post() }
+            } label: {
+                row(index: index, puzzle: puzzle, state: state)
+            }
+            .buttonStyle(PressableCardStyle())
+            .accessibilityHint("Opens after the step before it is solved")
         } else {
             NavigationLink(value: JourneyPuzzleRoute(puzzle: puzzle)) {
                 row(index: index, puzzle: puzzle, state: state)
@@ -282,8 +322,9 @@ struct QuestDetailView: View {
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.primary)
                 case .upcoming:
-                    Label("After step \(index)", systemImage: "lock.fill")
-                        .labelStyle(.titleAndIcon)
+                    // Words, no padlock: the padlock means Premium on every
+                    // other screen, and this step is free, just not yet.
+                    Text("After step \(index)")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
                 }
