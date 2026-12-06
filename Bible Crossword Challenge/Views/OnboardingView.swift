@@ -104,6 +104,12 @@ struct OnboardingView: View {
     /// rows of the library wall it shows; 0 until the page is laid out.
     @State private var offerRoom: CGFloat = 0
     @State private var wrongAttempts = 0
+    /// The offer is the last stop. Swiping back only reached a solved clue or
+    /// an answered reminder, and left the offer without the ✕ (2026-12-06).
+    /// `.scrollDisabled` doesn't stop a page TabView's swipe, so once the
+    /// player has settled on the offer the earlier pages leave the TabView
+    /// and there is nothing behind it to swipe to.
+    @State private var offerLocked = false
 
     private let reminderPage = 3
     private let lastPage = 4
@@ -129,8 +135,10 @@ struct OnboardingView: View {
             progressBar
 
             TabView(selection: $page) {
-                firstSolvePage.tag(1)
-                if showsReminderPage {
+                if !offerLocked {
+                    firstSolvePage.tag(1)
+                }
+                if showsReminderPage && !offerLocked {
                     reminderAskPage.tag(reminderPage)
                 }
                 premiumPage.tag(lastPage)
@@ -175,6 +183,14 @@ struct OnboardingView: View {
             // and returning shouldn't reset the clock.
             if newPage == lastPage && premiumArrivedAt == nil {
                 premiumArrivedAt = Date()
+            }
+            // After the slide in has finished: removing the pages mid-slide
+            // would yank the page under the animation.
+            if newPage == lastPage && !offerLocked {
+                Task {
+                    try? await Task.sleep(for: .milliseconds(600))
+                    if page == lastPage { offerLocked = true }
+                }
             }
         }
         .onAppear {
