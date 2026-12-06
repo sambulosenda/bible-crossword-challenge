@@ -1,8 +1,8 @@
 Thanks for playing Bible Crossword Challenge!
 
-• New puzzles every week: three new crosswords each Wednesday for Premium members, starting January 6, and the first one is free for everyone
-• Listen to Scripture read aloud, even offline, and learn memory verses by ear with Listen & Recall
-• Premium: print any puzzle, pack or Journey as a PDF for your table, class or small group
-• Your first puzzles now guide you in, and your first week adjusts to how you play
-• A clearer Premium page, with your free trial and price spelled out
-• Small fixes and polish, including pencil letters that are right no longer being marked wrong
+• More weekly puzzles lined up: new Premium sets every Wednesday through March, from Jonah to Hebrews
+• Today names the puzzle behind Daily Bread, marks the days a streak freeze saved, and shows the date
+• The Puzzles tab is easier to read, with clearer counts, shelves, calendar and sorting
+• Journeys now tell you which step to solve first when a later one is still closed
+• A simpler Premium page that shows the library up front
+• Small fixes and polish
