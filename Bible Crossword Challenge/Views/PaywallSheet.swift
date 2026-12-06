@@ -1117,13 +1117,14 @@ struct PaywallPlanBar: View {
             .fixedSize()
         if let save = PremiumOfferView.savingsPercent(product, store: store) {
             // Quiet: the saving is a fact about the plan, not a second
-            // button. Ink on an accent wash clears 12:1 in both appearances.
+            // button. Neutral grey, not blue: blue is for actions only, and
+            // a blue badge competed with the CTA (2026-12-06).
             Text("Save \(save)%")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.primary)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
-                .background(Theme.accent.opacity(0.14), in: .capsule)
+                .background(Color(.tertiarySystemFill), in: .capsule)
                 .fixedSize()
         }
     }
