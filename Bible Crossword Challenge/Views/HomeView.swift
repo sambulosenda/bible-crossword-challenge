@@ -277,6 +277,9 @@ struct HomeView: View {
             CardGroup {
                 UpgradeRow(
                     currentStreak: profile.currentStreak,
+                    hasLiveWeekly: PaywallContentCard.hasOpenedWeeklySet(
+                        in: puzzleProvider.packs, on: currentDay, calendar: calendar
+                    ),
                     onOpen: { paywall = PaywallRequest(source: $0) }
                 )
             }
@@ -1736,6 +1739,10 @@ private struct UpgradeRow: View {
     /// habit rather than the catalogue, and opens the paywall under its own
     /// label (`streak_card`), so the two series carry on from the card.
     let currentStreak: Int
+    /// A weekly Premium set has opened, so the row can name the one thing
+    /// a free daily player doesn't already have: new puzzles every week.
+    /// Until the first set opens (2027-01-06) it keeps the catalogue line.
+    var hasLiveWeekly = false
     /// Opens the paywall under this row's source. HomeView presents it, so
     /// the sheet outlives the row a purchase removes.
     let onOpen: (PaywallSource) -> Void
@@ -1772,7 +1779,9 @@ private struct UpgradeRow: View {
         let offer = hasTrial ? PremiumCopy.cardCTA(store) : "See plans"
         return isStreakVariant
             ? "Premium adds a freeze every week · \(offer.lowercased())"
-            : "\(offer) · every pack and Journey"
+            : hasLiveWeekly
+                ? "\(offer) · 3 new puzzles every week"
+                : "\(offer) · every pack and Journey"
     }
 
     var body: some View {
