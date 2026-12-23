@@ -4,7 +4,7 @@
     "title": "First Steps",
     "blurb": "A gentle five-puzzle warm-up to learn the ropes.",
     "coverSymbol": "figure.walk",
-    "accentHex": null,
+    "accentHex": "#4F6D7A",
     "isPremium": false,
     "puzzleIDs": [
       "daily-001",
@@ -40,7 +40,7 @@
     "title": "Parables of Jesus",
     "blurb": "The stories that carry the kingdom.",
     "coverSymbol": "text.book.closed",
-    "accentHex": null,
+    "accentHex": "#5E7A3A",
     "isPremium": true,
     "puzzleIDs": [
       "daily-056",
@@ -194,7 +194,7 @@
     "title": "Epiphany",
     "blurb": "The Magi, the baptism at the Jordan, and a light for the nations.",
     "coverSymbol": "star",
-    "accentHex": null,
+    "accentHex": "#7D6229",
     "isPremium": true,
     "puzzleIDs": [
       "pack-week-epiphany-002",
@@ -213,7 +213,7 @@
     "title": "Wisdom from Proverbs",
     "blurb": "Sayings of Solomon and the wise, from the ant to iron sharpening iron.",
     "coverSymbol": "book.closed",
-    "accentHex": null,
+    "accentHex": "#4D6B57",
     "isPremium": true,
     "puzzleIDs": [
       "pack-week-proverbs-002",
@@ -232,7 +232,7 @@
     "title": "The Minor Prophets",
     "blurb": "The twelve shorter prophets, Hosea to Malachi.",
     "coverSymbol": "scroll",
-    "accentHex": null,
+    "accentHex": "#8A4B3C",
     "isPremium": true,
     "puzzleIDs": [
       "pack-week-minor-prophets-002",
@@ -251,7 +251,7 @@
     "title": "Joy in Philippians",
     "blurb": "Paul's letter of joy to the church at Philippi, written in chains.",
     "coverSymbol": "envelope.open",
-    "accentHex": null,
+    "accentHex": "#6B5B95",
     "isPremium": true,
     "puzzleIDs": [
       "pack-week-philippians-002",
@@ -270,7 +270,7 @@
     "title": "Joshua: Be Strong and Courageous",
     "blurb": "Joshua's charge, the day the sun stood still, and the sin at Ai.",
     "coverSymbol": "shield",
-    "accentHex": null,
+    "accentHex": "#3F6B73",
     "isPremium": true,
     "puzzleIDs": [
       "pack-week-joshua-002",
@@ -289,7 +289,7 @@
     "title": "Jonah and the Great City",
     "blurb": "The prophet who ran, his prayer from the deep, and a city that turned.",
     "coverSymbol": "fish",
-    "accentHex": null,
+    "accentHex": "#3B5F86",
     "isPremium": true,
     "puzzleIDs": [
       "pack-week-jonah-002",
@@ -308,7 +308,7 @@
     "title": "Letters to Timothy",
     "blurb": "Paul's charge to his young coworker: guard the faith and fight the good fight.",
     "coverSymbol": "envelope",
-    "accentHex": null,
+    "accentHex": "#7C5A74",
     "isPremium": true,
     "puzzleIDs": [
       "pack-week-timothy-002",
@@ -327,7 +327,7 @@
     "title": "Job: Out of the Whirlwind",
     "blurb": "Job's laments, his hope of a Redeemer, and the LORD's answer from the storm.",
     "coverSymbol": "cloud.bolt",
-    "accentHex": null,
+    "accentHex": "#5F5F6B",
     "isPremium": true,
     "puzzleIDs": [
       "pack-week-job-002",
@@ -346,7 +346,7 @@
     "title": "Deuteronomy: Choose Life",
     "blurb": "Moses' last words on the plains of Moab, from mercy for the widow to the view from Pisgah.",
     "coverSymbol": "mountain.2",
-    "accentHex": null,
+    "accentHex": "#8C5A2B",
     "isPremium": true,
     "puzzleIDs": [
       "pack-week-deuteronomy-002",
@@ -365,7 +365,7 @@
     "title": "Hebrews: A Better Covenant",
     "blurb": "The Son above the angels, a high priest forever, and a covenant written on the heart.",
     "coverSymbol": "building.columns",
-    "accentHex": null,
+    "accentHex": "#47704A",
     "isPremium": true,
     "puzzleIDs": [
       "pack-week-hebrews-002",

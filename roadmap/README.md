@@ -26,7 +26,7 @@ levers the data points at had no epic. Engineering work around these lives in
 | A | **First touch v2:** show the mechanic on the first real grid instead of a banner. Adaptive difficulty (backlog) belongs here. | Activation | Day-0 completion of starters; zero-touch abandons | `[~]` onboarding opens beginner path step 1 (5449e9f); first-puzzle replays readable + abandon diagnostics (22646db) |
 | B | **A reason to buy Premium:** built around memory verses, quests, packs, not puzzle volume. See `B-premium-reason.md` | Revenue | Purchases from non-onboarding sources (11/30d → 20+); trial→paid | `[~]` B1 graduation offer + B2 solved-hero Journey built (50f4c99); paywall redesigned (f556654, 9b9855b); B3/B4 await answers |
 | C | **Acquisition:** ASO, In-App Events, store localization, web Mini → app handoff, App Clip (backlog) | Installs | Installs/day; ASC Sources + `ct=` campaigns; event impressions | `[~]` December events ready (`marketing/in-app-events/`) |
-| D | **Content cadence:** December batch done (fresh to 2027-01-01); January batch must land before **2027-01-02** | Retention | Wrap dates below stay ≥ 30 days out | `[~]` |
+| D | **Content cadence:** December batch done (fresh to 2027-01-01); schedule extended 2026-12-22 to 2027-02-16, but every daily and mini in it is a repeat. A new batch replaces repeats from the day it ships | Retention | Wrap dates below stay ≥ 30 days out | `[~]` |
 | E | **Small wins** (one per release) | — | — | `[ ]` |
 | F | **Retention after D1:** D1 23% → D7 14%. Nothing targets it yet beyond B4 (memory verses, D7 ~50% for users) | Retention | D7 of day-0 finishers; ritual days per week | `[~]` Daily Bread card on Today (puzzle → its verse → one memory review, one ring), `DailyRitual` |
 

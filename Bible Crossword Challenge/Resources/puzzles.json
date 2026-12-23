@@ -34115,7 +34115,7 @@
         "direction": "down",
         "row": 0,
         "col": 0,
-        "text": "What was unavailable for the family in the inn",
+        "text": "There was no ___ for Mary and Joseph",
         "answer": "ROOM",
         "reference": "Luke 2:7"
       },
@@ -34133,7 +34133,7 @@
         "direction": "across",
         "row": 1,
         "col": 3,
-        "text": "Lodging that had no room for the family",
+        "text": "Lodging in Bethlehem that was already full",
         "answer": "INN",
         "reference": "Luke 2:7"
       },

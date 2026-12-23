@@ -2,7 +2,7 @@
   {
     "id": "first-week",
     "title": "Your First Seven",
-    "blurb": "Seven easy minis through familiar Gospel stories. Try one each day, or keep going at your own pace.",
+    "blurb": "Seven easy minis through familiar Gospel stories. Play them at your own pace.",
     "coverSymbol": "sunrise.fill",
     "accentHex": "#2E7D4F",
     "isPremium": false,
@@ -21,7 +21,7 @@
     "title": "Beginnings",
     "blurb": "From the Garden to Egypt \u2014 five steps through Genesis.",
     "coverSymbol": "leaf.fill",
-    "accentHex": "#2E7D4F",
+    "accentHex": "#7A4E6D",
     "isPremium": false,
     "puzzleIDs": [
       "daily-020",
@@ -34,28 +34,28 @@
   {
     "id": "life-of-david",
     "title": "Life of David",
-    "blurb": "From the sheepfold to the throne of Israel, a step a day.",
+    "blurb": "From the sheepfold to the throne of Israel, in nine steps.",
     "coverSymbol": "crown",
     "accentHex": "#8A6D3B",
     "isPremium": true,
     "puzzleIDs": [
+      "daily-035",
       "daily-004",
-      "daily-013",
       "pack-life-of-david-002",
       "pack-life-of-david-004",
+      "daily-013",
       "pack-life-of-david-001",
       "pack-life-of-david-005",
       "pack-life-of-david-003",
-      "daily-022",
-      "daily-035"
+      "daily-022"
     ]
   },
   {
     "id": "parables-of-jesus",
     "title": "Parables of Jesus",
-    "blurb": "The stories that carry the kingdom, one each day.",
+    "blurb": "The stories that carry the kingdom, in nine steps.",
     "coverSymbol": "text.book.closed",
-    "accentHex": null,
+    "accentHex": "#5E7A3A",
     "isPremium": true,
     "puzzleIDs": [
       "daily-056",
