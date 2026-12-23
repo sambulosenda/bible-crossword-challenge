@@ -88,7 +88,7 @@ struct QuestDetailView: View {
             // between the button and the list they pushed the steps off the
             // first screen.
             if !isLocked {
-                upNextCard(steps: steps, progress: progress)
+                upNextCard(steps: steps, recordsByID: recordsByID, progress: progress)
                     .modifier(CollectionPageInset(top: Theme.Spacing.s))
             }
         } more: {
@@ -132,19 +132,23 @@ struct QuestDetailView: View {
         .navigationTitle(quest.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    if store.isPremium {
-                        printDocument = PrintablePDF.Document(quest: quest, puzzles: steps)
-                    } else {
-                        paywallSource = .print
+            // Not on Your First Seven: a printer, and for most the Premium page
+            // behind it, on a new player's first page (2026-12-22).
+            if quest.id != BeginnerPath.questID {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        if store.isPremium {
+                            printDocument = PrintablePDF.Document(quest: quest, puzzles: steps)
+                        } else {
+                            paywallSource = .print
+                        }
+                    } label: {
+                        Label("Print Journey", systemImage: "printer")
                     }
-                } label: {
-                    Label("Print Journey", systemImage: "printer")
+                    .accessibilityHint(store.isPremium
+                        ? "Creates a printable PDF booklet for this Journey"
+                        : "Opens Premium plans to print this Journey")
                 }
-                .accessibilityHint(store.isPremium
-                    ? "Creates a printable PDF booklet for this Journey"
-                    : "Opens Premium plans to print this Journey")
             }
         }
         // The header names the screen; the bar takes the name over only once
@@ -173,11 +177,9 @@ struct QuestDetailView: View {
     /// 2026-11-03: the step list below already shows where the player stands,
     /// and the path said it a third time.
     private func cover(steps: [Puzzle], progress: QuestProgress) -> some View {
-        let label = PackCoverLabel(puzzles: steps)
-        let size = "\(progress.total) step\(progress.total == 1 ? "" : "s"), one a day"
-        return CollectionPageCover(
+        CollectionPageCover(
             title: quest.title,
-            caption: label.caption.isEmpty ? size : "\(label.caption) · \(size)",
+            caption: caption(steps: steps, total: progress.total),
             isLocked: isLocked
         ) {
             EmptyView()
@@ -186,18 +188,33 @@ struct QuestDetailView: View {
         }
     }
 
+    /// "Genesis 2–37 · 5 steps". No "one a day": nothing holds the next step
+    /// back, and most players take several in a sitting (2026-12-22). Your
+    /// First Seven says what it is in a newcomer's words: "Mark – John" named
+    /// two books of the three it draws on, and none of the point.
+    private func caption(steps: [Puzzle], total: Int) -> String {
+        if quest.id == BeginnerPath.questID { return "\(total) short Gospel puzzles" }
+        let span = PackCoverLabel(puzzles: steps).caption
+        let size = "\(total) step\(total == 1 ? "" : "s")"
+        return span.isEmpty ? size : "\(span) · \(size)"
+    }
+
     // MARK: - Up next
 
-    /// Today's step as a card: its grid, where it sits in the run, what it
-    /// is, and the page's one action. Finished, the card says so and offers
-    /// the first step again.
+    /// The next step as a card: its grid, with any letters already in it,
+    /// how far the run has come, what it is, and the page's one action.
+    /// Finished, the card says so and offers the first step again.
     @ViewBuilder
-    private func upNextCard(steps: [Puzzle], progress: QuestProgress) -> some View {
+    private func upNextCard(
+        steps: [Puzzle], recordsByID: [String: PuzzleRecord], progress: QuestProgress
+    ) -> some View {
         if progress.isComplete, let first = steps.first {
             UpNextCard(
                 puzzle: first,
                 kicker: "Complete · \(progress.total) of \(progress.total)",
-                kickerSymbol: "checkmark.seal.fill"
+                kickerSymbol: "checkmark.seal.fill",
+                detail: first.effortLine,
+                accent: quest.accent
             ) {
                 NavigationLink(value: JourneyPuzzleRoute(puzzle: first)) {
                     Label("Play again from step 1", systemImage: "arrow.counterclockwise")
@@ -208,33 +225,17 @@ struct QuestDetailView: View {
             let puzzle = steps[index]
             UpNextCard(
                 puzzle: puzzle,
-                kicker: progress.steppedToday
-                    ? "Step \(index + 1) of \(progress.total) · ready tomorrow"
-                    : "Step \(index + 1) of \(progress.total) · today",
-                kickerSymbol: nil
+                kicker: QuestProgress.countLine(progress),
+                detail: puzzle.effortLine,
+                filled: recordsByID[puzzle.id]?.filledCells ?? [],
+                accent: quest.accent
             ) {
-                playButton(puzzle, index: index, progress: progress)
-            }
-        }
-    }
-
-    // MARK: - Play
-
-    /// The page's one action: the current step, the blue pill. Once today's
-    /// step is done the next still opens — pacing is soft — but the pill drops
-    /// to its quiet weight, so playing ahead is offered rather than urged.
-    private func playButton(_ puzzle: Puzzle, index: Int, progress: QuestProgress) -> some View {
-        Group {
-            if progress.steppedToday {
                 NavigationLink(value: JourneyPuzzleRoute(puzzle: puzzle)) {
-                    Label("Play ahead", systemImage: "forward.fill")
-                }
-                .buttonStyle(.pillTonal)
-            } else {
-                NavigationLink(value: JourneyPuzzleRoute(puzzle: puzzle)) {
-                    Label(index == 0 ? "Start" : "Play step \(index + 1)", systemImage: "play.fill")
+                    Label(QuestProgress.playTitle(progress, status: PuzzleStatus(record: recordsByID[puzzle.id])),
+                          systemImage: "play.fill")
                 }
                 .buttonStyle(.pillAccent)
+                .accessibilityIdentifier("journeyPlay")
             }
         }
     }
@@ -244,24 +245,33 @@ struct QuestDetailView: View {
     /// The path as one grouped list, as a pack's puzzles: each step's grid,
     /// passage and difficulty. Locked, every row opens the paywall and none
     /// wears a lock — the chip on the cover says Premium once. Open, done
-    /// steps carry a check, today's step says so in blue, and later steps say
-    /// what opens them (they were faded to half, which read as broken).
+    /// steps carry a check and the next one says so. What opens the rest is
+    /// said once, under the heading: "After step 1, 2, 3…" down the side was
+    /// one rule six times, too pale to read (2026-12-22).
     private func stepList(
         _ steps: [Puzzle], recordsByID: [String: PuzzleRecord], progress: QuestProgress
     ) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s + Theme.Spacing.xs) {
-            Text("The steps").sectionHeader()
+            VStack(alignment: .leading, spacing: 2) {
+                Text("The steps").sectionHeader()
+                if !isLocked, !progress.isComplete {
+                    Text("Solve one to open the next.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
             CardGroup(dividerInset: TrackRow<EmptyView>.gridDividerInset) {
                 ForEach(Array(steps.enumerated()), id: \.element.id) { index, puzzle in
                     stepRow(index: index, puzzle: puzzle,
-                            state: stepState(index: index, recordsByID: recordsByID, progress: progress))
+                            state: stepState(index: index, recordsByID: recordsByID, progress: progress),
+                            isBegun: PuzzleStatus(record: recordsByID[puzzle.id]) == .inProgress)
                 }
             }
         }
     }
 
     @ViewBuilder
-    private func stepRow(index: Int, puzzle: Puzzle, state: StepState) -> some View {
+    private func stepRow(index: Int, puzzle: Puzzle, state: StepState, isBegun: Bool) -> some View {
         if isLocked {
             Button {
                 paywallSource = .questLocked
@@ -287,7 +297,7 @@ struct QuestDetailView: View {
             .accessibilityHint("Opens after the step before it is solved")
         } else {
             NavigationLink(value: JourneyPuzzleRoute(puzzle: puzzle)) {
-                row(index: index, puzzle: puzzle, state: state)
+                row(index: index, puzzle: puzzle, state: state, isBegun: isBegun)
             }
             .buttonStyle(PressableCardStyle())
         }
@@ -302,65 +312,75 @@ struct QuestDetailView: View {
         return index == progress.currentIndex ? .current : .upcoming
     }
 
-    private func row(index: Int, puzzle: Puzzle, state: StepState) -> some View {
+    private func row(index: Int, puzzle: Puzzle, state: StepState, isBegun: Bool = false) -> some View {
         TrackRow(
             number: index + 1,
             title: puzzle.title,
             detail: puzzle.detailLine(among: steps),
             numeralTint: Color.secondary,
             grid: puzzle.grid,
-            accessoryDropsBelow: !isLocked && state == .upcoming
+            isWaiting: !isLocked && state == .upcoming
         ) {
             if !isLocked {
                 switch state {
                 case .done:
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                case .current where isBegun:
+                    // As a pack's list says it.
+                    Text("In progress")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.orange)
                 case .current:
                     // Ink, not blue: blue means "tap this", and it's a label
                     // (2026-11-04). The whole row is the tap target.
-                    Text("Today")
+                    Text("Up next")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.primary)
                 case .upcoming:
-                    // Words, no padlock: the padlock means Premium on every
-                    // other screen, and this step is free, just not yet.
-                    Text("After step \(index)")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
+                    // Nothing, and no padlock: the padlock means Premium on
+                    // every other screen, and this step is free, just not yet.
+                    EmptyView()
                 }
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(stepAccessibilityLabel(index: index, puzzle: puzzle, state: state))
+        .accessibilityLabel(stepAccessibilityLabel(index: index, puzzle: puzzle, state: state, isBegun: isBegun))
     }
 
-    private func stepAccessibilityLabel(index: Int, puzzle: Puzzle, state: StepState) -> String {
+    private func stepAccessibilityLabel(index: Int, puzzle: Puzzle, state: StepState, isBegun: Bool) -> String {
         let position = "Step \(index + 1) of \(quest.puzzleIDs.count)"
         if isLocked { return "\(position), \(puzzle.title). Premium" }
         switch state {
         case .done: return "\(position), \(puzzle.title), complete"
-        case .current: return "\(position), \(puzzle.title), up next"
+        case .current: return "\(position), \(puzzle.title), \(isBegun ? "in progress" : "up next")"
         case .upcoming: return "\(position), \(puzzle.title), locked until the step before is solved"
         }
     }
 }
 
 extension QuestProgress {
-    /// "Step 1 of 5" — shared by the row and the lead card so the same run
-    /// can't be described two ways on one screen. The step is the first
-    /// unsolved one, as the page's up-next card counts it: from the solve
-    /// count, steps 3 and 5 solved out of order read "Step 3 of 5" outside
-    /// and "Step 1 of 5" inside (2026-12-05).
-    static func stepLine(_ progress: QuestProgress) -> String {
-        let step = progress.currentIndex.map { $0 + 1 } ?? progress.total
-        return "Step \(step) of \(progress.total)"
+    /// Where a run stands, in the same words on Today, the Puzzles tab,
+    /// Profile, the results screen and the Journey's own page: "2 of 7 done",
+    /// or "Step 1 of 7" before the first solve. A bare "1 of 7" meant the
+    /// step you're on in one place and steps finished in another
+    /// (2026-12-22). A place in the run always says "step"; a count, "done".
+    static func countLine(_ progress: QuestProgress) -> String {
+        progress.solved == 0 ? "Step 1 of \(progress.total)" : "\(progress.solved) of \(progress.total) done"
+    }
+
+    /// The page's button. Always an invitation: after a solve it was a grey
+    /// "Play ahead" under "ready tomorrow", while Today and the results
+    /// screen offered the same puzzle in blue (2026-12-22).
+    static func playTitle(_ progress: QuestProgress, status: PuzzleStatus) -> String {
+        if status == .inProgress { return "Continue" }
+        guard progress.solved > 0, let index = progress.currentIndex else { return "Start" }
+        return "Play step \(index + 1)"
     }
 }
 
 // MARK: - Home card
 
-/// The Journey's slot on Home — same shape as `MemoryVerseCard`, with a copy
-/// ladder that carries the one-step-a-day framing.
+/// The Journey's slot on Home — same shape as `MemoryVerseCard`.
 struct QuestHomeCard: View {
     let quest: QuestLine
     let progress: QuestProgress
@@ -402,9 +422,7 @@ struct QuestHomeCard: View {
         if quest.isPremium && !store.isPremium {
             return "Premium Journey · \(progress.total) steps"
         }
-        if progress.solved == 0 { return "Journey · \(progress.total) steps, one a day" }
-        if progress.steppedToday { return "Step \(progress.solved) of \(progress.total) done · next one tomorrow" }
-        // "Step", as the Packs tab and the journey itself count it.
-        return "\(QuestProgress.stepLine(progress)) is ready"
+        if progress.solved == 0 { return "Journey · \(progress.total) steps" }
+        return QuestProgress.countLine(progress)
     }
 }

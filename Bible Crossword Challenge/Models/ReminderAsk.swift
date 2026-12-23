@@ -18,12 +18,13 @@ import Foundation
 
 enum ReminderAsk {
     /// Where an ask can appear. Raw values are the analytics `source`.
+    ///
+    /// Today had one too (`streak_card`), from a two-day streak, until
+    /// 2026-12-22: nobody who saw it in 60 days turned reminders on.
     enum Surface: String {
         /// Completion screen, first few solves — asked at the moment the
         /// product just proved its value.
         case completion
-        /// Home streak card once there is a streak worth protecting.
-        case streakCard = "streak_card"
         /// The full sheet (`DailyReminderPrompt`), once ever, over the
         /// completion screen of a solve on a later day than the install. It
         /// used to open at launch on that day: of 34 players who met it there
@@ -51,10 +52,8 @@ enum ReminderAsk {
         /// the model (and its tests) never import UserNotifications.
         var permissionUndetermined: Bool
         var totalCompleted: Int
-        var currentStreak: Int
-        /// Impressions already spent per surface.
+        /// Impressions the completion ask has already spent.
         var completionAsksShown: Int
-        var streakAskShown: Bool
         /// Start-of-day stamp of the last ask on ANY surface, including the
         /// day-2 sheet. Encoded as start-of-day `timeIntervalSinceReferenceDate`.
         var lastAskDay: Date?
@@ -81,8 +80,6 @@ enum ReminderAsk {
         switch surface {
         case .completion:
             return s.totalCompleted >= 1 && s.completionAsksShown < Self.maxCompletionAsks
-        case .streakCard:
-            return s.currentStreak >= 2 && !s.streakAskShown
         case .returnDaySheet:
             return s.totalCompleted >= 1 && !s.returnDaySheetShown && !s.isInstallDay
         case .onboarding:

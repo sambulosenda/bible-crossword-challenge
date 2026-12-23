@@ -295,9 +295,28 @@ final class GameViewModel {
         guidesFirstWord && firstTurnStartedSeconds != nil && keyPresses == 0 && !isComplete
     }
 
+    /// What the clue's number line tells a first-timer.
+    enum FirstTurnLine { case tapALetter, letterAdded }
+
+    /// The first turn's one line, or nil for the answer's length. It stands
+    /// down while a nudge is lit on the same row: "Tap a letter below" beside
+    /// a lit Verse was two instructions at once (2026-12-23). The hints nudge
+    /// is a single bounce up in the bar and leaves nothing lit, so it doesn't
+    /// count. "We added a letter" belongs to the word that got it; on any
+    /// other clue the line goes back to asking for a letter.
+    var firstTurnLine: FirstTurnLine? {
+        guard showsFirstTurnCue else { return nil }
+        if isStallNudgeActive, stallNudgeKind != .hints { return nil }
+        if let helped = firstLetterHelpPos, activeSlot?.positions.contains(helped) == true {
+            return .letterAdded
+        }
+        return .tapALetter
+    }
+
     /// Increments when the one free letter lands. The view logs it.
     private(set) var firstLetterHelpTick = 0
-    private var firstLetterHelped = false
+    /// Where the free letter landed; nil until it has.
+    private(set) var firstLetterHelpPos: GridPos?
     /// Seconds of the player's turn with nothing typed before a letter of
     /// the active word lands by itself. Counted from the turn starting, not
     /// from the last input: moving between clues resets the stall clock, and
@@ -322,13 +341,13 @@ final class GameViewModel {
     /// solve unaided. Once a sitting, and never after a key or a hint — by
     /// then the player has found their own way in.
     private func maybeHelpFirstLetter() {
-        guard showsFirstTurnCue, !firstLetterHelped, hintsUsed == 0, pendingGift == nil,
+        guard showsFirstTurnCue, firstLetterHelpPos == nil, hintsUsed == 0, pendingGift == nil,
               let started = firstTurnStartedSeconds,
               accumulatedSeconds - started >= Self.firstLetterHelpSeconds,
               let slot = activeSlot,
               let target = slot.positions.first(where: { grid[$0.row][$0.col].entry == nil }),
               let solution = grid[target.row][target.col].solution else { return }
-        firstLetterHelped = true
+        firstLetterHelpPos = target
         grid[target.row][target.col].entry = solution
         grid[target.row][target.col].isRevealed = true
         grid[target.row][target.col].isGift = true

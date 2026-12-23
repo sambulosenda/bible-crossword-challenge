@@ -34,13 +34,13 @@ enum PaywallSource: String, CaseIterable, Hashable, Identifiable {
     /// Its own label so it reads against the old chip's `hint_limit` taps.
     /// See `HintUpgradeSheet`.
     case hintLimitCard = "hint_limit_card"
-    /// The "Unlimited with Premium" link under the hint sheet — asked before
-    /// any wall, so its own label rather than either of the two above.
+    /// The "Unlimited hints" link under the hint sheet — asked before any
+    /// wall, so its own label rather than either of the two above.
     case hintSheet = "hint_sheet"
-    /// The one-time row under the verse on the completion screen — the
-    /// second ask, after the player has finished a puzzle rather than
-    /// 30 seconds into the app. Not `completion`: that label is a pre-2.0
-    /// mis-attribution artifact and must stay filtered out of readouts.
+    /// The next puzzle, named under the verse on the completion screen once
+    /// the day's free puzzles are done (`NextPuzzleOffer`). Until 2.28 it was
+    /// a generic line shown once per device. Not `completion`: that label is
+    /// a pre-2.0 mis-attribution artifact and must stay filtered out of readouts.
     case completionOffer = "completion_offer"
     /// The upgrade card on Today.
     case homeCard = "home_card"
@@ -132,8 +132,8 @@ enum PaywallSource: String, CaseIterable, Hashable, Identifiable {
             // The offer is the cadence, not this one set.
             return "New puzzles\nevery week."
         case .questLocked:
-            // The Journey's own promise, in the words its locked state uses.
-            return "Every Journey, a step a day."
+            // No pacing: a Journey is steps, taken whenever they like.
+            return "Every Journey,\nat your own pace."
         case .pathGraduation:
             // They just finished Your First Seven; the offer is what's next.
             return "Seven down.\nEvery Journey is next."

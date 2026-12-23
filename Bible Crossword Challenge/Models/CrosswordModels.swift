@@ -157,6 +157,13 @@ extension Puzzle {
         "\(reference) · \(size)×\(size) · \(difficulty.label)"
     }
 
+    /// "Easy · About 2 min", "Easy · 18 clues": what playing it is like, in the
+    /// words Today uses. For the puzzle about to be played, where "7×7" told a
+    /// new player nothing (2026-12-22).
+    var effortLine: String {
+        "\(difficulty.label) · " + (isMini ? "About 2 min" : "\(clueCount) clues")
+    }
+
     /// The line under this puzzle in a list of `siblings`: the reference alone
     /// when they all share a size and difficulty (a Journey of seven easy
     /// Minis said "7×7 · Easy" seven times), else the full `detailLine`.

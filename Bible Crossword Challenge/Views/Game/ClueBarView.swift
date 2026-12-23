@@ -68,7 +68,7 @@ struct ClueBarView: View {
             verseButton
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .animation(.snappy, value: vm.showsFirstTurnCue)
+        .animation(.snappy, value: vm.firstTurnLine)
         .animation(.snappy, value: endgameNudge)
         .animation(.snappy, value: showsStallLine)
         .animation(.snappy, value: showsVerseButton)
@@ -87,7 +87,7 @@ struct ClueBarView: View {
             }
             clueRow
         }
-        .animation(.snappy, value: vm.showsFirstTurnCue)
+        .animation(.snappy, value: vm.firstTurnLine)
         .animation(.snappy, value: endgameNudge)
         .animation(.snappy, value: showsStallLine)
         .animation(.snappy, value: showsVerseButton)
@@ -206,7 +206,7 @@ struct ClueBarView: View {
         if showsStallLine {
             Label(stallNudgeText, systemImage: stallNudgeIcon)
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.accentText)
                 .lineLimit(1)
                 // The verse variant is the longest string here and only just
                 // clears an iPhone-mini-width column; shrink it a little
@@ -218,7 +218,7 @@ struct ClueBarView: View {
         } else if let nudge = endgameNudge {
             Text(nudge)
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.accentText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
                 .padding(.vertical, Theme.Spacing.xs)
@@ -232,7 +232,9 @@ struct ClueBarView: View {
 
     /// What follows the clue's name on its number line: the answer's length,
     /// or, for a player who has never finished a puzzle and has yet to press
-    /// a key, "Your turn" (see `GameViewModel.showsFirstTurnCue`).
+    /// a key, what to do next (see `GameViewModel.firstTurnLine`). The free
+    /// letter is named when it lands: it is locked and looks typed, so a
+    /// player who looked away found a letter they never entered.
     ///
     /// On the clue's own label, where onboarding's "1 Down · try it" stood
     /// over its clue, and not out with the nudges: tried there first
@@ -241,9 +243,11 @@ struct ClueBarView: View {
     /// endgame line is: it is the one instruction on the screen, shown for a
     /// few seconds, to the player least likely to notice grey.
     private func labelTail(for slot: Slot) -> Text {
-        vm.showsFirstTurnCue
-            ? Text("Tap a letter below").foregroundStyle(Theme.accent)
-            : Text("\(slot.length) letters")
+        switch vm.firstTurnLine {
+        case .tapALetter: Text("Tap a letter below").foregroundStyle(Theme.accentText)
+        case .letterAdded: Text("We added a letter").foregroundStyle(Theme.accentText)
+        case nil: Text("\(slot.length) letters")
+        }
     }
 
     /// The interactive nudge. Only the stall tier is tappable — the endgame
@@ -345,7 +349,7 @@ struct ClueBarView: View {
     private var verseLabel: some View {
         Label("Verse", systemImage: "book")
             .font(.footnote.weight(.semibold))
-            .foregroundStyle(Theme.accent)
+            .foregroundStyle(Theme.accentText)
             .lineLimit(1)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)

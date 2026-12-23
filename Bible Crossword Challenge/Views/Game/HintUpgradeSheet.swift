@@ -80,9 +80,9 @@ struct HintUpgradeSheet: View {
         }
     }
 
+    /// The Premium page's own label, so one offer never has two wordings.
     private var ctaTitle: String {
-        if let trial { return "Try free for \(trial.duration)" }
-        return "Unlock unlimited hints"
+        PaywallSheetCopy.ctaTitle(for: product, store: store)
     }
 
     /// The terms, word for word as every buy screen states them (2026-11-03):
@@ -150,13 +150,13 @@ struct HintUpgradeSheet: View {
                 Button(action: buy) {
                     Group {
                         if working {
-                            ProgressView().tint(Theme.onInk)
+                            ProgressView().tint(.white)
                         } else {
                             Text(ctaTitle)
                         }
                     }
                 }
-                .buttonStyle(.pillProminent)
+                .buttonStyle(.pillAccent)
                 .disabled(working || product == nil)
 
                 if let terms {

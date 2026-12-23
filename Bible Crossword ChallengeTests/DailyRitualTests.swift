@@ -42,62 +42,37 @@ struct DailyRitualTests {
 
     @Test func nothingDoneWaitsForTheFirstSolve() {
         let (store, _) = makeStore(at: noon)
-        let ritual = DailyRitual.make(day: noon, calendar: utc, solvesToday: [], verseReadDay: nil, memory: store)
+        let ritual = DailyRitual.make(day: noon, calendar: utc, solvesToday: [], memory: store)
         #expect(ritual.done.isEmpty)
-        #expect(ritual.verse == nil)
         #expect(ritual.review == .waitingForVerse)
-        #expect(ritual.nextBeat == .puzzle)
     }
 
     @Test func aSolveDoesBeatOneAndOffersItsVerse() {
         let (store, _) = makeStore(at: noon)
         let ritual = DailyRitual.make(
             day: noon, calendar: utc,
-            solvesToday: [solve("Isaiah 11:6", at: noon.addingTimeInterval(-3600)), solve("John 3:16", at: noon)],
-            verseReadDay: nil, memory: store
+            solvesToday: [solve("Isaiah 11:6", at: noon.addingTimeInterval(-3600)), solve("John 3:16", at: noon)], memory: store
         )
         #expect(ritual.done == [.puzzle])
         // The latest solve's verse: the one "it came from".
-        #expect(ritual.verse?.reference == "John 3:16")
         #expect(ritual.review == .learn(DailyRitual.Verse(reference: "John 3:16", text: shortVerse)))
-        #expect(ritual.nextBeat == .verse)
     }
 
     @Test func aVerseTheGridCantHoldOffersTheListInstead() {
         let (store, _) = makeStore(at: noon)
         let ritual = DailyRitual.make(
-            day: noon, calendar: utc, solvesToday: [solve("John 11:35", "Wept")],
-            verseReadDay: nil, memory: store
+            day: noon, calendar: utc, solvesToday: [solve("John 11:35", "Wept")], memory: store
         )
         #expect(ritual.review == .choose)
     }
 
-    @Test func theVerseBeatCountsOnlyOnItsDay() {
-        let (store, _) = makeStore(at: noon)
-        let today = DailyRitual.make(day: noon, calendar: utc, solvesToday: [solve("John 3:16")],
-                                     verseReadDay: noon.addingTimeInterval(-3600), memory: store)
-        #expect(today.done.contains(.verse))
-
-        let yesterday = DailyRitual.make(day: noon, calendar: utc, solvesToday: [solve("John 3:16")],
-                                         verseReadDay: noon.addingTimeInterval(-day), memory: store)
-        #expect(!yesterday.done.contains(.verse))
-    }
-
-    @Test func aReadDayWithoutASolveDoesNotCount() {
-        let (store, _) = makeStore(at: noon)
-        let ritual = DailyRitual.make(day: noon, calendar: utc, solvesToday: [], verseReadDay: noon, memory: store)
-        #expect(!ritual.done.contains(.verse))
-    }
-
-    @Test func practisingAnyVerseTodayClosesTheRing() {
+    @Test func practisingAnyVerseTodayCompletesIt() {
         let (store, _) = makeStore(at: noon)
         let entry = store.start(reference: "John 3:16", verseText: shortVerse)
         _ = store.recordCompletion(referenceKey: entry.referenceKey, hintFree: true)
-        let ritual = DailyRitual.make(day: noon, calendar: utc, solvesToday: [solve("John 3:16")],
-                                      verseReadDay: noon, memory: store)
+        let ritual = DailyRitual.make(day: noon, calendar: utc, solvesToday: [solve("John 3:16")], memory: store)
         #expect(ritual.isComplete)
         #expect(ritual.review == nil)
-        #expect(ritual.nextBeat == nil)
     }
 
     @Test func yesterdaysPracticeLeavesTheReviewOpen() {
@@ -105,7 +80,7 @@ struct DailyRitualTests {
         let entry = store.start(reference: "John 3:16", verseText: shortVerse)
         _ = store.recordCompletion(referenceKey: entry.referenceKey, hintFree: true)
         clock.now = noon
-        let ritual = DailyRitual.make(day: noon, calendar: utc, solvesToday: [], verseReadDay: nil, memory: store)
+        let ritual = DailyRitual.make(day: noon, calendar: utc, solvesToday: [], memory: store)
         #expect(!ritual.done.contains(.review))
         if case .practice(let key, _, _) = ritual.review {
             #expect(key == entry.referenceKey)

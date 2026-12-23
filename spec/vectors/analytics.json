@@ -30,6 +30,7 @@
         "name" : "onboarding_first_solve",
         "parameterKeys" : [
           "attempts",
+          "helped",
           "solved"
         ]
       },
@@ -927,19 +928,6 @@
     },
     {
       "expect" : {
-        "name" : "daily_ritual_verse_read",
-        "parameterKeys" : [
-          "learned",
-          "reference"
-        ]
-      },
-      "given" : {
-        "case" : "dailyRitualVerseRead"
-      },
-      "name" : "daily_ritual_verse_read"
-    },
-    {
-      "expect" : {
         "name" : "daily_ritual_completed",
         "parameterKeys" : [
           "last_beat"
@@ -1095,7 +1083,7 @@
     }
   ],
   "constants" : {
-    "eventCount" : 82,
+    "eventCount" : 81,
     "paywallExits" : [
       "close",
       "free_link",

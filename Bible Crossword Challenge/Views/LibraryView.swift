@@ -237,7 +237,7 @@ struct LibraryView: View {
                 Section {
                     rows(filteredSundays, row)
                 } header: {
-                    Text("Sunday Specials")
+                    Text("Weekly")
                 }
             }
 
@@ -661,7 +661,7 @@ private enum LibraryKind: String, CaseIterable, Identifiable {
         case .all: return "All"
         case .daily: return "Daily"
         case .mini: return "Mini"
-        case .sunday: return "Sunday"
+        case .sunday: return "Weekly"
         }
     }
 }

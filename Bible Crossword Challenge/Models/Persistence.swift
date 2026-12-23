@@ -170,6 +170,12 @@ final class PuzzleRecord {
         entries.values.contains { $0 != $0.lowercased() } || !pencil.isEmpty
     }
 
+    /// The cells with a letter in, "row,column", for a grid drawn part filled.
+    /// Empty unless the puzzle is mid-solve.
+    var filledCells: Set<String> {
+        !isCompleted && hasPlayerEntries ? Set(entries.keys) : []
+    }
+
     var pencil: [String: String] {
         get {
             guard let pencilData,
@@ -515,6 +521,15 @@ struct Achievement: Identifiable, Hashable {
         case .questsCompleted(let target):
             return "\(min(p.completedQuestIDs.count, target)) / \(target)"
         }
+    }
+
+    /// "Purist: 1 to go", "Quick Wit: under 5 min": the badge with what earns
+    /// it. The name alone told a player nothing (Profile, 2026-12-23).
+    func nextLine(for p: PlayerProfile) -> String {
+        if case .fastSolve(let maxSeconds) = goal {
+            return "\(title): under \(maxSeconds / 60) min"
+        }
+        return remaining(for: p).map { "\(title): \($0) to go" } ?? title
     }
 
     /// What's left to the goal, in the goal's own count — nil for a time

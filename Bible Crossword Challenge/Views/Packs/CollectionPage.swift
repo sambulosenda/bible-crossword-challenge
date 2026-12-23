@@ -83,6 +83,12 @@ struct UpNextCard<Action: View>: View {
     /// The line under the title. Defaults to `puzzle.detailLine` (reference,
     /// size, difficulty); a caller can say it its own way, once.
     var detail: String? = nil
+    /// Cells with a letter in, "row,column": a puzzle left half done looks it.
+    var filled: Set<String> = []
+    /// The collection's own colour, worn by the grid tile as its shelf cover
+    /// wears it (`CoverTint`), so a tap on a green cover doesn't open an
+    /// all-grey page. Nil keeps the tile grey.
+    var accent: Color? = nil
     /// One reassuring line under the puzzle — how long, what helps.
     var note: String? = nil
     /// 0...1 once the collection is under way; nil draws no bar (an empty bar
@@ -93,8 +99,10 @@ struct UpNextCard<Action: View>: View {
     /// The grid tile grows with the title beside it, as a shelf cover does.
     @ScaledMetric(relativeTo: .title3) private var gridSide: CGFloat = 72
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        let cover = accent.map { CoverTint($0, dark: colorScheme == .dark) }
         // Grid above the text at accessibility sizes: beside it, the grown
         // tile took the width the words need and broke the kicker mid-phrase
         // ("2 of / 7 done"). AnyLayout keeps identity across the swap.
@@ -103,11 +111,16 @@ struct UpNextCard<Action: View>: View {
             : AnyLayout(HStackLayout(spacing: Theme.Spacing.m))
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             header {
-                GridThumbnail(grid: puzzle.grid, tint: Color.secondary,
-                              gap: puzzle.grid.count > 9 ? 0 : 1, cropsToContent: true)
+                // Paler once there are letters to stand out from, as Today's grid.
+                GridThumbnail(grid: puzzle.grid,
+                              tint: filled.isEmpty
+                                  ? cover?.grid ?? Color.secondary
+                                  : cover?.grid.opacity(0.3) ?? Color.primary.opacity(0.22),
+                              gap: puzzle.grid.count > 9 ? 0 : 1, cropsToContent: true,
+                              filled: filled, filledTint: cover?.grid ?? Color.primary.opacity(0.85))
                     .padding(gridSide / 9)
                     .frame(width: gridSide, height: gridSide)
-                    .background(Color.primary.opacity(0.06),
+                    .background(cover?.ground ?? Color.primary.opacity(0.06),
                                 in: .rect(cornerRadius: gridSide * 0.2, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
@@ -142,7 +155,8 @@ struct UpNextCard<Action: View>: View {
             }
             action
         }
-        .padding(Theme.Spacing.m + Theme.Spacing.xs)
+        // 16, the inset every card on Today uses, where this one leads too.
+        .padding(Theme.Spacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .elevatedCard(cornerRadius: Theme.featureCornerRadius)
     }

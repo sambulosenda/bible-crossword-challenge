@@ -402,7 +402,7 @@ struct PuzzleLinkRow: View {
         let format: String
         switch puzzle.kind {
         case .mini: format = "Mini"
-        case .sunday: format = "Sunday"
+        case .sunday: format = "Weekly"
         default: format = "Daily"
         }
         return "\(format) · \(puzzle.clueCount) clues"

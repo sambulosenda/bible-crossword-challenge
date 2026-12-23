@@ -2,15 +2,10 @@
 //  PaywallView.swift
 //  Bible Crossword Challenge
 //
-//  Premium upgrade screen, as the Paywall Redesign canvas draws it
-//  (2026-11-29): a warm wash over the paper, the gold chip and rating, the
-//  promise ("New puzzles every week") with the entry point's own line under
-//  it, the weekly sets themselves, and a pinned bar with one plan chosen, the
-//  reassurance, a blue button and its terms. The page lives in
-//  `PaywallSheet.swift`; this file is the sheet around it.
-//
-//  Close and Restore sit in the top bar. Purchase/restore go through
-//  StoreService (StoreKit 2).
+//  The Premium page as a sheet. The page and its purchase bar live in
+//  `PaywallSheet.swift`; this file is the sheet around them: the ✕, which
+//  headline and benefits the entry point gets, and the telemetry.
+//  Purchase/restore go through StoreService (StoreKit 2).
 //
 //  Always presented as a sheet. Pushed onto a navigation stack it collides
 //  with the back button and the tab bar.
@@ -35,9 +30,13 @@ struct PaywallView: View {
     var subject: String? = nil
 
     /// The pack the player just ran into, when they came from one (seasonal,
-    /// evergreen, or weekly). Shown directly inside the paywall's hero card so
-    /// the offer matches what they just tried to open.
+    /// evergreen, or weekly). Its cover and puzzles lead the page, so the offer
+    /// matches what they just tried to open.
     var contextPackID: String? = nil
+
+    /// The puzzle in that pack the player was offered by name, when the entry
+    /// point named one — today only the completion screen's offer.
+    var contextPuzzleID: String? = nil
 
     /// The Journey the player just ran into, when they came from `QuestDetailView`.
     var contextQuestID: String? = nil
@@ -53,7 +52,7 @@ struct PaywallView: View {
     @Environment(\.today) private var today
     @Environment(\.calendar) private var calendar
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var selectedID = StoreService.yearlyID
     @State private var didLogOpen = false
@@ -91,57 +90,40 @@ struct PaywallView: View {
             ScrollView {
                 PaywallSheetContent(
                     headline: resolvedHeadline,
-                    subhead: resolvedSubhead,
+                    benefits: benefits,
                     contextPackID: contextPackID,
+                    contextPuzzleID: contextPuzzleID,
                     contextQuestID: contextQuestID,
-                    room: max(0, visibleRoom - Theme.Spacing.s)
+                    room: max(0, visibleRoom - Theme.Spacing.s - Theme.Spacing.m)
                 )
                 .padding(.horizontal, PaywallMetrics.margin)
                 .padding(.top, Theme.Spacing.s)
-                .padding(.bottom, Theme.Spacing.l)
+                .padding(.bottom, Theme.Spacing.m)
                 .frame(maxWidth: 520)
                 .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
-            // The room between the bars, which decides how tall the wall can
-            // be and still leave the promise on the first screen. Read live,
+            // The room between the bars, which decides how tall the covers can
+            // be and still leave the words on the first screen. Read live,
             // never latched: a sheet's first layout pass is a few hundred
             // points short of where it settles.
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 geometry.containerSize.height
             } action: { _, height in
-                visibleRoom = height
-            }
-            .modifier(HardTopScrollEdge())
-            .background {
-                // The chip's gold, let down to a wash and faded into the paper
-                // over the top of the page. Under the bars too: it's the page's
-                // colour, not content. Light only: gold let down onto
-                // near-black is brown at any strength you can see, and the
-                // sheet's top read as mud. In the dark the gold is the chip
-                // and the stars.
-                ZStack(alignment: .top) {
-                    Theme.background
-                    if colorScheme == .light {
-                        LinearGradient(colors: [Theme.premiumWash, Theme.background],
-                                       startPoint: .top, endPoint: .bottom)
-                            .frame(height: 380)
-                    }
+                // Opening the other plans takes room from the covers.
+                withAnimation(plansExpanded && !reduceMotion ? .snappy(duration: 0.3) : nil) {
+                    visibleRoom = height
                 }
-                .ignoresSafeArea()
             }
+            .background(Theme.background.ignoresSafeArea())
             // Pinned, not scrolled. Every addition to this page pushed the CTA
             // further down; on a 667pt screen it had fallen below the fold,
             // which means scrolling to find the primary action. Anchoring it
             // also means the page above can grow later without re-checking.
             .modifier(PinnedBar { pinnedPurchaseBar })
             .toolbar {
-                // ✕ leading and Restore trailing, as the design draws them
-                // (2026-10-24): the two ways out of the decision — leave, or
-                // you already paid — each on its own edge, in glass. Restore
-                // moved up from the footer's link row, where it read as legal
-                // small print. Up here it never scrolls away either, so the
-                // player who paid and sees a retry card still finds it.
+                // The ✕ alone. Restore is in the bar's links with the rest of
+                // the housekeeping, where it is still always on screen.
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
                         // A purchase already decided how this paywall ends:
@@ -152,11 +134,6 @@ struct PaywallView: View {
                         Label("Close", systemImage: "xmark")
                     }
                     .tint(.primary)
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Restore") { Task { await store.restore() } }
-                        .disabled(store.purchaseInFlight)
-                        .tint(.primary)
                 }
             }
             .modifier(LegacyOpaqueNavigationBar())
@@ -217,6 +194,7 @@ struct PaywallView: View {
             // A seasonal pack states its own constraint; an evergreen one has
             // none to state, and inventing urgency for it would be a lie.
             if let subject { return "\(subject) is only here this season." }
+            if let contextPack { return "Open all of\n\(contextPack.title)." }
             return source.headline
         case .trialAbandon:
             // Names the thing they were one tap from, in the store's own words
@@ -236,43 +214,35 @@ struct PaywallView: View {
     }
 
     private var hasLiveWeekly: Bool {
-        PaywallContentCard.hasOpenedWeeklySet(in: puzzleProvider.packs, on: today, calendar: calendar)
+        PuzzlePack.hasOpenedWeeklySet(in: puzzleProvider.packs, on: today, calendar: calendar)
     }
 
-    /// The hero headline shown at `.largeTitle` weight. Intent-driven walls
-    /// keep their own specific headline; generic browse entry points lead with
-    /// the concrete outcome ("Unlock all 350+ Bible crosswords.").
+    private var contextPack: PuzzlePack? {
+        contextPackID.flatMap(puzzleProvider.pack(id:))
+    }
+
+    /// The entry point's own line where it has one, the page's promise where
+    /// it has nothing more specific to say.
     private var resolvedHeadline: String {
         let line = headlineText
-        if line == PremiumCopy.promise {
-            return PaywallSheetCopy.browseHeadline(catalogueFloor: catalogueFloor, hasLiveWeekly: hasLiveWeekly)
-        }
-        return line
+        return line == PremiumCopy.promise ? PaywallSheetCopy.headline : line
     }
 
-    /// The line directly beneath the hero headline, matched to the pack,
-    /// Journey, or entry point that opened the sheet.
-    private var resolvedSubhead: String {
-        if source == .weeklyDrop, let contextPackID,
-           let pack = puzzleProvider.pack(id: contextPackID), pack.isWeekly {
-            return "Finish \(pack.title), then get 3 new puzzles every Wednesday."
+    private var benefits: [String] {
+        let quest = contextQuestID.flatMap(puzzleProvider.quest(id:))
+        let collection = contextPack.map {
+            PaywallSheetCopy.Collection(kind: $0.isWeekly ? .set : .pack, count: puzzleProvider.puzzles(in: $0).count)
+        } ?? quest.map {
+            PaywallSheetCopy.Collection(kind: .journey, count: $0.puzzleIDs.count)
         }
-        if let contextPackID, let pack = puzzleProvider.pack(id: contextPackID) {
-            return "Unlock every crossword in \(pack.title), plus all \(catalogueFloor)+ puzzles in the library."
-        }
-        if let contextQuestID, let quest = puzzleProvider.quest(id: contextQuestID) {
-            return "Walk all \(quest.puzzleIDs.count) steps of \(quest.title), plus every pack and past puzzle."
-        }
-        if headlineText == PremiumCopy.promise {
-            return PaywallSheetCopy.browseSubhead(hasLiveWeekly: hasLiveWeekly)
-        }
-        return PaywallSheetCopy.wallSubhead(catalogueFloor: catalogueFloor, hasLiveWeekly: hasLiveWeekly)
+        return PaywallSheetCopy.benefits(
+            for: source, catalogueFloor: catalogueFloor, hasLiveWeekly: hasLiveWeekly, collection: collection
+        )
     }
 
     // MARK: - Purchase
 
-    /// The purchase bar as it sits in the bottom safe area: the plan, the
-    /// reassurance, the button and its terms, and the housekeeping links.
+    /// The purchase bar as it sits in the bottom safe area.
     private var pinnedPurchaseBar: some View {
         PaywallPlanBar(selectedID: $selectedID, plansExpanded: $plansExpanded, onBuy: buy)
         .padding(.horizontal, PaywallMetrics.margin)
@@ -280,7 +250,8 @@ struct PaywallView: View {
         // buys; uncapped it ran past them on a wide sheet (iPhone Duo open).
         .frame(maxWidth: 520)
         .frame(maxWidth: .infinity)
-        .padding(.top, Theme.Spacing.m)
+        // The page's own foot is the rest of the gap, clear of the bar's fade.
+        .padding(.top, Theme.Spacing.s)
         .padding(.bottom, Theme.Spacing.s)
         // Capped like the system's own bars: uncapped, the largest sizes grew
         // this pinned bar to half the sheet and left the offer it pays for a
@@ -418,6 +389,15 @@ enum PremiumCopy {
         return "Try \(offer.duration) free"
     }
 
+    /// The hint sheet's link. It names the trial only while the store has one
+    /// for this player, as `cardCTA` does. It said "Unlimited with Premium"
+    /// until 2026-12-22 and nobody had opened the paywall from it.
+    static func unlimitedHints(_ store: StoreService) -> String {
+        guard let yearly = store.yearly,
+              let offer = store.introOffer(for: yearly) else { return "Unlimited hints with Premium" }
+        return "Unlimited hints, free for \(offer.duration)"
+    }
+
     /// The archive's promise. Shared because the Library locked state and the
     /// paywall it opens (`source: "archive"`) are one tap apart — a different
     /// headline on each made a single journey look like two pitches.
@@ -516,11 +496,25 @@ private struct PinnedBar<Bar: View>: ViewModifier {
 
 /// Before iOS 26 the bar needs its own edge: the fill matches the canvas so
 /// it reads continuous with the page, and a hairline separates it from the
-/// content scrolling underneath. On 26 the system draws that edge.
+/// content scrolling underneath. On 26 the system draws that edge, over the
+/// same fill.
 private struct LegacyBarEdge: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
+            // Paper, not the system's blur: the benefits wait right under
+            // this bar, and showed through it as grey smears between the
+            // price and the button. The short fade gives the page an edge to
+            // go under; without it a headline stops mid-letter at large text.
             content
+                .background(Theme.background.ignoresSafeArea())
+                .overlay(alignment: .top) {
+                    LinearGradient(colors: [Theme.background.opacity(0), Theme.background],
+                                   startPoint: .top, endPoint: .bottom)
+                        .frame(height: Theme.Spacing.m)
+                        .offset(y: -Theme.Spacing.m)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
         } else {
             content
                 .background(Theme.background)
@@ -546,17 +540,6 @@ private struct LegacyOpaqueNavigationBar: ViewModifier {
             content
                 .toolbarBackground(.visible, for: .navigationBar)
                 .toolbarBackground(Theme.background, for: .navigationBar)
-        }
-    }
-}
-
-/// A firm edge under the top bar, where the system has one to give.
-private struct HardTopScrollEdge: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.scrollEdgeEffectStyle(.hard, for: .top)
-        } else {
-            content
         }
     }
 }

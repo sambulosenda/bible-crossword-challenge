@@ -550,8 +550,8 @@ struct RootView: View {
                 PacksView(profile: profile, path: $puzzlesPath)
                     .environment(\.scrollToTopSignal, puzzlesRetaps)
             }
-            // No Verses tab since 2026-10-13: it's pushed from Today's
-            // "Bible" row (see HomeView). About 1 in 20 actives used it in a
+            // No Verses tab since 2026-10-13: it's pushed from Profile's
+            // "Your Bible" row. About 1 in 20 actives used it in a
             // week; memory verses, its lead, were reached mostly from Today.
             // The HIG's standard symbol for Account, User and Profile.
             Tab("Profile", systemImage: "person.crop.circle", value: RootTab.profile) {
@@ -753,7 +753,10 @@ struct RootView: View {
         p.totalPuzzlesCompleted = 47
         // Today, so `Streaks.normalize` treats the streak as current and the
         // weekday row marks today rather than resetting the whole thing to 0.
-        p.lastCompletedDate = now
+        // `-uiSeedNothingToday`: the same player before today's first solve,
+        // so the newest solve is yesterday's.
+        let newest = ProcessInfo.processInfo.arguments.contains("-uiSeedNothingToday") ? 1 : 0
+        p.lastCompletedDate = calendar.date(byAdding: .day, value: -newest, to: now) ?? now
         p.bestSolveSeconds = 214
         p.noHintSolves = 9
         p.hardCompleted = 6
@@ -769,7 +772,7 @@ struct RootView: View {
         var ids = (1...12).map { String(format: "daily-%03d", $0) }
         ids += ["mini-001", "mini-003", "daily-014", "daily-004", "daily-013"]
         for (offset, id) in ids.enumerated() {
-            let day = calendar.date(byAdding: .day, value: -offset, to: now) ?? now
+            let day = calendar.date(byAdding: .day, value: -(offset + newest), to: now) ?? now
             let record = PuzzleRecord(puzzleID: id)
             record.isCompleted = true
             record.completedDate = day

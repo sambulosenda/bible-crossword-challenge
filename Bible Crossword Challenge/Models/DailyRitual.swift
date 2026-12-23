@@ -2,9 +2,10 @@
 //  DailyRitual.swift
 //  Bible Crossword Challenge
 //
-//  "Daily Bread": the three-minute ritual on Today — solve a puzzle, read the
-//  verse it came from, review one memory verse — with one ring that closes
-//  when all three are done. Growth & Award Plan, Bet 2 items 1–2.
+//  The day's memory verse on Today: solve a puzzle, then practice one verse.
+//  Growth & Award Plan, Bet 2 items 1–2. It was "Daily Bread", with reading
+//  the verse as a step in between, until 2026-12-22: the results screen
+//  already offers that.
 //
 //  Why: memory-verse players hold D7 near 50% against 8% for all installs,
 //  but the mode sat behind a row in Keep going (35 players opened it in the
@@ -13,9 +14,8 @@
 //  who have nothing on it yet.
 //
 //  Pure and derived, the `BibleJourney` pattern: beat one comes from today's
-//  completed records, beat three from `MemoryVerseStore`, and only beat two
-//  (reading the verse) needs a stored day — nothing else in the app records
-//  that a verse was read. No `PuzzleRecord`, no CloudKit schema change.
+//  completed records and beat two from `MemoryVerseStore`. Nothing of its own
+//  is stored: no `PuzzleRecord`, no CloudKit schema change.
 //
 
 import Foundation
@@ -23,44 +23,40 @@ import Foundation
 struct DailyRitual: Equatable {
 
     enum Beat: String, CaseIterable, Sendable {
-        case puzzle, verse, review
+        case puzzle, review
     }
 
-    /// The verse of a puzzle solved today — beat two. Never today's unsolved
+    /// The verse of a puzzle solved today. Never today's unsolved
     /// verse: it would spoil the answers (see `TodayHeader`).
     struct Verse: Equatable, Hashable, Identifiable {
         let reference: String
         let text: String
-        /// The puzzle it came from. Named on the card: three verses on Today
-        /// (the day's, the hero's and this one) read as one muddle without
-        /// it (2026-12-05).
+        /// The puzzle it came from. Named on the row: a second verse on Today
+        /// reads as a muddle without it (2026-12-05).
         var puzzleTitle: String? = nil
         var id: String { MemoryCloze.referenceKey(reference) }
     }
 
-    /// What beat three opens.
+    /// What beat two opens.
     enum Review: Equatable {
         /// A verse already on the shelf: due, new today, or the stalest.
         case practice(referenceKey: String, reference: String, isDue: Bool)
         /// Nothing on the shelf yet: today's verse becomes the first one.
         case learn(Verse)
-        /// Nothing on the shelf and no verse to start from yet — beat three
-        /// waits for beat one.
+        /// Nothing on the shelf and no verse to start from yet — it waits
+        /// for beat one.
         case waitingForVerse
         /// Nothing on the shelf and today's verse doesn't fit the memory
         /// grid: the list's starter verses instead.
         case choose
     }
 
-    let verse: Verse?
     let done: Set<Beat>
-    /// Nil once beat three is done today.
+    /// Nil once a verse has been practiced today.
     let review: Review?
 
     var isComplete: Bool { done.count == Beat.allCases.count }
     var doneCount: Int { done.count }
-    /// The beat the card points at: the first one not yet done.
-    var nextBeat: Beat? { Beat.allCases.first { !done.contains($0) } }
 
     // MARK: - Building
 
@@ -74,16 +70,13 @@ struct DailyRitual: Equatable {
 
     /// The ritual for `day` (any moment in it).
     ///
-    /// - Parameters:
-    ///   - solvesToday: puzzles completed on `day`. The latest one's verse is
-    ///     beat two — the verse "it came from".
-    ///   - verseReadDay: the day beat two was last done, if ever.
+    /// - Parameter solvesToday: puzzles completed on `day`. The latest one's
+    ///   verse is the one offered to a player with none on the shelf.
     @MainActor
     static func make(
         day: Date,
         calendar: Calendar = .current,
         solvesToday: [Solve],
-        verseReadDay: Date?,
         memory: MemoryVerseStore
     ) -> DailyRitual {
         let latest = solvesToday.max { $0.completedAt < $1.completedAt }
@@ -91,11 +84,6 @@ struct DailyRitual: Equatable {
 
         var done = Set<Beat>()
         if latest != nil { done.insert(.puzzle) }
-        // Only with a verse to have read: a stored day without a solve can't
-        // happen through the card, and mustn't close the ring if it did.
-        if verse != nil, let read = verseReadDay, calendar.isDate(read, inSameDayAs: day) {
-            done.insert(.verse)
-        }
         let practicedToday = memory.entries.contains {
             $0.lastPracticedAt.map { calendar.isDate($0, inSameDayAs: day) } ?? false
         }
@@ -109,12 +97,12 @@ struct DailyRitual: Equatable {
             guard let verse else { return .waitingForVerse }
             return MemoryCloze.isEligible(verseText: verse.text) ? .learn(verse) : .choose
         }()
-        return DailyRitual(verse: verse, done: done, review: review)
+        return DailyRitual(done: done, review: review)
     }
 
-    /// The one verse beat three reviews. In order:
+    /// The one verse beat two practices. In order:
     /// 1. a verse started today and never practised — the player just pressed
-    ///    "Learn it by heart" on beat two, and anything else would be a swap;
+    ///    Memorize on the results screen, and anything else would be a swap;
     /// 2. the most overdue verse due for review (spaced repetition);
     /// 3. an older verse never practised;
     /// 4. a learning verse, stalest first;

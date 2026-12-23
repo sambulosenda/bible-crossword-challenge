@@ -38,9 +38,9 @@ enum PieceByPieceStorage {
     }
 }
 
-// MARK: - Today row
+// MARK: - Row
 
-/// Today's row. Renders nothing when there is no round to play.
+/// Its row on More Games. Renders nothing when there is no round to play.
 struct PieceByPieceRow: View {
     @Environment(\.today) private var today
     @AppStorage(PieceByPieceStorage.progressKey) private var saved = Data()
@@ -51,13 +51,7 @@ struct PieceByPieceRow: View {
             let started = progress.map { $0.isSolved || !$0.placements.isEmpty } ?? false
             let subtitle = started ? progress?.summary ?? "" : "A crossword in pieces"
             NavigationLink(value: PieceByPieceRoute()) {
-                CoverRow(
-                    symbol: progress?.isSolved == true ? "checkmark" : "puzzlepiece.fill",
-                    tint: FeatureTint.daily,
-                    title: "Piece by Piece",
-                    subtitle: subtitle
-                )
-                .cardRowPadding()
+                GameRow(title: "Piece by Piece", detail: subtitle, isDone: progress?.isSolved == true)
             }
             .buttonStyle(PressableCardStyle())
             .accessibilityElement(children: .ignore)

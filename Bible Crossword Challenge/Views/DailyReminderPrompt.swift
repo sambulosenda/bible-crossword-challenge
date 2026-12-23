@@ -29,45 +29,51 @@ import SwiftUI
 /// show the same notification: the player agrees to a thing they have seen,
 /// rather than to "notifications".
 struct NotificationPreviewCard: View {
-    /// False for a player with no streak to keep: onboarding showed "keep
-    /// your streak alive" to someone ten seconds into the app (2026-11-11).
-    /// Their first reminder really is the plain "Today's puzzle is ready".
-    var mentionsStreak = true
+    /// The day-2 sheet's words by default; onboarding passes the reminder it
+    /// is about to schedule.
+    var title = "Bible Crossword"
+    var message = "Today’s puzzle is ready — keep your streak alive."
+    var fill: Color = Theme.surface
+
+    /// The app's own icon, as iOS draws it on the real thing. Read from the
+    /// bundle so it can't fall behind the one on the Home Screen.
+    private static let appIcon: UIImage? = {
+        let icons = Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any]
+        let primary = icons?["CFBundlePrimaryIcon"] as? [String: Any]
+        let files = primary?["CFBundleIconFiles"] as? [String]
+        return files?.last.flatMap { UIImage(named: $0) }
+    }()
 
     var body: some View {
         HStack(spacing: Theme.Spacing.m) {
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(LinearGradient(
-                    colors: [Color(red: 0.29, green: 0.47, blue: 0.96),
-                             Color(red: 0.13, green: 0.25, blue: 0.78)],
-                    startPoint: .topLeading, endPoint: .bottomTrailing
-                ))
-                .frame(width: 38, height: 38)
-                .overlay {
-                    Image(systemName: "book.closed.fill")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(.white)
-                }
+            if let icon = Self.appIcon {
+                Image(uiImage: icon)
+                    .resizable()
+                    .frame(width: 38, height: 38)
+                    .clipShape(.rect(cornerRadius: 9, style: .continuous))
+                    .accessibilityHidden(true)
+            }
 
             VStack(alignment: .leading, spacing: 1) {
-                Text("Bible Crossword")
-                    .font(.footnote.weight(.semibold))
-                Text(mentionsStreak
-                     ? "Today’s puzzle is ready — keep your streak alive."
-                     : "Today’s puzzle is ready.")
+                // "now" on the title's line, as iOS sets it, so the message
+                // has the card's full width.
+                HStack(alignment: .firstTextBaseline) {
+                    Text(title)
+                        .font(.footnote.weight(.semibold))
+                    Spacer(minLength: Theme.Spacing.s)
+                    Text("now")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
+                Text(message)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            Spacer(minLength: 0)
-
-            Text("now")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
         }
         .padding(Theme.Spacing.m)
-        .elevatedCard(cornerRadius: 18)
+        .elevatedCard(fill: fill, cornerRadius: 18)
     }
 }
 
@@ -302,117 +308,6 @@ struct ReminderAskRow: View {
         }
         // Mid-play, so "now" is the play hour the button should offer — see
         // `seedSuggestionIfUnset`.
-        .onAppear { ReminderTime.seedSuggestionIfUnset() }
-    }
-
-    private func enable() {
-        working = true
-        Task {
-            let granted = await ReminderOptIn.enable(
-                source: surface.rawValue, profile: profile,
-                notifications: notifications, analytics: analytics,
-                minutes: reminderMinutes
-            )
-            if granted { remindersEnabled = true }
-            working = false
-            onFinish()
-        }
-    }
-}
-
-// MARK: - Inline ask card
-
-/// Today's form of the ask, where the streak card used to stand: one row on
-/// its own card — a bell, the time, why, Turn on and a close. It was a card
-/// with a kicker, a headline, a mock notification and a full-width pill
-/// (2026-10-24): the tallest thing on Today for one yes/no question. The
-/// completion screen uses `ReminderAskRow` inside its scorecard instead.
-struct ReminderAskCard: View {
-    let profile: PlayerProfile
-    let surface: ReminderAsk.Surface
-    /// Called once the ask is answered either way, so the owner can remove the
-    /// card. Impressions are recorded by the owner when it decides to show.
-    let onFinish: () -> Void
-
-    @Environment(\.analytics) private var analytics
-    @Environment(\.notifications) private var notifications
-    @AppStorage("remindersEnabled") private var remindersEnabled = false
-    @AppStorage("reminderMinutes") private var reminderMinutes = ReminderTime.defaultMinutes
-    @State private var working = false
-
-    private var reminderTimeText: String {
-        ReminderTime.date(fromMinutes: reminderMinutes)
-            .formatted(date: .omitted, time: .shortened)
-    }
-
-    /// The reason, in the player's own numbers when there are any. Short
-    /// enough to stay on one line beside the button on a 17e.
-    private var why: String {
-        let streak = profile.currentStreak
-        // A non-breaking hyphen, so a wrap never leaves "12-" on its own.
-        return streak >= 2 ? "For your \(streak)\u{2011}day streak" : "Before the day runs out"
-    }
-
-    var body: some View {
-        HStack(spacing: Theme.Spacing.s) {
-            RowIcon(symbol: "bell.fill", tint: FeatureTint.streak)
-
-            VStack(alignment: .leading, spacing: 1) {
-                // "Daily", not a bare time: "Remind me at 21:00" shown at
-                // 21:17 read as a time already gone (2026-12-05). True at
-                // any hour, so no clock in the body.
-                Text("Remind me daily at \(reminderTimeText)")
-                    .font(.subheadline.weight(.semibold))
-                Text(why)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-
-            Button {
-                enable()
-            } label: {
-                Group {
-                    if working {
-                        ProgressView().tint(.white)
-                    } else {
-                        Text("Turn on")
-                    }
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, Theme.Spacing.s + 4)
-                .padding(.vertical, 7)
-                .background(Theme.accent, in: .capsule)
-            }
-            .buttonStyle(.plain)
-            .disabled(working)
-            .accessibilityLabel("Remind me daily at \(reminderTimeText)")
-            .accessibilityHint("Asks for notification permission")
-
-            // The decline, as the other asks' "Not now" — logged the same.
-            Button {
-                analytics.log(.reminderDeclined(source: surface.rawValue))
-                onFinish()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 24, height: 44)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .disabled(working)
-            .accessibilityLabel("Not now")
-        }
-        .padding(.leading, Theme.Spacing.m)
-        .padding(.trailing, Theme.Spacing.s)
-        .padding(.vertical, Theme.Spacing.s)
-        .elevatedCard()
-        // The card shows mid-play, so "now" is the play hour the button
-        // should offer — see `seedSuggestionIfUnset`.
         .onAppear { ReminderTime.seedSuggestionIfUnset() }
     }
 

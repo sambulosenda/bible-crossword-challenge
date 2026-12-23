@@ -39,37 +39,39 @@ struct PackShelf<Content: View>: View {
     }
 }
 
-/// One cover on a shelf: the tall typographic cover, then the title and where
-/// the player stands, as Apple Books sets a shelf.
+/// One cover on a shelf: the cover with the collection's name on it, then
+/// where the player stands. The name is said once — under the cover too, it
+/// read "Advent, Advent" (Today and Puzzles alike since 2026-12-22).
 struct ShelfTile: View {
     let title: String
     let meta: String
+    /// Leads with the title (`PackCoverLabel(leadsWithTitle: true)`): nothing
+    /// else on the tile names the collection.
     let label: PackCoverLabel
-    /// The collection's first grid, drawn small on the cover.
+    /// The collection's first grid, drawn on the cover.
     var grid: [String]? = nil
+    let accent: Color
     let fallbackSymbol: String
     let isLocked: Bool
     var badge: PackBadge? = nil
 
-    /// 130 since 2026-11-03: at 190 the cover was mostly blank white, and
-    /// three Journeys filled the first screen.
-    @ScaledMetric(relativeTo: .title) private var coverHeight: CGFloat = 130
+    /// Room for a two-line name under the grid: at 162 those covers stood
+    /// taller than their neighbours and their last line shrank.
+    @ScaledMetric(relativeTo: .title) private var coverHeight: CGFloat = 180
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PackCover(
                 label: label,
                 grid: grid,
+                gridSide: 56,
+                accent: accent,
                 fallbackSymbol: fallbackSymbol,
                 isLocked: isLocked
             )
             .frame(height: coverHeight)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
                 if let badge { badge }
                 Text(meta)
                     .font(.footnote)

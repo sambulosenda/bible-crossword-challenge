@@ -368,6 +368,16 @@ struct HintTests {
 }
 
 struct AchievementTests {
+    /// Profile names the next badge with what earns it.
+    @Test func nextLineSaysWhatIsLeft() throws {
+        let p = PlayerProfile()
+        p.noHintSolves = 9
+        let purist = try #require(Achievements.all.first { $0.id == "purist" })
+        #expect(purist.nextLine(for: p) == "Purist: 1 to go")
+        let quickWit = try #require(Achievements.all.first { $0.id == "quick-wit" })
+        #expect(quickWit.nextLine(for: p) == "Quick Wit: under 5 min")
+    }
+
 
     @Test func puzzleThresholdsUnlock() {
         let p = PlayerProfile(totalPuzzlesCompleted: 5)

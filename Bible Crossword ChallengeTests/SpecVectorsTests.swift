@@ -206,10 +206,8 @@ struct SpecVectorsTests {
                 "maxCompletionAsks": ReminderAsk.maxCompletionAsks,
                 "surfaces": [
                     ReminderAsk.Surface.completion.rawValue,
-                    ReminderAsk.Surface.streakCard.rawValue,
                     ReminderAsk.Surface.returnDaySheet.rawValue,
                 ],
-                "streakCardFloor": 2,
             ],
             "reviewAsk": [
                 "milestones": ReviewAsk.milestones,
@@ -285,7 +283,7 @@ struct SpecVectorsTests {
         let events: [AnalyticsEvent] = [
         AnalyticsEvent.appOpen,
         .onboardingStep(index: 1, name: "welcome"),
-        .onboardingFirstSolve(solved: true, attempts: 2),
+        .onboardingFirstSolve(solved: true, attempts: 2, helped: true),
         .onboardingCompleted(solvedFirstClue: true),
         .dailyPuzzleStarted(puzzleID: "daily-001", isResume: false, source: "home"),
         .dailyPuzzleCompleted(puzzleID: "daily-001", seconds: 154),
@@ -352,8 +350,7 @@ struct SpecVectorsTests {
         .memoryVerseCompleted(reference: "John 3:16", level: 1, leveledUp: true, hintsUsed: 0, source: "list"),
         .memoryVerseMastered(reference: "John 3:16"),
         .dailyRitualShown(beatsDone: 1),
-        .dailyRitualBeatTapped(beat: "verse"),
-        .dailyRitualVerseRead(reference: "John 3:16", learned: true),
+        .dailyRitualBeatTapped(beat: "review"),
         .dailyRitualCompleted(lastBeat: "review"),
         .journeyOpened(source: "profile"),
         .achievementsOpened(source: "profile"),
@@ -672,26 +669,24 @@ struct SpecVectorsTests {
             description: "ReminderAsk.decide for each surface. `lastAskDaysAgo` null = never asked.",
             source: ["Models/ReminderAsk.swift"]
         )
-        struct S { let enabled: Bool; let undetermined: Bool; let total: Int; let streak: Int; let shown: Int; let streakShown: Bool; let lastDaysAgo: Int?; let session: Bool; let sheetShown: Bool; let install: Bool }
+        struct S { let enabled: Bool; let undetermined: Bool; let total: Int; let shown: Int; let lastDaysAgo: Int?; let session: Bool; let sheetShown: Bool; let install: Bool }
         let states: [S] = [
-            S(enabled: false, undetermined: true, total: 1, streak: 0, shown: 0, streakShown: false, lastDaysAgo: nil, session: false, sheetShown: false, install: false),
-            S(enabled: false, undetermined: true, total: 0, streak: 0, shown: 0, streakShown: false, lastDaysAgo: nil, session: false, sheetShown: false, install: false),
-            S(enabled: true, undetermined: true, total: 5, streak: 5, shown: 0, streakShown: false, lastDaysAgo: nil, session: false, sheetShown: false, install: false),
-            S(enabled: false, undetermined: false, total: 5, streak: 5, shown: 0, streakShown: false, lastDaysAgo: nil, session: false, sheetShown: false, install: false),
-            S(enabled: false, undetermined: true, total: 5, streak: 5, shown: 0, streakShown: false, lastDaysAgo: nil, session: true, sheetShown: false, install: false),
-            S(enabled: false, undetermined: true, total: 5, streak: 5, shown: 0, streakShown: false, lastDaysAgo: 0, session: false, sheetShown: false, install: false),
-            S(enabled: false, undetermined: true, total: 5, streak: 5, shown: 0, streakShown: false, lastDaysAgo: 1, session: false, sheetShown: false, install: false),
-            S(enabled: false, undetermined: true, total: 5, streak: 5, shown: 2, streakShown: false, lastDaysAgo: 1, session: false, sheetShown: false, install: false),
-            S(enabled: false, undetermined: true, total: 5, streak: 5, shown: 3, streakShown: false, lastDaysAgo: 1, session: false, sheetShown: false, install: false),
-            S(enabled: false, undetermined: true, total: 5, streak: 1, shown: 3, streakShown: false, lastDaysAgo: 1, session: false, sheetShown: false, install: false),
-            S(enabled: false, undetermined: true, total: 5, streak: 2, shown: 3, streakShown: true, lastDaysAgo: 1, session: false, sheetShown: false, install: false),
-            S(enabled: false, undetermined: true, total: 1, streak: 0, shown: 0, streakShown: false, lastDaysAgo: nil, session: false, sheetShown: false, install: true),
-            S(enabled: false, undetermined: true, total: 1, streak: 0, shown: 0, streakShown: false, lastDaysAgo: nil, session: false, sheetShown: true, install: false),
+            S(enabled: false, undetermined: true, total: 1, shown: 0, lastDaysAgo: nil, session: false, sheetShown: false, install: false),
+            S(enabled: false, undetermined: true, total: 0, shown: 0, lastDaysAgo: nil, session: false, sheetShown: false, install: false),
+            S(enabled: true, undetermined: true, total: 5, shown: 0, lastDaysAgo: nil, session: false, sheetShown: false, install: false),
+            S(enabled: false, undetermined: false, total: 5, shown: 0, lastDaysAgo: nil, session: false, sheetShown: false, install: false),
+            S(enabled: false, undetermined: true, total: 5, shown: 0, lastDaysAgo: nil, session: true, sheetShown: false, install: false),
+            S(enabled: false, undetermined: true, total: 5, shown: 0, lastDaysAgo: 0, session: false, sheetShown: false, install: false),
+            S(enabled: false, undetermined: true, total: 5, shown: 0, lastDaysAgo: 1, session: false, sheetShown: false, install: false),
+            S(enabled: false, undetermined: true, total: 5, shown: 2, lastDaysAgo: 1, session: false, sheetShown: false, install: false),
+            S(enabled: false, undetermined: true, total: 5, shown: 3, lastDaysAgo: 1, session: false, sheetShown: false, install: false),
+            S(enabled: false, undetermined: true, total: 1, shown: 0, lastDaysAgo: nil, session: false, sheetShown: false, install: true),
+            S(enabled: false, undetermined: true, total: 1, shown: 0, lastDaysAgo: nil, session: false, sheetShown: true, install: false),
         ]
         for (i, s) in states.enumerated() {
             let state = ReminderAsk.State(
                 remindersEnabled: s.enabled, permissionUndetermined: s.undetermined, totalCompleted: s.total,
-                currentStreak: s.streak, completionAsksShown: s.shown, streakAskShown: s.streakShown,
+                completionAsksShown: s.shown,
                 lastAskDay: s.lastDaysAgo.map { utc.startOfDay(for: daysAgo($0)) }, askedThisSession: s.session,
                 returnDaySheetShown: s.sheetShown, isInstallDay: s.install, now: fixedNow, calendar: utc
             )
@@ -699,13 +694,12 @@ struct SpecVectorsTests {
                 name: "state \(i)",
                 given: [
                     "remindersEnabled": s.enabled, "permissionUndetermined": s.undetermined, "totalCompleted": s.total,
-                    "currentStreak": s.streak, "completionAsksShown": s.shown, "streakAskShown": s.streakShown,
+                    "completionAsksShown": s.shown,
                     "lastAskDaysAgo": s.lastDaysAgo ?? NSNull(), "askedThisSession": s.session,
                     "returnDaySheetShown": s.sheetShown, "isInstallDay": s.install,
                 ],
                 expect: [
                     ReminderAsk.Surface.completion.rawValue: ReminderAsk.decide(.completion, state),
-                    ReminderAsk.Surface.streakCard.rawValue: ReminderAsk.decide(.streakCard, state),
                     ReminderAsk.Surface.returnDaySheet.rawValue: ReminderAsk.decide(.returnDaySheet, state),
                 ]
             ))

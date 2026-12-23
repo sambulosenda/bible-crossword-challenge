@@ -18,8 +18,8 @@ struct LetterKeyboardView: View {
     var onTogglePencil: (() -> Void)? = nil
     /// The game's keys: white (grey in dark) on the system-grey keyboard bed the
     /// call site lays under the clue strip and the pad, with grey function
-    /// keys, as the system keyboard sets them. Off, the pad keeps grey keys
-    /// on whatever surface it sits on (onboarding, memory practice).
+    /// keys, as the system keyboard sets them. Off, the pad's white keys sit
+    /// straight on the page, which is every screen since 2026-11-04.
     var onBed = false
 
     @State private var lastKeyTick = 0
@@ -38,8 +38,10 @@ struct LetterKeyboardView: View {
     /// pushed the grid off the bottom of the screen.
     private var cappedKeyHeight: CGFloat { min(onBed ? bedKeyHeight : keyHeight, Self.maxKeyHeight) }
 
-    /// Key height at the default text size, off the bed.
-    static let baseKeyHeight: CGFloat = 46
+    /// Key height at the default text size, off the bed. 46 until 2026-12-22,
+    /// over 16pt of empty page; the keys took that. Not much taller: at 58
+    /// the pad stopped reading as a keyboard (2026-10-25).
+    static let baseKeyHeight: CGFloat = 50
     static let maxKeyHeight: CGFloat = 60
     static let rowCount = 3
 
@@ -72,7 +74,7 @@ struct LetterKeyboardView: View {
         .padding(.top, onBed ? Theme.Spacing.s + 2 : Theme.Spacing.m)
         // On the bed the home indicator's safe area under the keys is margin
         // enough; 16pt more over it read as an empty band of bed (2026-10-24).
-        .padding(.bottom, onBed ? Theme.Spacing.xs : Theme.Spacing.m)
+        .padding(.bottom, onBed ? Theme.Spacing.xs : Theme.Spacing.s)
         // On iPad the keys stop growing at a hand's width — a Q stretched to
         // an eighth of a 13" screen stops reading as a key. The outer frame
         // keeps the view full-width so a call site's background still spans.
@@ -163,8 +165,8 @@ private struct KeyButtonStyle: ButtonStyle {
                 in: .rect(cornerRadius: 8)
             )
             // The system key's lower edge: a hairline of shade that lifts the
-            // key off the bed. On a slab there is no bed to lift off.
-            .shadow(color: .black.opacity(onBed ? 0.3 : 0), radius: 0, y: 1)
+            // key off the bed, and more softly off the page.
+            .shadow(color: .black.opacity(onBed ? 0.3 : 0.12), radius: 0, y: 1)
             .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
             // Asymmetric: the depress lands instantly (nil animation on press-in —
             // the frame the user is watching most), the release settles over a
@@ -179,6 +181,6 @@ private struct KeyButtonStyle: ButtonStyle {
             // letter face — the system keyboard's own swap.
             return isPressed == isFunction ? Theme.keyFace : Theme.keyFaceAlt
         }
-        return isPressed ? Color(.systemGray3) : Color(.secondarySystemBackground)
+        return isPressed ? Color(.systemGray3) : Theme.padKey
     }
 }

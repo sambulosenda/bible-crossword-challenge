@@ -22,12 +22,14 @@ struct CoverRow: View {
     let subtitle: String
     /// 0...1 when the row has a count to fill; nil draws no bar.
     var progress: Double? = nil
+    var showsChevron = true
 
     /// The cover's side. Fixed, with the glyph capped like `RowIcon`'s, so a
     /// large text size grows the text column rather than the artwork.
     static let coverSide: CGFloat = 52
 
     @Environment(\.rowIconsNeutral) private var neutral
+    @Environment(\.coverRowsCompact) private var compact
 
     var body: some View {
         HStack(spacing: Theme.Spacing.m) {
@@ -41,20 +43,20 @@ struct CoverRow: View {
                 // hues on one screen. Blue is for actions only.
                 accent: neutral ? Color.secondary : tint,
                 isLocked: false,
-                side: Self.coverSide,
-                font: .title3,
-                cornerRadius: 12
+                side: compact ? RowIcon.side : Self.coverSide,
+                font: compact ? .body : .title3,
+                cornerRadius: compact ? 9 : 12
             )
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            VStack(alignment: .leading, spacing: compact ? 2 : Theme.Spacing.xs) {
                 Text(title)
-                    .font(.headline)
+                    .font(compact ? .subheadline.weight(.semibold) : .headline)
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(subtitle)
-                    .font(.subheadline)
+                    .font(compact ? .footnote : .subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let progress {
@@ -66,12 +68,14 @@ struct CoverRow: View {
 
             Spacer(minLength: 0)
 
-            // Every caller opens something. Without the system chevron the
+            // Off only for a row that's done. Without the system chevron the
             // rows read as information, not as places to go (2026-11-04).
-            Image(systemName: "chevron.forward")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
+            if showsChevron {
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
@@ -81,7 +85,7 @@ struct CoverRow: View {
 #Preview {
     VStack(spacing: Theme.Spacing.m) {
         CoverRow(symbol: "leaf", tint: .green, title: "Beginnings",
-                 subtitle: "Step 3 of 5 is ready", progress: 0.4)
+                 subtitle: "2 of 5 done", progress: 0.4)
         CoverRow(symbol: "brain.fill", tint: .indigo, title: "Memory verses",
                  subtitle: "Pick one from a puzzle you solved")
     }

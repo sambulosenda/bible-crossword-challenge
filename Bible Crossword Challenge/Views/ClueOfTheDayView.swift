@@ -36,9 +36,9 @@ enum ClueOfTheDayStorage {
     }
 }
 
-// MARK: - Today row
+// MARK: - Row
 
-/// Today's row. Renders nothing when there is no round to play.
+/// Its row on More Games. Renders nothing when there is no round to play.
 struct ClueOfTheDayRow: View {
     @Environment(\.today) private var today
     @AppStorage(ClueOfTheDayStorage.progressKey) private var saved = Data()
@@ -48,13 +48,7 @@ struct ClueOfTheDayRow: View {
             let progress = ClueOfTheDayStorage.decode(saved).flatMap { $0.belongs(to: round, on: today) ? $0 : nil }
             let subtitle = progress?.summary(clueCount: round.clues.count) ?? "One answer, \(round.clues.count) clues"
             NavigationLink(value: ClueOfTheDayRoute()) {
-                CoverRow(
-                    symbol: progress?.outcome == .solved ? "checkmark" : "questionmark",
-                    tint: FeatureTint.daily,
-                    title: "Clue of the Day",
-                    subtitle: subtitle
-                )
-                .cardRowPadding()
+                GameRow(title: "Clue of the Day", detail: subtitle, isDone: progress?.outcome == .solved)
             }
             .buttonStyle(PressableCardStyle())
             .accessibilityElement(children: .ignore)
@@ -167,7 +161,6 @@ struct ClueOfTheDayView: View {
         return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Text(game.isFinished ? "The clues" : "Clue \(shown.count) of \(game.round.clues.count)")
                 .sectionHeader()
-                .padding(.horizontal, Theme.Spacing.m)
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(shown.enumerated()), id: \.offset) { index, clue in
                     if index > 0 { Divider().padding(.leading, Theme.Spacing.m) }

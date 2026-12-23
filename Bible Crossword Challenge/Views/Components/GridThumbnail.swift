@@ -26,10 +26,20 @@ struct GridThumbnail: View {
     /// a puzzle padded with blocks down one side otherwise centres its *canvas*
     /// and hangs the puzzle off to the side, which inside a disc reads as a bug.
     var cropsToContent: Bool = false
+    /// Cells drawn in `filledTint` instead, keyed "row,column" as
+    /// `PuzzleRecord.entries` is: the letters a player has in so far, without
+    /// saying which letters.
+    var filled: Set<String> = []
+    var filledTint: Color = .primary
 
     var body: some View {
         Canvas { context, size in
+            let bounds = cropsToContent ? Self.contentBounds(self.grid) : nil
             let grid = cropsToContent ? Self.cropped(self.grid) : self.grid
+            // Entries are keyed on the authored grid, so a cropped one is
+            // read from where its corner was.
+            let firstRow = bounds?.rows.lowerBound ?? 0
+            let firstColumn = bounds?.columns.lowerBound ?? 0
             let rows = grid.count
             let columns = grid.map(\.count).max() ?? 0
             guard rows > 0, columns > 0 else { return }
@@ -43,13 +53,14 @@ struct GridThumbnail: View {
 
             for (row, line) in grid.enumerated() {
                 for (column, character) in line.enumerated() where character != "." {
+                    let isFilled = filled.contains("\(row + firstRow),\(column + firstColumn)")
                     let rect = CGRect(
                         x: originX + CGFloat(column) * cell,
                         y: originY + CGFloat(row) * cell,
                         width: dot,
                         height: dot
                     )
-                    context.fill(Path(roundedRect: rect, cornerRadius: dot / 4), with: .color(tint))
+                    context.fill(Path(roundedRect: rect, cornerRadius: dot / 4), with: .color(isFilled ? filledTint : tint))
                 }
             }
         }
@@ -59,18 +70,22 @@ struct GridThumbnail: View {
 
     /// The grid trimmed to the bounding box of its playable cells.
     static func cropped(_ rows: [String]) -> [String] {
-        let cells = rows.map(Array.init)
-        let filled = cells.enumerated().flatMap { row, line in
+        guard let bounds = contentBounds(rows) else { return rows }
+        return rows.map(Array.init)[bounds.rows].map { line in
+            String(bounds.columns.map { line.indices.contains($0) ? line[$0] : "." })
+        }
+    }
+
+    /// Where the playable cells sit in the authored grid. Nil with none.
+    static func contentBounds(_ rows: [String]) -> (rows: ClosedRange<Int>, columns: ClosedRange<Int>)? {
+        let playable = rows.map(Array.init).enumerated().flatMap { row, line in
             line.enumerated().compactMap { column, character in
                 character == "." ? nil : (row, column)
             }
         }
-        guard let firstRow = filled.map(\.0).min(), let lastRow = filled.map(\.0).max(),
-              let firstColumn = filled.map(\.1).min(), let lastColumn = filled.map(\.1).max()
-        else { return rows }
-
-        return cells[firstRow...lastRow].map { line in
-            String((firstColumn...lastColumn).map { line.indices.contains($0) ? line[$0] : "." })
-        }
+        guard let firstRow = playable.map(\.0).min(), let lastRow = playable.map(\.0).max(),
+              let firstColumn = playable.map(\.1).min(), let lastColumn = playable.map(\.1).max()
+        else { return nil }
+        return (firstRow...lastRow, firstColumn...lastColumn)
     }
 }

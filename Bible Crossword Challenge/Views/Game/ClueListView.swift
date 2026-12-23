@@ -237,7 +237,7 @@ struct ClueListView: View {
                     .font(.caption2.weight(.semibold))
             }
             .font(.caption)
-            .foregroundStyle(Theme.accent)
+            .foregroundStyle(Theme.accentText)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

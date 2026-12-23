@@ -18,9 +18,7 @@ struct ReminderAskTests {
             remindersEnabled: false,
             permissionUndetermined: true,
             totalCompleted: 1,
-            currentStreak: 2,
             completionAsksShown: 0,
-            streakAskShown: false,
             lastAskDay: nil,
             askedThisSession: false
         )
@@ -28,13 +26,13 @@ struct ReminderAskTests {
 
     @Test func eligibleStateAsksOnBothSurfaces() {
         #expect(ReminderAsk.decide(.completion, eligible()))
-        #expect(ReminderAsk.decide(.streakCard, eligible()))
+        #expect(ReminderAsk.decide(.returnDaySheet, eligible()))
     }
 
     @Test func silentOnceRemindersEnabled() {
         var s = eligible(); s.remindersEnabled = true
         #expect(!ReminderAsk.decide(.completion, s))
-        #expect(!ReminderAsk.decide(.streakCard, s))
+        #expect(!ReminderAsk.decide(.returnDaySheet, s))
     }
 
     @Test func silentOnceSystemPromptSpent() {
@@ -42,14 +40,14 @@ struct ReminderAskTests {
         // path for denied is the Profile toggle, not another prompt.
         var s = eligible(); s.permissionUndetermined = false
         #expect(!ReminderAsk.decide(.completion, s))
-        #expect(!ReminderAsk.decide(.streakCard, s))
+        #expect(!ReminderAsk.decide(.returnDaySheet, s))
     }
 
     @Test func oneAskPerDayAcrossSurfaces() {
         var s = eligible()
         s.lastAskDay = s.calendar.startOfDay(for: s.now)
         #expect(!ReminderAsk.decide(.completion, s))
-        #expect(!ReminderAsk.decide(.streakCard, s))
+        #expect(!ReminderAsk.decide(.returnDaySheet, s))
 
         // Yesterday's ask doesn't block today.
         s.lastAskDay = s.calendar.date(byAdding: .day, value: -1, to: s.now)
@@ -59,7 +57,7 @@ struct ReminderAskTests {
     @Test func oneAskPerSession() {
         var s = eligible(); s.askedThisSession = true
         #expect(!ReminderAsk.decide(.completion, s))
-        #expect(!ReminderAsk.decide(.streakCard, s))
+        #expect(!ReminderAsk.decide(.returnDaySheet, s))
     }
 
     @Test func completionAsksStopAfterCap() {
@@ -73,20 +71,6 @@ struct ReminderAskTests {
     @Test func completionNeedsASolve() {
         var s = eligible(); s.totalCompleted = 0
         #expect(!ReminderAsk.decide(.completion, s))
-    }
-
-    @Test func streakAskNeedsAStreakWorthProtecting() {
-        var s = eligible(); s.currentStreak = 1
-        #expect(!ReminderAsk.decide(.streakCard, s))
-        s.currentStreak = 2
-        #expect(ReminderAsk.decide(.streakCard, s))
-    }
-
-    @Test func streakAskIsOnceEver() {
-        var s = eligible(); s.streakAskShown = true
-        #expect(!ReminderAsk.decide(.streakCard, s))
-        // But the completion surface is unaffected by the streak flag.
-        #expect(ReminderAsk.decide(.completion, s))
     }
 
     // MARK: - Return-day sheet

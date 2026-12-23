@@ -79,6 +79,17 @@ enum Theme {
         })
     }
 
+    /// The accent for small type: caption and footnote lines, the Verse pill.
+    /// The system blue is 3.5:1 on white and 2.8:1 on its own tint, short of
+    /// the 4.5:1 that text this size needs (2026-12-23). This is 5.9:1 and
+    /// 4.7:1; in dark, 6:1 and 4.9:1. Buttons, fills and borders keep `accent`.
+    static let accentText = adaptive(
+        light: rgb(0x0062C4),
+        lightHighContrast: rgb(0x004A99),
+        dark: rgb(0x409CFF),
+        darkHighContrast: rgb(0x70BAFF)
+    )
+
     /// The rim on celebration badges (solve, achievement, freeze). One token so
     /// the three badges can't drift apart, and darker on paper so the gold still
     /// reads against a light background.
@@ -160,14 +171,29 @@ enum Theme {
     /// — a block is a tile of its own, a step down from the squares — without
     /// half the board being solid black. Increased contrast deepens it; in
     /// dark it sinks below the squares toward the black ground.
+    ///
+    /// The middle of two tries (2026-12-22): at #E1E1E6 a block and a square
+    /// were 1.3:1 apart and the board read as one pale sheet; at #C7C7CC the
+    /// squares nobody can use were the heaviest thing on the screen. Now
+    /// about 1.5:1, and past 3:1 under increased contrast.
     static let gridBlock = adaptive(
-        light: rgb(0xE1E1E6),
-        lightHighContrast: rgb(0xAEAEB2),
+        light: rgb(0xD1D1D6),
+        lightHighContrast: rgb(0x8E8E93),
         dark: rgb(0x141416),
         darkHighContrast: .black
     )
 
     // MARK: Game keyboard
+
+    /// A key on the page: white like the squares it fills, a lifted grey in
+    /// dark. It was `secondarySystemBackground`, which in light is the page's
+    /// own grey, so the letters floated with nothing to aim at (2026-12-22).
+    static let padKey = adaptive(
+        light: .white,
+        lightHighContrast: .white,
+        dark: rgb(0x2C2C2E),
+        darkHighContrast: rgb(0x3A3A3C)
+    )
 
     /// The bed the game's clue strip and keys sit on: the system keyboard's
     /// own grey (2026-10-24), so the entry area reads as the iPhone keyboard
@@ -511,12 +537,12 @@ private struct Kicker: ViewModifier {
 }
 
 enum CellPalette {
-    /// An empty square. One step up in dark (the tertiary grouped grey):
-    /// on the secondary grey, a square beside a near-black block was too
-    /// close in value for the board's shape to read.
+    /// An empty square. Two steps up in dark: on the secondary grey, and
+    /// then the tertiary (1.3:1), a square beside a near-black block was too
+    /// close in value for the board's shape to read. About 1.6:1 now.
     static let empty = Color(uiColor: UIColor { @Sendable trait in  // nonisolated: see `Theme.adaptive`
         (trait.userInterfaceStyle == .dark
-            ? UIColor.tertiarySystemGroupedBackground
+            ? UIColor.systemGray4
             : UIColor.secondarySystemGroupedBackground
         ).resolvedColor(with: trait)
     })

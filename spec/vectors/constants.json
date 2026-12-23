@@ -202,10 +202,8 @@
     },
     "reminderAsk" : {
       "maxCompletionAsks" : 3,
-      "streakCardFloor" : 2,
       "surfaces" : [
         "completion",
-        "streak_card",
         "prompt"
       ]
     },

@@ -43,6 +43,11 @@ struct ProfileView: View {
     @State private var booksExplored = 0
     @State private var journey: QuestLine?
     @State private var journeyProgress: QuestProgress?
+    /// The puzzle day one's card opens: Today's lead for a new player.
+    @State private var firstPuzzle: Puzzle?
+    /// Whether the verse list opens on verses from their own solves. Until
+    /// there is one it offers well-known verses instead.
+    @State private var hasOwnVerses = false
     @State private var showRename = false
     @State private var draftName = ""
     @State private var showChallengeHistory = false
@@ -76,6 +81,7 @@ struct ProfileView: View {
                 CardGroup(dividerInset: Theme.Spacing.m + CoverRow.coverSide + Theme.Spacing.m) {
                     journeyRow
                     badgesRow
+                    bibleRow
                     leaderboardRow
                 }
                 challengesSection
@@ -83,6 +89,7 @@ struct ProfileView: View {
             }
             .background(Theme.background)
             .navigationTitle("Profile")
+            .toolbarTitleDisplayMode(.inlineLarge)
             .onAppear(perform: refreshProgress)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -97,6 +104,9 @@ struct ProfileView: View {
             }
             .navigationDestination(for: MemoryPracticeRoute.self) { route in
                 MemoryPracticeView(referenceKey: route.referenceKey, source: route.source)
+            }
+            .navigationDestination(for: VersesRoute.self) { _ in
+                ReadView()
             }
             .navigationDestination(for: QuestRoute.self) { route in
                 QuestDetailView(quest: route.quest, profile: profile, source: route.source)
@@ -125,9 +135,10 @@ struct ProfileView: View {
 
     /// The initial on an ink disc, the name, and how long they've been here —
     /// on the paper, as the page's heading rather than a row in a card.
-    /// Without a name it says only that: the name is asked for at the first
-    /// challenge, where it's used, and a blue "Add your name" here read as a
-    /// chore on day one. A tap still edits it.
+    /// Without a name it says only that, at a row's size: as the title, a
+    /// date was the largest words on the page (2026-12-23). "Add name" waits
+    /// for the first solve; on day one it read as a chore. A tap edits it
+    /// either way.
     private var identityRow: some View {
         Button {
             // Starts empty for a player who never chose one, so they type a
@@ -141,12 +152,16 @@ struct ProfileView: View {
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(chosenName ?? membershipLine)
-                        .font(.title2.weight(.bold))
+                        .font(chosenName == nil ? .headline : .title2.weight(.bold))
                         .foregroundStyle(Color.primary)
                     if chosenName != nil {
                         Text(membershipLine)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
+                    } else if !isDayOne {
+                        Text("Add name")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.accent)
                     }
                 }
                 Spacer(minLength: 0)
@@ -196,7 +211,8 @@ struct ProfileView: View {
                     kicker: "Memory verse",
                     quote: "Choose a verse to carry with you this week.",
                     isInvitation: true,
-                    reference: "From any puzzle you solve",
+                    reference: hasOwnVerses
+                        ? "From the puzzles you've solved" : "Start with a well-known verse",
                     action: "Choose"
                 )
             }
@@ -236,7 +252,8 @@ struct ProfileView: View {
     // MARK: - Day one
 
     /// In place of the stats until the first solve: what the numbers will
-    /// be, and the way to start them.
+    /// be, and the way to start them. The same puzzle Today leads with: this
+    /// opened the full-size daily while Today offered a small, easy one.
     private var firstSolveCard: some View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: "flame.fill")
@@ -253,14 +270,15 @@ struct ProfileView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                if let daily = puzzleProvider.dailyPuzzle() {
-                    NavigationLink(value: daily) {
-                        Text("Play today's puzzle")
+                if let firstPuzzle {
+                    NavigationLink(value: firstPuzzle) {
+                        Text("Play your first puzzle")
                             .font(.body)
                             .foregroundStyle(Theme.accent)
                     }
                     .buttonStyle(.plain)
                     .padding(.top, Theme.Spacing.xs)
+                    .accessibilityIdentifier("profileFirstPuzzle")
                 }
             }
             Spacer(minLength: 0)
@@ -283,7 +301,7 @@ struct ProfileView: View {
                     tint: FeatureTint.journey,
                     title: progress.solved == 0 ? "Start a Journey" : journey.title,
                     // No bar (2026-11-04), as on Today: the subtitle says
-                    // "Step 3 of 7", and the bar was the one heavy mark here.
+                    // "3 of 7 done", and the bar was the one heavy mark here.
                     subtitle: journeySubtitle(journey, progress: progress)
                 )
                 .cardRowPadding()
@@ -293,9 +311,8 @@ struct ProfileView: View {
     }
 
     private func journeySubtitle(_ journey: QuestLine, progress: QuestProgress) -> String {
-        if progress.solved == 0 { return "\(journey.title) · one step a day" }
-        if progress.steppedToday { return "Step \(progress.solved) of \(progress.total) done · next one tomorrow" }
-        return QuestProgress.stepLine(progress)
+        if progress.solved == 0 { return "\(journey.title) · \(progress.total) steps" }
+        return QuestProgress.countLine(progress)
     }
 
     /// The badges, gold once there's one earned; before then, grey, naming
@@ -321,8 +338,25 @@ struct ProfileView: View {
         guard unlockedCount > 0 else {
             return next.map { "\($0.title) · \($0.detail)" } ?? "Solve puzzles to earn your first badge"
         }
-        let earned = "\(unlockedCount) of \(Achievements.all.count) earned"
-        return next.map { "\(earned) · next, \($0.title)" } ?? earned
+        let earned = "\(unlockedCount) of \(Achievements.all.count)"
+        return next.map { "\(earned) · \($0.nextLine(for: profile))" } ?? "\(earned) earned"
+    }
+
+    /// The Bible: search, reading, plans and the books map. The last row of
+    /// Today's "Keep going" until 2026-12-22.
+    private var bibleRow: some View {
+        NavigationLink(value: VersesRoute()) {
+            CoverRow(
+                symbol: "book",
+                tint: .secondary,
+                title: "Your Bible",
+                subtitle: "Read, search and reading plans"
+            )
+            .cardRowPadding()
+        }
+        .buttonStyle(PressableCardStyle())
+        .accessibilityHint("Opens search, reading and reading plans")
+        .accessibilityIdentifier("profileBible")
     }
 
     /// The standing way back to this week's Mini leaderboard — the only other
@@ -432,6 +466,14 @@ struct ProfileView: View {
             totalCompleted: profile.totalPuzzlesCompleted
         )
         journeyProgress = journey.map { QuestProgress(quest: $0, recordsByID: recordsByID) }
+        firstPuzzle = BeginnerPath.leadsToday(
+            provider: puzzleProvider, recordsByID: recordsByID,
+            totalCompleted: profile.totalPuzzlesCompleted
+        ) ? BeginnerPath.next(provider: puzzleProvider, recordsByID: recordsByID)
+          : puzzleProvider.dailyPuzzle()
+        hasOwnVerses = !memoryVerses.candidates(
+            completedPuzzleIDs: solved, puzzles: puzzleProvider.allPuzzles
+        ).isEmpty
     }
 
     /// The name the player chose, or nil while it is still the placeholder
@@ -473,12 +515,19 @@ private struct ProfileStatsRow: View {
     let versesLearned: Int
     let currentStreak: Int
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(spacing: 0) {
-            // The one number with somewhere to go: the map of books it
-            // counts. That map's only door was a card on the Read screen, two
-            // pushes from Today, and it was opened 0 times in the 30 days to
-            // 2026-11-24. The chevron marks it out from the two plain stats.
+        // Rows at accessibility sizes: in thirds of the width the labels
+        // broke in two, a chevron fell onto a line of its own, and the three
+        // numbers no longer lined up. AnyLayout keeps identity across the swap.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: Theme.Spacing.m))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
+        layout {
+            // The two numbers with somewhere to go, marked by a chevron. The
+            // map of books had one door, on the Read screen, and was opened 0
+            // times in the 30 days to 2026-11-24.
             NavigationLink {
                 JourneyView(source: "profile")
             } label: {
@@ -488,7 +537,14 @@ private struct ProfileStatsRow: View {
             .accessibilityHint("Shows the books of the Bible you have solved in")
             .accessibilityIdentifier("profileBooksExplored")
             Divider()
-            stat("\(versesLearned)", "Verses learned")
+            // Every verse, learned and learning: once one is on the go, the
+            // card above goes straight to practising it (2026-12-23).
+            NavigationLink(value: MemoryRoute(source: "profile_stat")) {
+                stat("\(versesLearned)", "Verses learned", opens: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Shows all your memory verses")
+            .accessibilityIdentifier("profileVersesLearned")
             Divider()
             stat("\(currentStreak)", "Day streak")
         }
@@ -498,30 +554,57 @@ private struct ProfileStatsRow: View {
     }
 
     private func stat(_ value: String, of total: String = "", _ label: String, opens: Bool = false) -> some View {
-        VStack(spacing: 2) {
-            (Text(value)
-                + Text(total)
-                    .font(.system(.headline, design: .rounded, weight: .semibold))
-                    .foregroundStyle(.secondary))
-                .font(.system(.title, design: .rounded, weight: .bold))
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            (opens
-                ? Text(label) + Text(" ") + Text(Image(systemName: "chevron.right")).fontWeight(.semibold)
-                : Text(label))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+        Group {
+            if typeSize.isAccessibilitySize {
+                HStack(spacing: Theme.Spacing.s) {
+                    Text(label)
+                        .font(.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: Theme.Spacing.s)
+                    number(value, of: total)
+                    // Kept, unseen, on the row that opens nothing, so the
+                    // numbers share one right edge.
+                    chevron
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .opacity(opens ? 1 : 0)
+                }
+                .padding(.horizontal, Theme.Spacing.m)
+            } else {
+                VStack(spacing: 2) {
+                    number(value, of: total)
+                    // A no-break space: a label that wraps takes its chevron
+                    // with it.
+                    (opens
+                        ? Text(label) + Text("\u{00A0}") + Text(chevron).fontWeight(.semibold).foregroundStyle(.tertiary)
+                        : Text(label))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, Theme.Spacing.xs)
+            }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, Theme.Spacing.xs)
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue(total.isEmpty ? value : "\(value) of \(total.dropFirst())")
+    }
+
+    private var chevron: Image { Image(systemName: "chevron.forward") }
+
+    private func number(_ value: String, of total: String) -> some View {
+        (Text(value)
+            + Text(total)
+                .font(.system(.headline, design: .rounded, weight: .semibold))
+                .foregroundStyle(.secondary))
+            .font(.system(.title, design: .rounded, weight: .bold))
+            .monospacedDigit()
+            .contentTransition(.numericText())
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
     }
 }
 

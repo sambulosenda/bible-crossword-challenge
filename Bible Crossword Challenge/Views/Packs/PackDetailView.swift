@@ -226,7 +226,8 @@ struct PackDetailView: View {
                 puzzle: next,
                 kicker: progress.solved > 0
                     ? "Puzzle \(index + 1) of \(progress.total) · \(progress.solved) solved"
-                    : "Puzzle \(index + 1) of \(progress.total)"
+                    : "Puzzle \(index + 1) of \(progress.total)",
+                filled: recordsByID[next.id]?.filledCells ?? []
             ) {
                 playButton(next, recordsByID: recordsByID, progress: progress)
             }
@@ -469,11 +470,10 @@ struct TrackRow<Accessory: View>: View {
     /// so the list reads as crosswords (2026-10-25). Journeys keep numbers:
     /// their order is the point.
     var grid: [String]? = nil
-    /// Lets a wide accessory drop under the detail when the row is too
-    /// narrow for it beside one-line text. A journey's "After step 2" took
-    /// 84pt of a folded Duo's row and broke "The Tower of Babel" over two
-    /// lines, with "· Medium" on a third.
-    var accessoryDropsBelow = false
+    /// A row whose turn hasn't come: its title steps back so the one to play
+    /// stands out. Softer ink, not a fade of the whole row, which read as
+    /// broken; still over 4.5:1.
+    var isWaiting = false
     @ViewBuilder let accessory: Accessory
 
     /// Where a list of these starts its dividers: under the title, past the
@@ -484,19 +484,6 @@ struct TrackRow<Accessory: View>: View {
     static var gridSide: CGFloat { 44 }
 
     var body: some View {
-        if accessoryDropsBelow {
-            // Beside the text while the title and detail each stay on one
-            // line; under the detail once they wouldn't.
-            ViewThatFits(in: .horizontal) {
-                row(accessoryBelow: false)
-                row(accessoryBelow: true)
-            }
-        } else {
-            row(accessoryBelow: false)
-        }
-    }
-
-    private func row(accessoryBelow: Bool) -> some View {
         HStack(spacing: Theme.Spacing.m) {
             if let grid {
                 // Grey on a pale wash, as every icon square in the app is set since
@@ -514,20 +501,14 @@ struct TrackRow<Accessory: View>: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.headline)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color.primary.opacity(isWaiting ? 0.6 : 1))
                     .fixedSize(horizontal: false, vertical: true)
                 Text(detail)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                if accessoryBelow {
-                    accessory
-                        .padding(.top, 2)
-                }
             }
             Spacer(minLength: 0)
-            if !accessoryBelow {
-                accessory
-            }
+            accessory
         }
         .cardRowPadding()
         .frame(maxWidth: .infinity, alignment: .leading)

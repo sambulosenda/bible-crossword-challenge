@@ -57,9 +57,8 @@ struct PacksView: View {
             }
             .background(Theme.background)
             .navigationTitle("Puzzles")
-            // Large, as Today's is: a tab root names itself at the top and
-            // hands the name to the bar on scroll.
-            .navigationBarTitleDisplayMode(.large)
+            // In the bar's own row, as Today's and Profile's are.
+            .toolbarTitleDisplayMode(.inlineLarge)
             .sheet(isPresented: $showPaywall) {
                 // `pack_locked` rather than a new label: the offer stands over
                 // the locked packs themselves, and a new source would move the
@@ -120,7 +119,7 @@ struct PacksView: View {
             recordsByID: recordsByID
         )
         let packLabels = Dictionary(
-            packs.map { ($0.id, PackCoverLabel(puzzles: puzzleProvider.puzzles(in: $0), title: $0.title)) },
+            packs.map { ($0.id, PackCoverLabel(puzzles: puzzleProvider.puzzles(in: $0), title: $0.title, leadsWithTitle: true)) },
             uniquingKeysWith: { a, _ in a }
         )
         // On each shelf: something to do first, locked after what's open,
@@ -250,6 +249,7 @@ struct PacksView: View {
             meta: meta,
             label: label ?? PackCoverLabel(puzzles: []),
             grid: puzzleProvider.puzzles(in: pack).first?.grid,
+            accent: pack.accent,
             fallbackSymbol: pack.coverSymbol,
             // No padlock while the free sample is unplayed: a lock over
             // "First one free" said two things at once (2026-12-05).
@@ -265,16 +265,15 @@ struct PacksView: View {
         let size = "\(progress.total) step\(progress.total == 1 ? "" : "s")"
         let meta = locked ? size
             : progress.isComplete ? "Complete"
-            // Solved, as a pack's tile counts: a step number here named a
-            // different step than the page did when steps were solved out
-            // of order, and the page owns which step is next.
-            : progress.solved > 0 ? "\(progress.solved) of \(progress.total) solved"
+            // As Today, Profile and the Journey's own page count.
+            : progress.solved > 0 ? QuestProgress.countLine(progress)
             : size
         return ShelfTile(
             title: quest.title,
             meta: meta,
-            label: PackCoverLabel(puzzles: puzzleProvider.puzzles(in: quest), title: quest.title),
+            label: PackCoverLabel(puzzles: puzzleProvider.puzzles(in: quest), title: quest.title, leadsWithTitle: true),
             grid: puzzleProvider.puzzles(in: quest).first?.grid,
+            accent: quest.accent,
             fallbackSymbol: quest.coverSymbol,
             isLocked: locked
         )
@@ -312,8 +311,8 @@ struct PacksView: View {
                     // numbers side by side ("312" here, "350+" there) read as
                     // a contradiction (2026-12-05).
                     subtitle: solved > 0
-                        ? "Daily, Mini and Sunday · \(solved) solved"
-                        : "Every daily, Mini and Sunday puzzle"
+                        ? "Daily, Mini, Weekly · \(solved) solved"
+                        : "Every Daily, Mini and Weekly puzzle"
                 )
                 .cardRowPadding()
             }

@@ -157,6 +157,11 @@ extension EnvironmentValues {
     /// On everywhere since 2026-11-02: a hue per feature put five colours on
     /// a screen. Blue is for actions; set false only where colour is status.
     @Entry var rowIconsNeutral = true
+
+    /// `CoverRow`s with a 36pt icon and the smaller type, the size of the
+    /// game rows. On for Today (2026-12-22), where three icon sizes and three
+    /// text edges down one page looked untidy.
+    @Entry var coverRowsCompact = false
 }
 
 struct RowIcon: View {

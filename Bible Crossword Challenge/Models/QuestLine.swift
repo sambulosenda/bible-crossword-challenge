@@ -49,8 +49,8 @@ struct QuestProgress: Hashable {
     /// Steps complete front to back for pacing, but the count is membership-
     /// based, so a puzzle solved earlier via the daily feed still counts.
     let currentIndex: Int?
-    /// A step of this quest was first completed today — the card swaps its
-    /// call to action for "back tomorrow" without ever locking the door.
+    /// A step of this quest was first completed today, so Today's hero doesn't
+    /// push another. Never a reason to say the next one waits: it doesn't.
     let steppedToday: Bool
 
     var isComplete: Bool { total > 0 && solved == total }

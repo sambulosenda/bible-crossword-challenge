@@ -3,7 +3,7 @@
 //  Bible Crossword Challenge
 //
 //  The Verses screen (the Read tab until 2026-10, a tab of its own until
-//  2026-10-13, now pushed from Today's "Bible" row): the verses the player is
+//  2026-10-13, now pushed from Profile's "Your Bible" row): the verses the player is
 //  making their own — memory verses due today first, then the verses their
 //  solved puzzles gave them — and below that the reader: resume, search, the
 //  book map and the whole Bible.
@@ -26,7 +26,7 @@
 import SwiftUI
 import SwiftData
 
-/// Pushes the Verses screen from Today's "Bible" row.
+/// Pushes the Verses screen from Profile's "Your Bible" row.
 struct VersesRoute: Hashable {}
 
 struct ReadView: View {

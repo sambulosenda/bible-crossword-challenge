@@ -52,6 +52,9 @@ struct OnboardingView: View {
     @Environment(\.analytics) private var analytics
     @Environment(\.puzzleProvider) private var puzzleProvider
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.today) private var today
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Hardware-keyboard focus for the first-solve page. The game screen takes
     /// typed letters (iPad, Bluetooth keyboards); the one puzzle a new player
@@ -74,6 +77,11 @@ struct OnboardingView: View {
     @State private var asksReminder = false
     @State private var didLogReminderAsk = false
     @State private var reminderWorking = false
+    /// The three times on offer, fixed when the page is built.
+    @State private var reminderChoices: [Int] = []
+    /// The reminder page is too short for the Lock Screen's clock, so it
+    /// shows the notification alone (iPhone SE).
+    @State private var shortReminderPage = false
 
     // Dismissal telemetry for the offer page, mirroring `PaywallView`'s. Every
     // exit from onboarding goes through `finish()`, so that is where the event
@@ -100,10 +108,13 @@ struct OnboardingView: View {
     /// puzzle, and once solved the clue and spare gaps give way to the
     /// verse — see `firstSolvePage`.
     @State private var shortSolvePage = false
-    /// The offer page's height above its plan bar, which decides how many
-    /// rows of the library wall it shows; 0 until the page is laid out.
+    /// The offer page's height above its purchase bar, which decides how tall
+    /// its covers are; 0 until the page is laid out.
     @State private var offerRoom: CGFloat = 0
     @State private var wrongAttempts = 0
+    /// The first letter has been filled in for a player who paused or guessed
+    /// wrong. It stays put: Delete and a second wrong guess leave it.
+    @State private var helped = false
     /// The offer is the last stop. Swiping back only reached a solved clue or
     /// an answered reminder, and left the offer without the ✕ (2026-12-06).
     /// `.scrollDisabled` doesn't stop a page TabView's swipe, so once the
@@ -162,7 +173,7 @@ struct OnboardingView: View {
             // happened rather than the order the handler is written.
             if oldPage == 1 && !didLogFirstSolve {
                 didLogFirstSolve = true
-                analytics.log(.onboardingFirstSolve(solved: solved, attempts: wrongAttempts))
+                analytics.log(.onboardingFirstSolve(solved: solved, attempts: wrongAttempts, helped: helped))
             }
             logStep(newPage)
             if newPage == reminderPage && !didLogReminderAsk {
@@ -196,6 +207,14 @@ struct OnboardingView: View {
         .onAppear {
             logStep(page)
         }
+        // Restarts on every key, so the letter only lands on an untouched
+        // clue. Not under VoiceOver, where ten seconds is still reading.
+        .task(id: [page, entries.count]) {
+            guard page == 1, !solved, !helped, entries.isEmpty, !voiceOverEnabled else { return }
+            try? await Task.sleep(for: .seconds(Self.helpSeconds))
+            guard !Task.isCancelled else { return }
+            giveFirstLetter()
+        }
         .task {
             // Warm the live App Store rating during page 1 so social proof is
             // already in memory before the player arrives at the offer page.
@@ -205,9 +224,7 @@ struct OnboardingView: View {
                 remindersEnabled: remindersEnabled,
                 permissionUndetermined: notifications.authorizationStatus == .notDetermined,
                 totalCompleted: profile.totalPuzzlesCompleted,
-                currentStreak: profile.currentStreak,
                 completionAsksShown: 0,
-                streakAskShown: false,
                 lastAskDay: reminderAskLastDay == 0 ? nil : Date(timeIntervalSinceReferenceDate: reminderAskLastDay),
                 askedThisSession: ReminderAskSession.asked
             ))
@@ -221,22 +238,10 @@ struct OnboardingView: View {
         .purchaseNoticeAlert(store)
     }
 
-    /// Plain paper on the setup pages; a warm gold wash only as the offer
-    /// arrives. The setup pages used a 10% accent wash too, and cool blue over
-    /// warm paper read as a grey smudge at the top of every screen rather than
-    /// as light.
+    /// Plain paper on every page. The offer had a warm gold wash until
+    /// 2026-12-22; beside the covers' own colours it read as a stain.
     private var canvas: some View {
-        ZStack(alignment: .top) {
-            Theme.background
-            RadialGradient(
-                colors: [page == lastPage ? Theme.badgeRim.opacity(0.10) : .clear, .clear],
-                center: .top,
-                startRadius: 0,
-                endRadius: 380
-            )
-            .animation(.easeInOut(duration: 0.5), value: page)
-        }
-        .ignoresSafeArea()
+        Theme.background.ignoresSafeArea()
     }
 
     /// The bar over the pages: on the solve page, a quiet Skip on the
@@ -266,24 +271,21 @@ struct OnboardingView: View {
                 .frame(height: 44)
             }
         }
-        .padding(.horizontal, onOffer ? Theme.Spacing.m : Theme.Spacing.l)
+        .padding(.horizontal, onOffer ? PaywallMetrics.margin : Theme.Spacing.l)
         .padding(.top, Theme.Spacing.s)
         .animation(.spring(duration: 0.35), value: page)
         .animation(.easeInOut, value: solved)
         .accessibilityElement(children: .contain)
     }
 
-    /// The offer page's bar, as the paywall sheet's (design canvas,
-    /// 2026-10-24): ✕ on the leading edge, Restore on the trailing one, each
-    /// in glass. No progress segments here — setup is over by this page, and
-    /// they went gold on it to say so, which the canvas doesn't need to.
+    /// The offer page's bar, as the paywall sheet's: the ✕ on the leading
+    /// edge, in glass, and nothing else. Restore is in the purchase bar's
+    /// links (2026-12-22).
     ///
     /// The ✕ is the paywall escape every player scans for. After the
     /// 2026-08-11 price increase, with no visible one, a third of everyone
     /// who reached this page quit the app on the spot (34% of reachers left
-    /// without ever playing, up from 6%). It exits to the free daily exactly
-    /// like the link under the button. Restore moved up from that link's
-    /// row, where it read as legal small print.
+    /// without ever playing, up from 6%). It exits to the free daily.
     private var offerBar: some View {
         HStack {
             Button {
@@ -298,18 +300,6 @@ struct OnboardingView: View {
             .accessibilityLabel("Close and continue with the free puzzle")
 
             Spacer(minLength: 0)
-
-            Button {
-                Task { await store.restore() }
-            } label: {
-                Text("Restore")
-                    .font(.body)
-                    .padding(.horizontal, Theme.Spacing.m)
-                    .frame(height: 44)
-                    .offerBarGlass(in: .capsule)
-            }
-            .buttonStyle(.plain)
-            .disabled(store.purchaseInFlight)
         }
         .foregroundStyle(.primary)
     }
@@ -356,8 +346,13 @@ struct OnboardingView: View {
             }
 
             VStack(spacing: Theme.Spacing.xs) {
-                Text(solved ? "1 Down · Solved" : "1 Down · try it")
-                    .kicker()
+                // The puzzle's own clue line (`ClueBarView.labelTail`), so the
+                // instruction reads the same on both screens. "Try it" told a
+                // first-time player nothing about how.
+                (Text("1 Down · ").foregroundStyle(.secondary) + clueInstruction)
+                    .font(.footnote.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .contentTransition(.opacity)
                 // On a short page the clue folds away once solved, as the
                 // welcome does: the verse under the word says it again, and on
                 // iPhone Duo closed its reference sat under Continue.
@@ -382,7 +377,7 @@ struct OnboardingView: View {
                 // own entrance carries it, so the cascade would double up.
                 animatesIn: false
             ) { tapped in
-                focus = tapped
+                if !isGift(tapped) { focus = tapped }
             }
             .modifier(Shake(travel: CGFloat(wrongAttempts)))
             // The solved word glowing gold is the celebration; the confetti
@@ -461,6 +456,11 @@ struct OnboardingView: View {
         }
     }
 
+    private var clueInstruction: Text {
+        if solved { return Text("Solved").foregroundStyle(.secondary) }
+        return Text(helped ? "One more letter" : "Tap a letter below").foregroundStyle(Theme.accentText)
+    }
+
     /// The payoff. Same shape as the verse card on the completion screen, so a
     /// player meets the app's one moment of ceremony before their first puzzle.
     /// The payoff, set on the paper like the completion screen's verse: the
@@ -498,25 +498,47 @@ struct OnboardingView: View {
     ///
     /// No progress line: the most the player can have solved by now is the
     /// tutorial clue, and a tally of one reads as a tally of nothing.
-    /// The reminder ask, between the solve and the offer. A bell, then the
-    /// notification itself, so
+    /// The reminder ask, between the solve and the offer: the notification
+    /// itself on a Lock Screen, then when to send it, so
     /// the player agrees to a thing they've seen rather than to
-    /// "notifications". The system prompt only follows "Remind me"; "Not now"
+    /// "notifications". Until 2026-12-22 it led with a bell and a time wheel,
+    /// and 78% of the players who reached it tapped "Not now". The system prompt only follows "Remind me"; "Not now"
     /// and a swipe both go on to the offer.
     private var reminderAskPage: some View {
         let active = page == reminderPage
-        return pageFrame(spacing: Theme.Spacing.xl, alignment: .upperThird) {
-            CelebrationBadge(systemImage: "bell.fill", tint: Theme.ink, markTint: Theme.onInk, size: 96, showsRim: false)
-                .entrance(active: active, delay: 0.05, reduceMotion: reduceMotion)
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: today) ?? today
+        // The reminder a yes schedules for tomorrow, word for word: nothing
+        // solved yet, so there is no streak to mention.
+        let reminder = NotificationService.reminderCopy(
+            dayOffset: 1, streak: 0, completedToday: false, projectedLapse: nil,
+            verse: NotificationService.verseLine(on: tomorrow, calendar: .current)
+        )
+        let example = Group {
+            if shortReminderPage || dynamicTypeSize.isAccessibilitySize {
+                NotificationPreviewCard(title: reminder.title, message: reminder.body)
+            } else {
+                ReminderLockScreen(
+                    minutes: reminderMinutes, day: tomorrow,
+                    title: reminder.title, message: reminder.body
+                )
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Example reminder: \(reminder.title). \(reminder.body)")
+        .entrance(active: active, delay: 0.05, reduceMotion: reduceMotion)
+        return pageFrame(spacing: Theme.Spacing.l, onVisibleHeight: { height in
+            shortReminderPage = height < Self.lockScreenRoom
+        }) {
+            if !dynamicTypeSize.isAccessibilitySize { example }
 
-            VStack(spacing: Theme.Spacing.s + 2) {
-                // Wraps rather than truncating: on a 17e it measured one
-                // word wider than the column.
-                Text("Same time tomorrow?")
-                    .font(.scripture(.largeTitle, weight: .semibold))
+            VStack(spacing: Theme.Spacing.s) {
+                // Asks when, not whether: the time is the useful part of the
+                // answer, and "Not now" is still one tap away.
+                Text("When would you like\ntomorrow’s puzzle?")
+                    .font(.scripture(shortReminderPage ? .title : .largeTitle, weight: .semibold))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text("One nudge a day, when tomorrow's puzzle is ready. Change the time or turn it off in Settings.")
+                Text("Change or stop it any time in Settings.")
                     .font(.body)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -524,51 +546,43 @@ struct OnboardingView: View {
             .multilineTextAlignment(.center)
             .entrance(active: active, delay: 0.14, reduceMotion: reduceMotion)
 
-            VStack(spacing: Theme.Spacing.m) {
-                NotificationPreviewCard(mentionsStreak: profile.currentStreak > 0)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("Example reminder: Today's puzzle is ready.")
-                // The time, picked here rather than taken as given (2026-10-25):
-                // a reminder at the wrong hour is the one most often turned
-                // off. As the return-day sheet sets it.
-                HStack {
-                    Text("Every day at")
-                        .font(.body)
-                    Spacer()
-                    DatePicker("Reminder time", selection: reminderTime, displayedComponents: .hourAndMinute)
-                        .labelsHidden()
-                }
-                .padding(.horizontal, Theme.Spacing.m)
-                .padding(.vertical, Theme.Spacing.s)
-                .elevatedCard()
-            }
+            ReminderTimeChoices(
+                choices: reminderChoices.isEmpty ? ReminderTime.choices(around: reminderMinutes) : reminderChoices,
+                minutes: $reminderMinutes
+            )
             .entrance(active: active, delay: 0.24, reduceMotion: reduceMotion)
+
+            // Last at the largest text sizes, where above the question it
+            // filled the screen and hid what was being asked.
+            if dynamicTypeSize.isAccessibilitySize { example }
         }
         // A first sitting, so "now" is the hour this player plays — see
-        // `seedSuggestionIfUnset`.
-        .onAppear { ReminderTime.seedSuggestionIfUnset() }
+        // `seedSuggestionIfUnset`. The three times are fixed once: worked out
+        // from the selection, tapping Morning would lose the player's own
+        // evening hour.
+        .onAppear {
+            ReminderTime.seedSuggestionIfUnset()
+            if reminderChoices.isEmpty {
+                reminderChoices = ReminderTime.choices(around: UserDefaults.standard.integer(forKey: "reminderMinutes"))
+            }
+        }
     }
 
-    private var reminderTime: Binding<Date> {
-        Binding(
-            get: { ReminderTime.date(fromMinutes: reminderMinutes) },
-            set: { reminderMinutes = ReminderTime.minutes(from: $0) }
-        )
-    }
-
-    /// The offer page (2026-12-05): the library wall, the solve, "Unlock all
-    /// 350+ Bible crosswords.", the rating, and the plan bar in `controls`.
+    /// The offer page: the paywall's own page, with its bar in `controls`.
     /// Top-aligned and scrolling: the plan and the button that buys it are in
     /// the controls, so nothing here has to sit on them.
     private var premiumPage: some View {
         let active = page == lastPage
         return pageFrame(spacing: 0, alignment: .top,
-                         padding: EdgeInsets(top: Theme.Spacing.s,
+                         padding: EdgeInsets(top: Theme.Spacing.m,
                                              leading: PaywallMetrics.margin,
                                              bottom: Theme.Spacing.m,
                                              trailing: PaywallMetrics.margin),
-                         onVisibleHeight: { offerRoom = $0 }) {
-            OnboardingOfferContent(solvedFirstClue: solved, room: max(0, offerRoom - Theme.Spacing.s))
+                         onVisibleHeight: { height in
+            // Opening the other plans takes room from the covers.
+            withAnimation(plansExpanded && !reduceMotion ? .snappy(duration: 0.3) : nil) { offerRoom = height }
+        }) {
+            OnboardingOfferContent(room: max(0, offerRoom - Theme.Spacing.m * 2))
             .entrance(active: active, delay: 0.05, reduceMotion: reduceMotion)
         }
     }
@@ -580,6 +594,13 @@ struct OnboardingView: View {
     /// iPhone Duo closed has about 390; an iPhone 17e about 520. Under it the
     /// page is short — see `shortSolvePage`.
     private static let welcomeRoom: CGFloat = 500
+    /// The room the reminder page needs for the Lock Screen, the question and
+    /// the three times without scrolling.
+    private static let lockScreenRoom: CGFloat = 540
+    /// How long an untouched clue waits before its first letter lands. One
+    /// more than the first puzzle's (`GameViewModel.firstLetterHelpSeconds`),
+    /// because the splash covers the first.
+    private static let helpSeconds = 9
 
     /// Every page shares one frame: scrollable (so a long clue or a large text
     /// size can never clip), centred, with the same gutters.
@@ -623,7 +644,7 @@ struct OnboardingView: View {
                 // Skip is in the bar above while unsolved — see `progressBar`.
                 if solved {
                     Button("Continue") { advance() }
-                        .buttonStyle(.pillProminent)
+                        .buttonStyle(.pillAccent)
                 }
 
             case lastPage:
@@ -635,13 +656,14 @@ struct OnboardingView: View {
                 } label: {
                     Group {
                         if reminderWorking {
-                            ProgressView().tint(Theme.onInk)
+                            ProgressView().tint(.white)
                         } else {
-                            Text("Remind me")
+                            Text("Remind me at \(reminderTimeText)")
+                                .multilineTextAlignment(.center)
                         }
                     }
                 }
-                .buttonStyle(.pillProminent)
+                .buttonStyle(.pillAccent)
                 .disabled(reminderWorking)
                 .accessibilityHint("Asks for notification permission")
                 // As quiet as the solve page's Skip: declining costs nothing, and the
@@ -657,16 +679,15 @@ struct OnboardingView: View {
 
             default:
                 Button("Continue") { advance() }
-                    .buttonStyle(.pillProminent)
+                    .buttonStyle(.pillAccent)
             }
         }
         // Match the page column above, so the CTA never grows wider than the
         // content it belongs to.
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)
-        // The offer page's column is 20pt in, the others' 24: at 24 the buy
-        // button sat 4pt inside the plan card it buys on each side.
-        .padding(.horizontal, page == lastPage ? Theme.Spacing.m + Theme.Spacing.xs : Theme.Spacing.l)
+        // The offer page's column is 20pt in, the others' 24.
+        .padding(.horizontal, page == lastPage ? PaywallMetrics.margin : Theme.Spacing.l)
         .padding(.top, Theme.Spacing.m)
         .padding(.bottom, Theme.Spacing.s)
         // Take the height these labels actually need instead of being
@@ -687,7 +708,7 @@ struct OnboardingView: View {
             // offer above has swapped to its premium badge; a buy button for
             // a product they own would only have StoreKit refuse it.
             Button("Continue") { finish(exit: .premiumContinue) }
-                .buttonStyle(.pillProminent)
+                .buttonStyle(.pillAccent)
         } else {
             // The top-left glass ✕ in `offerBar` is the visible escape (fixing
             // the earlier quit-on-page spike). Removing a second "Not now"
@@ -725,7 +746,7 @@ struct OnboardingView: View {
             entries[focus] = nil
             return
         }
-        if let previous = MiniCrossword.firstSolveBlanks.last(where: { entries[$0] != nil }) {
+        if let previous = MiniCrossword.firstSolveBlanks.last(where: { entries[$0] != nil && !isGift($0) }) {
             entries[previous] = nil
             focus = previous
         }
@@ -759,7 +780,26 @@ struct OnboardingView: View {
             // to work out which letter was wrong on a two-letter word.
             entries.removeAll()
             focus = blanks.first
+            // Two wrong letters and an empty grid is where a stuck player
+            // skipped. The first letter goes in, and one is left to find.
+            giveFirstLetter()
         }
+    }
+
+    /// Fills the word's first missing letter and moves on to the next.
+    private func giveFirstLetter() {
+        guard !solved, let first = MiniCrossword.firstSolveBlanks.first,
+              case .blank(let answer) = MiniCrossword.firstSolve[first.row][first.col] else { return }
+        entries[first] = answer
+        focus = nextBlank(after: first)
+        if !helped {
+            helped = true
+            AccessibilityNotification.Announcement("The next letter is \(answer). One more to find.").post()
+        }
+    }
+
+    private func isGift(_ point: MiniPoint) -> Bool {
+        helped && point == MiniCrossword.firstSolveBlanks.first
     }
 
     // MARK: - Flow
@@ -770,6 +810,10 @@ struct OnboardingView: View {
         var next = page == 1 ? reminderPage : page + 1
         if next == reminderPage && !showsReminderPage { next = lastPage }
         withAnimation { page = next }
+    }
+
+    private var reminderTimeText: String {
+        ReminderTime.date(fromMinutes: reminderMinutes).formatted(date: .omitted, time: .shortened)
     }
 
     private func enableReminder() {

@@ -252,6 +252,9 @@ struct CellView: View, Equatable {
 
     private var accessibilityValue: String {
         guard let entry = cell.entry else { return "Empty" }
+        // A given letter is locked, which the player should hear before they
+        // try to type over it.
+        if cell.isGift { return "\(String(entry)), given" }
         let letter = cell.isPencil ? "\(String(entry)), pencilled in" : String(entry)
         if errorVisible { return "\(letter), incorrect" }
         if correctVisible { return "\(letter), correct" }

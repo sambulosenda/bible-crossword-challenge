@@ -36,7 +36,9 @@ struct PackCoverLabel: Equatable {
     /// The line under the headline: where in the book, or the span of books.
     let headlineSubtitle: String
 
-    init(puzzles: [Puzzle], title: String? = nil) {
+    /// `leadsWithTitle`: the collection's title is the headline even when it
+    /// draws from one book, for a tile with no title under its cover.
+    init(puzzles: [Puzzle], title: String? = nil, leadsWithTitle: Bool = false) {
         let pairs = puzzles.compactMap { puzzle -> (BibleCanon.Book, Int)? in
             guard let ref = ScriptureRef(puzzle.reference),
                   let book = BibleCanon.book(named: ref.book) else { return nil }
@@ -51,7 +53,9 @@ struct PackCoverLabel: Equatable {
             mark = book.displayName
             let chapters = pairs.map(\.1)
             if let low = chapters.min(), let high = chapters.max() {
-                caption = low == high ? "\(book.displayName) \(low)" : "\(book.displayName) \(low)–\(high)"
+                // One psalm is "Psalm 23"; the book is "Psalms".
+                let single = book.displayName == "Psalms" ? "Psalm" : book.displayName
+                caption = low == high ? "\(single) \(low)" : "\(book.displayName) \(low)–\(high)"
                 subtitle = low == high ? "Chapter \(low)" : "Chapters \(low)–\(high)"
             } else {
                 caption = book.displayName
@@ -71,7 +75,7 @@ struct PackCoverLabel: Equatable {
         testament = pairs.isEmpty ? nil : (oldCount * 2 >= pairs.count ? .old : .new)
         spansBothTestaments = oldCount > 0 && oldCount < pairs.count
 
-        if books.count > 1, let title, !title.isEmpty {
+        if books.count > 1 || leadsWithTitle, let title, !title.isEmpty {
             headline = title
             headlineSubtitle = caption
         } else {
@@ -99,8 +103,24 @@ extension QuestLine {
     }
 }
 
-/// A pack cover tile, as the Packs shelf draws it: ink type on a white card
-/// since 2026-11-03. No progress bar since 2026-11-04: it lifted and shrank
+/// A collection's colour as its shelf cover wears it: a pale wash for the
+/// ground, the colour itself for the grid. Ink type stays ink.
+///
+/// Grey on white from 2026-11-03 to 2026-12-22, when every cover looked like
+/// the next. A wash, not the solid blocks those replaced, and only here: on
+/// controls colour still means "tap this".
+struct CoverTint: Equatable {
+    let ground: Color
+    let grid: Color
+
+    init(_ accent: Color, dark: Bool) {
+        ground = Theme.surface.mix(with: accent, by: dark ? 0.30 : 0.16)
+        grid = dark ? accent.mix(with: .white, by: 0.45) : accent
+    }
+}
+
+/// A pack cover tile, as the Packs shelf draws it: ink type on a wash of the
+/// collection's colour (`CoverTint`). No progress bar since 2026-11-04: it lifted and shrank
 /// the name on covers that had one, so a row's names didn't line up, and the
 /// line under the cover already says how far along it is. A shelf of solid colour blocks put six or eight hues on
 /// one screen; the serif mark is what makes it read as a book.
@@ -110,20 +130,23 @@ struct PackCover: View {
     /// its emblem: it says crossword at a glance (2026-11-03). Replaced a
     /// short rule that said nothing.
     var grid: [String]? = nil
+    var gridSide: CGFloat = 28
+    /// The collection's own colour.
+    var accent: Color = .secondary
     /// The SF Symbol to draw when no reference parses.
     var fallbackSymbol: String = "square.stack.3d.up"
     var isLocked: Bool = false
 
     @ScaledMetric(relativeTo: .largeTitle) private var markSize: CGFloat = 34
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        let tint = CoverTint(accent, dark: colorScheme == .dark)
         VStack(alignment: .leading, spacing: 0) {
             if let grid {
-                // Full secondary: at 0.6 the grid was near-invisible grey on
-                // white, and it's the one thing that says "crossword".
-                GridThumbnail(grid: grid, tint: Color.secondary,
+                GridThumbnail(grid: grid, tint: tint.grid,
                               gap: grid.count > 9 ? 0 : 1, cropsToContent: true)
-                    .frame(width: 28, height: 28)
+                    .frame(width: gridSide, height: gridSide)
             }
 
             Spacer(minLength: Theme.Spacing.s)
@@ -157,7 +180,7 @@ struct PackCover: View {
         .foregroundStyle(.primary)
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .elevatedCard()
+        .elevatedCard(fill: tint.ground)
         .overlay(alignment: .topTrailing) {
             if isLocked {
                 Image(systemName: "lock.fill")

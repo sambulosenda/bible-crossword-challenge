@@ -61,6 +61,56 @@ struct BeginnerPathTests {
         #expect(BeginnerPath.next(provider: provider, recordsByID: [id: record])?.id == quest.puzzleIDs.first)
     }
 
+    /// One "start here" at a time on Today: the starter pack and the first
+    /// Journey wait for the path, but never hide a solve already in them.
+    @Test func otherStartersWaitForThePathUnlessBegun() throws {
+        let provider = PuzzleProvider.shared
+        #expect(provider.packs.contains { $0.id == BeginnerPath.starterPackID })
+
+        let newPlayer = BeginnerPath.leadsToday(provider: provider, recordsByID: [:], totalCompleted: 0)
+        #expect(newPlayer)
+        #expect(BeginnerPath.holdsBack(solved: 0, whilePathLeads: newPlayer))
+        #expect(!BeginnerPath.holdsBack(solved: 1, whilePathLeads: newPlayer))
+
+        let regular = BeginnerPath.leadsToday(provider: provider, recordsByID: [:], totalCompleted: 40)
+        #expect(!regular)
+        #expect(!BeginnerPath.holdsBack(solved: 0, whilePathLeads: regular))
+    }
+
+    /// Keep going lists a Journey only once it's begun, and drops it when
+    /// it's walked. Never this path, which has its own card.
+    @Test func keepGoingListsOnlyABegunJourney() throws {
+        let provider = PuzzleProvider.shared
+        #expect(BeginnerPath.startedJourney(provider: provider, recordsByID: [:], isPremium: true) == nil)
+
+        let journey = try #require(BeginnerPath.firstUnfinishedJourney(provider: provider, recordsByID: [:]))
+        var records: [String: PuzzleRecord] = [:]
+        func solve(_ id: String) {
+            let record = PuzzleRecord(puzzleID: id)
+            record.isCompleted = true
+            records[id] = record
+        }
+        // A later step met as a daily doesn't begin it.
+        solve(try #require(journey.puzzleIDs.last))
+        #expect(BeginnerPath.startedJourney(provider: provider, recordsByID: records, isPremium: true)?.id != journey.id)
+        solve(try #require(journey.puzzleIDs.first))
+        #expect(BeginnerPath.startedJourney(provider: provider, recordsByID: records, isPremium: true)?.id == journey.id)
+        journey.puzzleIDs.forEach(solve)
+        #expect(BeginnerPath.startedJourney(provider: provider, recordsByID: records, isPremium: true)?.id != journey.id)
+    }
+
+    /// A free player who met a Premium Journey's first step as a daily hasn't
+    /// begun it.
+    @Test func keepGoingSkipsAPremiumJourneyForAFreePlayer() throws {
+        let provider = PuzzleProvider.shared
+        let locked = try #require(provider.quests.first { $0.isPremium && $0.id != BeginnerPath.questID })
+        let record = PuzzleRecord(puzzleID: try #require(locked.puzzleIDs.first))
+        record.isCompleted = true
+        let records = [record.puzzleID: record]
+        #expect(BeginnerPath.startedJourney(provider: provider, recordsByID: records, isPremium: true)?.isPremium == true)
+        #expect(BeginnerPath.startedJourney(provider: provider, recordsByID: records, isPremium: false)?.isPremium != true)
+    }
+
     /// Profile names the Journey Today shows. It took the first unfinished
     /// one, this path, so a regular three steps into Beginnings was told to
     /// "Start a Journey".

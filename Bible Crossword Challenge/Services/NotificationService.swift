@@ -437,7 +437,7 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
 
     /// "“I can do all things…” — Philippians 4:13", the verse Today shows on
     /// `day`.
-    private static func verseLine(on day: Date, calendar: Calendar) -> String? {
+    static func verseLine(on day: Date, calendar: Calendar) -> String? {
         let provider = PuzzleProvider.shared
         guard let verse = provider.verseOfTheDay(
             on: day, excluding: provider.dailyPuzzle(for: day, calendar: calendar)?.id, calendar: calendar
@@ -516,6 +516,23 @@ enum ReminderTime {
         let defaults = UserDefaults.standard
         guard defaults.object(forKey: "reminderMinutes") == nil else { return }
         defaults.set(suggestedMinutes(now: now), forKey: "reminderMinutes")
+    }
+
+    /// The three times onboarding offers: a morning, an afternoon and an
+    /// evening, with `minutes` standing in for its own part of the day. The
+    /// player's play hour stays on offer, one tap from the other two.
+    static func choices(around minutes: Int) -> [Int] {
+        [8 * 60, 13 * 60, defaultMinutes].map {
+            partOfDay($0) == partOfDay(minutes) ? minutes : $0
+        }
+    }
+
+    static func partOfDay(_ minutes: Int) -> String {
+        switch minutes {
+        case ..<(12 * 60): "Morning"
+        case ..<(17 * 60): "Afternoon"
+        default: "Evening"
+        }
     }
 
     static func date(fromMinutes minutes: Int) -> Date {

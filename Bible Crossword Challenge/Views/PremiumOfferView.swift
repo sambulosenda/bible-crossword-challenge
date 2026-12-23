@@ -749,15 +749,6 @@ struct PremiumOfferView: View {
         return "One-time purchase — yours forever."
     }
 
-    /// The terms under the buy button on the paywall and onboarding's offer:
-    /// `commitmentText`, plus where and when to cancel a subscription
-    /// (2026-11-22, as the example paywall states it).
-    static func buyTerms(for product: Product?, store: StoreService) -> String? {
-        guard let terms = commitmentText(for: product, store: store) else { return nil }
-        guard let product, store.periodText(for: product) != nil else { return terms }
-        return terms + " Cancel anytime in Settings at least 24 hours before renewal."
-    }
-
     /// The line under a plan's name: what it costs and when. Yearly with a
     /// trial says both halves of the offer — "$9.99 a year after 7 days free" —
     /// so the plan you're choosing states the trial where you choose it.
@@ -892,46 +883,5 @@ struct PremiumReassurance: View {
             Text(text)
         }
         .fixedSize()
-    }
-}
-
-// MARK: - The offer button's shine
-
-/// One light sweep across the offer's button after the page settles — a
-/// glance toward the action, once, never a loop. Skipped under Reduce Motion.
-private struct PremiumShine: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var phase: CGFloat = -1
-
-    func body(content: Content) -> some View {
-        content
-            .overlay {
-                GeometryReader { proxy in
-                    LinearGradient(
-                        colors: [.clear, .white.opacity(0.32), .clear],
-                        startPoint: .leading, endPoint: .trailing
-                    )
-                    .frame(width: proxy.size.width * 0.35)
-                    .offset(x: phase * proxy.size.width * 1.4)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-                .clipShape(.capsule)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
-            .task {
-                guard !reduceMotion else { return }
-                try? await Task.sleep(for: .seconds(1.2))
-                withAnimation(.easeInOut(duration: 0.9)) { phase = 1 }
-            }
-    }
-}
-
-extension View {
-    /// The offer button's one-time shine and its purchase-start haptic.
-    func premiumOfferButton(purchasing: Bool) -> some View {
-        modifier(PremiumShine())
-            .controlSize(.large)
-            .sensoryFeedback(.impact(weight: .medium), trigger: purchasing) { _, started in started }
     }
 }

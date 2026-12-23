@@ -216,6 +216,19 @@ struct ReminderTimeSuggestionTests {
         #expect(ReminderTime.suggestedMinutes(now: at(6, 59), calendar: utc) == 7 * 60)
         #expect(ReminderTime.suggestedMinutes(now: at(21, 0), calendar: utc) == 21 * 60)
     }
+
+    /// Onboarding's three times: the player's own hour replaces the one for
+    /// its part of the day, so it is always on offer, and always in order.
+    @Test func offersThePlayHourAmongThreeTimes() {
+        #expect(ReminderTime.choices(around: 7 * 60) == [7 * 60, 13 * 60, 19 * 60])
+        #expect(ReminderTime.choices(around: 12 * 60) == [8 * 60, 12 * 60, 19 * 60])
+        #expect(ReminderTime.choices(around: 20 * 60 + 30) == [8 * 60, 13 * 60, 20 * 60 + 30])
+        for minutes in stride(from: 7 * 60, through: 21 * 60, by: 30) {
+            let choices = ReminderTime.choices(around: minutes)
+            #expect(choices.contains(minutes))
+            #expect(choices.map(ReminderTime.partOfDay) == ["Morning", "Afternoon", "Evening"])
+        }
+    }
 }
 
 /// `notification_tapped.kind` is read off the identifier each request was

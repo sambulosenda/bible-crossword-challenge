@@ -96,9 +96,9 @@ struct PaywallSourceTests {
             "hint_limit", "home_card", "streak_card", "profile", "archive", "pack_locked",
             "pack_completion", "quest_locked", "journey",
             "trial_abandon", "onboarding",
-            // 2026-10-07: the hint offer card and the one-time completion row.
+            // 2026-10-07: the hint offer card and the completion screen's offer.
             "hint_limit_card", "completion_offer",
-            // 2026-10-24: the hint sheet's "Unlimited with Premium" link.
+            // 2026-10-24: the hint sheet's "Unlimited hints" link.
             "hint_sheet",
             // 2026-11-07: the row under Your First Seven's finished card.
             "path_graduation",
@@ -141,94 +141,115 @@ struct PaywallSourceTests {
         let december = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 4)))
         let launchDay = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 6)))
 
-        #expect(!PaywallContentCard.hasOpenedWeeklySet(in: [pack], on: december, calendar: calendar))
-        #expect(PaywallContentCard.hasOpenedWeeklySet(in: [pack], on: launchDay, calendar: calendar))
+        #expect(!PuzzlePack.hasOpenedWeeklySet(in: [pack], on: december, calendar: calendar))
+        #expect(PuzzlePack.hasOpenedWeeklySet(in: [pack], on: launchDay, calendar: calendar))
     }
 
-    @Test("browse copy avoids promising weekly drops before they launch")
-    func browseCopyMatchesLiveWeeklyState() {
-        let before = PaywallSheetCopy.browseHeadline(catalogueFloor: 350, hasLiveWeekly: false)
-        let after = PaywallSheetCopy.browseHeadline(catalogueFloor: 350, hasLiveWeekly: true)
-        #expect(before.contains("350+"))
-        #expect(!before.lowercased().contains("week"))
-        #expect(after.lowercased().contains("week"))
+    @Test("a collection's offer leads with puzzles the player hasn't played")
+    @MainActor
+    func offerLeadsWithUnplayed() throws {
+        let provider = PuzzleProvider()
+        let quest = try #require(provider.quest(id: "life-of-david"))
+        let steps = quest.puzzleIDs.compactMap { provider.puzzle(id: $0) }
+        try #require(steps.count >= 4)
+        let played: Set = [steps[0].id, steps[1].id]
+
+        let order = PaywallCollectionHero.offerOrder(steps, leading: nil) { played.contains($0) }
+        #expect(order.map(\.id) == (steps.dropFirst(2) + steps.prefix(2)).map(\.id))
+
+        // The puzzle offered by name stays first, even once played.
+        let named = PaywallCollectionHero.offerOrder(steps, leading: steps[1].id) { played.contains($0) }
+        #expect(named.first?.id == steps[1].id)
+        #expect(named.count == steps.count)
+
+        // Nothing played: the Journey's own order.
+        #expect(PaywallCollectionHero.offerOrder(steps, leading: nil) { _ in false }.map(\.id) == steps.map(\.id))
     }
 
-    @Test("onboarding copy uses no name a new player hasn't met, and no weekly promise before launch")
+    @Test("the names beside a cover fit its height, long ones on two lines")
+    @MainActor
+    func namesFitBesideTheCover() {
+        let short = Array(repeating: "King David", count: 9)
+        let long = Array(repeating: "They Shall Call His Name Emmanuel", count: 6)
+        #expect(PaywallCollectionHero.shownCount(short, rows: 5, hasClosing: false) == 4)
+        // Five fit with nothing left to say after them.
+        #expect(PaywallCollectionHero.shownCount(Array(short.prefix(5)), rows: 5, hasClosing: false) == 5)
+        #expect(PaywallCollectionHero.shownCount(Array(short.prefix(5)), rows: 5, hasClosing: true) == 4)
+        #expect(PaywallCollectionHero.shownCount(long, rows: 5, hasClosing: true) == 2)
+        #expect(PaywallCollectionHero.shownCount([], rows: 5, hasClosing: false) == 0)
+    }
+
+    // MARK: - Benefits
+
+    private func benefits(
+        _ source: PaywallSource, live: Bool = false, _ collection: PaywallSheetCopy.Collection? = nil
+    ) -> [String] {
+        PaywallSheetCopy.benefits(for: source, catalogueFloor: 350, hasLiveWeekly: live, collection: collection)
+    }
+
+    @Test("every entry point gets three different benefits, and no weekly promise before launch", arguments: PaywallSource.allCases)
+    func benefitsAreThreeAndHonest(source: PaywallSource) {
+        for live in [false, true] {
+            let lines = benefits(source, live: live)
+            #expect(lines.count == 3)
+            #expect(Set(lines).count == 3, "\(lines) says something twice")
+        }
+        // The weekly sets' own offer only exists once one has opened.
+        if source != .weeklyDrop {
+            #expect(!benefits(source).contains { $0.contains("Wednesday") })
+        }
+        #expect(benefits(source, live: true).contains { $0.contains("Wednesday") })
+    }
+
+    @Test("a wall's own benefit leads")
+    func wallBenefitLeads() {
+        for source in [PaywallSource.hintLimit, .hintLimitCard, .hintSheet] {
+            #expect(benefits(source).first == "Unlimited hints")
+        }
+        #expect(benefits(.archive).first == "Every past daily puzzle")
+        #expect(benefits(.streakFreeze).first == "A streak freeze every week")
+        #expect(benefits(.print).first == "Print any puzzle or pack")
+        #expect(benefits(.packLocked, .init(kind: .pack, count: 9)).first == "All 9 puzzles in this pack")
+        #expect(benefits(.questLocked, .init(kind: .journey, count: 9)).first == "All 9 puzzles in this Journey")
+        #expect(benefits(.weeklyDrop, live: true, .init(kind: .set, count: 3)).first == "All 3 puzzles in this set")
+    }
+
+    @Test("onboarding uses no name a new player hasn't met, and claims no more than the catalogue has")
     func onboardingCopyIsPlainAndHonest() {
-        let before = PaywallSheetCopy.onboardingSubhead(catalogueFloor: 350, hasLiveWeekly: false)
-        let after = PaywallSheetCopy.onboardingSubhead(catalogueFloor: 350, hasLiveWeekly: true)
-        for line in [PaywallSheetCopy.onboardingHeadline, before, after] {
+        for line in benefits(.onboarding) + benefits(.onboarding, live: true) + [PaywallSheetCopy.headline] {
             #expect(!line.contains("Journey"), "\(line) uses the app's own name for a series")
             #expect(!line.lowercased().contains("pack"), "\(line) uses the app's own name for a set")
-            // 49 of 66 books have a puzzle. "Genesis to Revelation" is the claim.
+            // 49 of 66 books have a puzzle.
             #expect(!line.lowercased().contains("whole bible"))
             #expect(!line.lowercased().contains("every book"))
         }
-        #expect(before.contains("350+"))
-        #expect(after.contains("350+"))
-        #expect(!before.contains("Wednesday"))
-        #expect(after.contains("Wednesday"))
+        #expect(benefits(.onboarding).first == "All 350+ Bible crosswords")
     }
 
-    // MARK: - Library wall fit
+    // MARK: - Covers
 
-    /// `free` is what the wall has: the room, less the promise and the space
-    /// under the wall.
-    private func fit(free: CGFloat, largeType: Bool = false) -> PaywallLibraryWall.Fit {
-        .forRoom(free + 200 + PaywallLibraryWall.Fit.spaceBelow, promiseHeight: 200, largeType: largeType)
+    @Test("the page shows three collections that can be opened that day", arguments: [
+        ("2026-12-22", "advent"), ("2026-12-28", "christmas"),
+        ("2027-01-06", "week-epiphany"), ("2027-07-01", "exodus"),
+    ])
+    @MainActor
+    func coversCanBeOpened(day: String, third: String) throws {
+        let calendar = Calendar.current
+        let parts = day.split(separator: "-").compactMap { Int($0) }
+        let date = try #require(calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12)))
+        let covers = PuzzlePack.paywallCovers(from: PuzzleProvider().packs, on: date, calendar: calendar)
+        #expect(covers.map(\.id) == ["psalm-23", "life-of-david", third])
+        #expect(covers.allSatisfy { $0.isAvailable(on: date, calendar: calendar) })
     }
 
-    @Test("a phone gets one tall row, not two rows of small covers")
-    func phoneWallIsOneTallRow() {
-        // 6.3" phone, onboarding: about 250pt for the wall.
-        #expect(fit(free: 250) == .init(rows: 1, coverHeight: 232))
-        // The in-app sheet and smaller phones: the row takes what there is.
-        #expect(fit(free: 226) == .init(rows: 1, coverHeight: 226))
-        #expect(fit(free: 150) == .init(rows: 1, coverHeight: 150))
-        #expect(fit(free: 104) == .init(rows: 1, coverHeight: 104))
-    }
-
-    @Test("no wall when a row would push the promise off the first screen")
-    func noWallWithoutRoom() {
-        #expect(fit(free: 103).rows == 0)
-        #expect(fit(free: -40).rows == 0)
-    }
-
-    @Test("a second row only where one would leave a hole, and never small")
-    func secondRowFillsAHole() {
-        // Up to the slack, the room under a lone row is breathing space.
-        #expect(fit(free: 272) == .init(rows: 1, coverHeight: 232))
-        // Past it (a 6.9" phone), two rows fill the room.
-        #expect(fit(free: 273) == .init(rows: 2, coverHeight: 131))
-        #expect(fit(free: 332) == .init(rows: 2, coverHeight: 161))
-        // An iPad: two rows at their tallest.
-        #expect(fit(free: 700) == .init(rows: 2, coverHeight: 180))
-        for free in stride(from: CGFloat(104), through: 900, by: 7) {
-            let wall = fit(free: free)
-            if wall.rows == 2 { #expect(wall.coverHeight > 130, "two small rows at \(free)pt") }
-            let used = CGFloat(wall.rows) * wall.coverHeight + CGFloat(max(0, wall.rows - 1)) * PaywallLibraryWall.gap
-            #expect(used <= free, "the wall overflows \(free)pt")
-        }
-    }
-
-    @Test("the room isn't known on the first pass: one row, not none")
-    func unknownRoomStartsWithOneRow() {
-        #expect(PaywallLibraryWall.Fit.forRoom(0, promiseHeight: 200) == .standard)
-        #expect(PaywallLibraryWall.Fit.standard.rows == 1)
-    }
-
-    @Test("larger text keeps the wall to one short row at most")
-    func largeTypeKeepsTheWallSmall() {
-        #expect(fit(free: 250, largeType: true).rows == 0)
-        #expect(fit(free: 320, largeType: true) == .init(rows: 1, coverHeight: 112))
-        #expect(fit(free: 900, largeType: true) == .init(rows: 1, coverHeight: 112))
-    }
-
-    @Test("a cover keeps a book's shape as it grows")
-    func coverWidensWithHeight() {
-        #expect(PaywallLibraryWall.Fit(rows: 2, coverHeight: 131).coverWidth == 124)
-        #expect(PaywallLibraryWall.Fit(rows: 1, coverHeight: 180).coverWidth == 124)
-        #expect(PaywallLibraryWall.Fit(rows: 1, coverHeight: 232).coverWidth == 160)
+    @Test("the covers take the room the words leave, or give way to them")
+    func coverHeightFollowsRoom() {
+        // Not measured yet: the standard cover, so the page doesn't start bare.
+        #expect(PaywallMetrics.coverHeight(room: 0, words: 0) == PaywallMetrics.standardCover)
+        #expect(PaywallMetrics.coverHeight(room: 424, words: 220) == 180)
+        #expect(PaywallMetrics.coverHeight(room: 900, words: 220) == PaywallMetrics.tallestCover)
+        #expect(PaywallMetrics.coverHeight(room: 364, words: 220) == PaywallMetrics.shortestCover)
+        #expect(PaywallMetrics.coverHeight(room: 363, words: 220) == nil)
+        #expect(PaywallMetrics.coverHeight(room: 400, words: 600) == nil)
     }
 }

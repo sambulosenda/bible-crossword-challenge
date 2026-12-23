@@ -262,7 +262,7 @@ struct CrosswordGameScreen: View {
     private var firstSolveCaption: String {
         if let path = puzzleProvider.quests.first(where: { $0.id == BeginnerPath.questID }),
            let index = path.puzzleIDs.firstIndex(of: puzzle.id) {
-            return "Your first seven · \(index + 1) of \(path.puzzleIDs.count)"
+            return "Your first seven · step \(index + 1) of \(path.puzzleIDs.count)"
         }
         return "Your first puzzle"
     }
@@ -689,7 +689,8 @@ struct CrosswordGameScreen: View {
                 clue: hintSheetClue,
                 price: hintPrice,
                 quota: hintQuotaText,
-                offersPremium: !store.isPremium && !profile.isStillLearning
+                premiumOffer: store.isPremium || profile.isStillLearning
+                    ? nil : PremiumCopy.unlimitedHints(store)
             ) { choice in
                 hintSheetChoice = choice
                 showHintSheet = false
@@ -779,6 +780,9 @@ struct CrosswordGameScreen: View {
                 idleSeconds: GameViewModel.firstLetterHelpSeconds,
                 kind: "first_letter"
             ))
+            if let pos = vm.firstLetterHelpPos, let letter = vm.cell(at: pos).entry {
+                AccessibilityNotification.Announcement("We added the letter \(String(letter)).").post()
+            }
         }
         .alert("Almost There", isPresented: $showFullMissAlert) {
             Button("Check Answers") { runCheck(.puzzle) }
@@ -1514,7 +1518,8 @@ struct CrosswordGameScreen: View {
             } label: {
                 // Explicit: the container's accent foreground otherwise
                 // cascades into the label and paints it accent-on-accent.
-                Text("Get Premium")
+                // The trial when there is one, as every other door says it.
+                Text(PremiumCopy.cardCTA(store))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.white)
             }
@@ -1522,7 +1527,7 @@ struct CrosswordGameScreen: View {
             .buttonBorderShape(.capsule)
             .controlSize(.mini)
             .tint(Theme.accent)
-            .accessibilityLabel("Get Premium")
+            .fixedSize()
             .accessibilityHint("Opens Premium upgrade options")
         }
         .foregroundStyle(Theme.accent)

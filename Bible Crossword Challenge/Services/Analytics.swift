@@ -38,7 +38,9 @@ enum AnalyticsEvent {
     // once each. Together they answer the question the redesign was a bet on:
     // does solving a clue up front make people finish onboarding?
     case onboardingStep(index: Int, name: String)
-    case onboardingFirstSolve(solved: Bool, attempts: Int)
+    /// `helped`: the first letter was given (2.29), after a pause or a wrong
+    /// guess. Compare solve rates with earlier builds on `helped` = false.
+    case onboardingFirstSolve(solved: Bool, attempts: Int, helped: Bool)
     case onboardingCompleted(solvedFirstClue: Bool)
     /// Fires on every entry to the game screen, so `isResume` is what makes it
     /// readable: without it a player who opens the daily four times counts as
@@ -246,9 +248,9 @@ enum AnalyticsEvent {
     /// actually use. Without this property the two were one row.
     case paywallDismissed(source: String, secondsOnScreen: Int, ctaTapped: Bool, exit: PaywallExit)
     /// `source` names the surface whose button reached the system dialog
-    /// (`onboarding`, `prompt`, `completion`, `streak_card`, `profile`) — the
-    /// grant rate is per-ask, and without the source every surface's yes and no
-    /// landed in one indistinguishable pile.
+    /// (`onboarding`, `prompt`, `completion`, `profile`; `streak_card` before
+    /// 2.29) — the grant rate is per-ask, and without the source every
+    /// surface's yes and no landed in one indistinguishable pile.
     case notificationPermission(granted: Bool, source: String)
     /// A reminder ask was put in front of the player (impression, not outcome),
     /// so each surface has a denominator. Same source vocabulary as
@@ -412,16 +414,15 @@ enum AnalyticsEvent {
     /// Daily Bread review's finish rate reads apart from the list's.
     case memoryVerseCompleted(reference: String, level: Int, leveledUp: Bool, hintsUsed: Int, source: String)
     case memoryVerseMastered(reference: String)
-    // Daily Bread, the ritual card on Today (`DailyRitual`): solve a puzzle,
-    // read its verse, review one memory verse. `shown` is the impression,
-    // once per day per launch and only once the card is on screen, with how
-    // many beats were already done; `beat_tapped` is a row; `verse_read` is
-    // beat two, with whether the verse went onto the memory shelf;
-    // `completed` is the ring closing, once per day, with the beat that
-    // closed it. Read against D7 of day-0 finishers (plan, Bet 2).
+    // The day's memory verse on Today (`DailyRitual`): solve a puzzle, then
+    // practice one verse. `shown` is the impression, once per day per launch
+    // and only once the row is on screen, with how many of the two were
+    // already done; `beat_tapped` is the row (always `review` from 2.29);
+    // `completed` is both done, once per day, with whether it was from the
+    // row. Before 2.29 it was a card with a third beat, reading the verse
+    // (`daily_ritual_verse_read`, gone), so completions don't compare.
     case dailyRitualShown(beatsDone: Int)
     case dailyRitualBeatTapped(beat: String)
-    case dailyRitualVerseRead(reference: String, learned: Bool)
     case dailyRitualCompleted(lastBeat: String)
     // The two screens re-homed in 2.8: the journey map moved from Profile to
     // the Read tab, and achievements lost their tab for a Profile card and a
@@ -561,7 +562,6 @@ enum AnalyticsEvent {
         case .memoryVerseMastered: return "memory_verse_mastered"
         case .dailyRitualShown: return "daily_ritual_shown"
         case .dailyRitualBeatTapped: return "daily_ritual_beat_tapped"
-        case .dailyRitualVerseRead: return "daily_ritual_verse_read"
         case .dailyRitualCompleted: return "daily_ritual_completed"
         case .journeyOpened: return "journey_opened"
         case .achievementsOpened: return "achievements_opened"
@@ -587,8 +587,8 @@ enum AnalyticsEvent {
             return [:]
         case .onboardingStep(let index, let name):
             return ["step_index": index, "step_name": name]
-        case .onboardingFirstSolve(let solved, let attempts):
-            return ["solved": solved, "attempts": attempts]
+        case .onboardingFirstSolve(let solved, let attempts, let helped):
+            return ["solved": solved, "attempts": attempts, "helped": helped]
         case .onboardingCompleted(let solvedFirstClue):
             return ["solved_first_clue": solvedFirstClue]
         case .premiumPurchased(let plan, let source, let isTrial, let amount, let acquisition):
@@ -811,8 +811,6 @@ enum AnalyticsEvent {
             return ["beats_done": beatsDone]
         case .dailyRitualBeatTapped(let beat):
             return ["beat": beat]
-        case .dailyRitualVerseRead(let reference, let learned):
-            return ["reference": reference, "learned": learned]
         case .dailyRitualCompleted(let lastBeat):
             return ["last_beat": lastBeat]
         case .journeyOpened(let source), .achievementsOpened(let source):

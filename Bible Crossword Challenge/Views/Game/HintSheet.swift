@@ -51,9 +51,10 @@ struct HintSheet: View {
     let price: (HintType) -> HintPrice
     /// "1 free hint today". Nil for Premium, which has no pool to state.
     let quota: String?
-    /// Whether the footer carries the way past the pool — not in the learning
+    /// The footer's way past the pool, in the words of the live offer
+    /// (`PremiumCopy.unlimitedHints`). Nil for Premium, and in the learning
     /// window, where nothing is metered yet.
-    let offersPremium: Bool
+    let premiumOffer: String?
     /// Called once, with the row tapped. The caller dismisses and acts once
     /// the sheet has gone, so a reveal lands on a grid the player can see.
     let onChoose: (Choice) -> Void
@@ -180,7 +181,7 @@ struct HintSheet: View {
     /// The pool, said once, and the way past it, as the section's footer.
     @ViewBuilder
     private var footer: some View {
-        if quota != nil || offersPremium {
+        if quota != nil || premiumOffer != nil {
             VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
                 quotaLine
                 premiumLink
@@ -198,8 +199,8 @@ struct HintSheet: View {
 
     @ViewBuilder
     private var premiumLink: some View {
-        if offersPremium {
-            Button("Unlimited with Premium") {
+        if let premiumOffer {
+            Button(premiumOffer) {
                 onChoose(.premium)
             }
             .buttonStyle(.borderless)
@@ -234,7 +235,7 @@ private extension HintSheet.Choice {
                     }
                 },
                 quota: "1 free hint today",
-                offersPremium: true,
+                premiumOffer: "Unlimited hints, free for 7 days",
                 onChoose: { _ in }
             )
         }

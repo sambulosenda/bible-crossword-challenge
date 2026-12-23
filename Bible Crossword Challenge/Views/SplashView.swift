@@ -4,10 +4,13 @@
 //
 //  Animated launch splash shown once per cold start. It opens on exactly the
 //  flat blue of LaunchScreen.storyboard, so the OS → app handoff is seamless,
-//  then tells the icon's story in about a second and a half: a lattice of empty
+//  then tells the icon's story in under a second: a lattice of empty
 //  cells settles in, five of them snap together into a cross, light breaks
 //  through from behind it, and the wordmark arrives. The splash then scales up
 //  and fades, opening into the app rather than blinking away.
+//
+//  Cut from 1.66s to 0.9s on 2026-12-22: it plays on every cold start, and all
+//  of it is waiting. The beats overlap instead of queueing.
 //
 //  Everything here is drawn in SwiftUI so the mark shares the app's own tile
 //  language (the same rounded squares as MiniCrossword and the real grid).
@@ -74,6 +77,8 @@ struct SplashView: View {
         .compositingGroup()
         .opacity(leaving ? 0 : 1)
         .scaleEffect(leaving && !reduceMotion ? 1.08 : 1)
+        // A tap during the fade lands on the app underneath, already visible.
+        .allowsHitTesting(!leaving)
         .task { await run() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Bible Crossword Challenge")
@@ -119,7 +124,7 @@ struct SplashView: View {
                     .opacity(bloom ? 1 : 0)
                     .animation(reduceMotion
                                ? .easeOut(duration: 0.25)
-                               : .easeOut(duration: 0.5).delay(Double(distance(cell)) * 0.05),
+                               : .easeOut(duration: 0.3).delay(Double(distance(cell)) * 0.03),
                                value: bloom)
             }
         }
@@ -145,7 +150,7 @@ struct SplashView: View {
                     .scaleEffect(tiles || reduceMotion ? 1 : 0.4)
                     .animation(reduceMotion
                                ? .easeOut(duration: 0.25)
-                               : .spring(duration: 0.5, bounce: 0.35).delay(Double(order) * 0.065),
+                               : .spring(duration: 0.35, bounce: 0.3).delay(Double(order) * 0.035),
                                value: tiles)
             }
         }
@@ -177,7 +182,7 @@ struct SplashView: View {
         .opacity(light ? 1 : 0)
         .scaleEffect(light || reduceMotion ? 1 : 0.55)
         .rotationEffect(.degrees(light || reduceMotion ? 0 : -14))
-        .animation(reduceMotion ? .easeOut(duration: 0.25) : .easeOut(duration: 0.65), value: light)
+        .animation(reduceMotion ? .easeOut(duration: 0.25) : .easeOut(duration: 0.4), value: light)
     }
 
     private func ray(long: Bool) -> some View {
@@ -223,7 +228,7 @@ struct SplashView: View {
         .minimumScaleFactor(0.6)
         .opacity(wordmark ? 1 : 0)
         .offset(y: wordmark || reduceMotion ? 0 : 14)
-        .animation(reduceMotion ? .easeOut(duration: 0.25) : .easeOut(duration: 0.5), value: wordmark)
+        .animation(reduceMotion ? .easeOut(duration: 0.25) : .easeOut(duration: 0.3), value: wordmark)
     }
 
     // MARK: Grid plumbing
@@ -255,27 +260,26 @@ struct SplashView: View {
 
     private func run() async {
         guard !reduceMotion else {
-            withAnimation(.easeOut(duration: 0.3)) {
+            withAnimation(.easeOut(duration: 0.2)) {
                 bloom = true; tiles = true; light = true; wordmark = true
             }
-            try? await Task.sleep(for: .milliseconds(850))
-            withAnimation(.easeIn(duration: 0.3)) { leaving = true }
-            try? await Task.sleep(for: .milliseconds(300))
+            try? await Task.sleep(for: .milliseconds(550))
+            withAnimation(.easeIn(duration: 0.2)) { leaving = true }
+            try? await Task.sleep(for: .milliseconds(200))
             onFinished()
             return
         }
 
-        withAnimation(.easeOut(duration: 0.7)) { bloom = true }
-        try? await Task.sleep(for: .milliseconds(120))
+        withAnimation(.easeOut(duration: 0.4)) { bloom = true }
+        try? await Task.sleep(for: .milliseconds(50))
         tiles = true                                   // per-tile springs stagger themselves
-        try? await Task.sleep(for: .milliseconds(280))
+        try? await Task.sleep(for: .milliseconds(130))
         light = true
-        try? await Task.sleep(for: .milliseconds(140))
         wordmark = true
-        withAnimation(.easeInOut(duration: 0.9)) { sweep = true }
-        try? await Task.sleep(for: .milliseconds(700))
-        withAnimation(.easeIn(duration: 0.42)) { leaving = true }
-        try? await Task.sleep(for: .milliseconds(420))
+        withAnimation(.easeInOut(duration: 0.5)) { sweep = true }
+        try? await Task.sleep(for: .milliseconds(470))
+        withAnimation(.easeIn(duration: 0.25)) { leaving = true }
+        try? await Task.sleep(for: .milliseconds(250))
         onFinished()
     }
 }

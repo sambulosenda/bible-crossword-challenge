@@ -9,7 +9,7 @@ import Testing
 import Foundation
 @testable import Bible_Crossword_Challenge
 
-private func makePuzzle() -> Puzzle {
+private func makePuzzle(reference: String? = nil) -> Puzzle {
     // 3x3:  C A T  /  O . .  /  D . .
     // Across 1 = CAT, Down 1 = COD, sharing the C at (0,0).
     Puzzle(
@@ -22,8 +22,8 @@ private func makePuzzle() -> Puzzle {
         size: 3,
         grid: ["CAT", "O..", "D.."],
         clues: [
-            ClueData(number: 1, direction: .across, row: 0, col: 0, text: "Feline", answer: "CAT"),
-            ClueData(number: 1, direction: .down, row: 0, col: 0, text: "A fish", answer: "COD"),
+            ClueData(number: 1, direction: .across, row: 0, col: 0, text: "Feline", answer: "CAT", reference: reference),
+            ClueData(number: 1, direction: .down, row: 0, col: 0, text: "A fish", answer: "COD", reference: reference),
         ]
     )
 }
@@ -1049,6 +1049,48 @@ struct EngineTests {
         idle(vm, seconds: 30, from: GameViewModel.firstLetterHelpSeconds)
         #expect(vm.firstLetterHelpTick == 1)
         #expect(vm.cell(at: GridPos(row: 2, col: 0)).entry == nil)
+    }
+
+    @Test func theFirstTurnLineNamesTheFreeLetterOnItsOwnWordOnly() {
+        let vm = GameViewModel(puzzle: makePuzzle(), learning: true)
+        vm.isAttachedToWindow = true
+        vm.guidesFirstWord = true
+        #expect(vm.firstTurnLine == nil)
+        vm.giftStarterWord()
+        #expect(vm.firstTurnLine == .tapALetter)
+        idle(vm, seconds: GameViewModel.firstLetterHelpSeconds)
+        #expect(vm.firstTurnLine == .letterAdded)
+        vm.advanceClue(by: 1)   // CAT, which the O isn't part of
+        #expect(vm.firstTurnLine == .tapALetter)
+        vm.enter("X")
+        #expect(vm.firstTurnLine == nil)
+    }
+
+    @Test func theFirstTurnLineStandsDownWhileVerseIsLit() {
+        let vm = GameViewModel(puzzle: makePuzzle(reference: "Jonah 1:17"), learning: true)
+        vm.isAttachedToWindow = true
+        vm.guidesFirstWord = true
+        vm.giftStarterWord()
+        // Past the free letter and the stall wait after it: Verse lights.
+        idle(vm, seconds: 60)
+        #expect(vm.isStallNudgeActive && vm.stallNudgeKind == .readVerse)
+        #expect(vm.showsFirstTurnCue)
+        #expect(vm.firstTurnLine == nil)
+        // Any input puts the nudge out, and the line comes back.
+        vm.advanceClue(by: 1)
+        #expect(!vm.isStallNudgeActive)
+        #expect(vm.firstTurnLine == .tapALetter)
+    }
+
+    @Test func theFirstTurnLineStaysThroughTheHintsBounce() {
+        // No clue here has a verse, so the nudge is the hints button's bounce.
+        let vm = GameViewModel(puzzle: makePuzzle(), learning: true)
+        vm.isAttachedToWindow = true
+        vm.guidesFirstWord = true
+        vm.giftStarterWord()
+        idle(vm, seconds: 60)
+        #expect(vm.isStallNudgeActive && vm.stallNudgeKind == .hints)
+        #expect(vm.firstTurnLine == .letterAdded)
     }
 
     @Test func aKeyBeforeTheWaitIsUpMeansNoFreeLetter() {
