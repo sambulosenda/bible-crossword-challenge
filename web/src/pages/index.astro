@@ -310,7 +310,7 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
           <p class="sec-sub">No ads, no clutter, no pressure. A grid, a verse, and a habit that keeps.</p>
         </div>
       </div>
-      <div class="gallery-scroll">
+      <div class="gallery-scroll" tabindex="0" role="region" aria-label="App screens, scroll sideways for more">
         <ol class="gallery">
           {story.map((s, i) => (
             <li class="shot reveal" data-delay={i * 90}>
@@ -723,6 +723,7 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
     scroll-padding-inline: max(var(--gutter), calc((100vw - var(--maxw)) / 2 + var(--gutter)));
   }
   .home .gallery-scroll::-webkit-scrollbar { display: none; }
+  .home .gallery-scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 12px; }
   .home .gallery {
     list-style: none; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: clamp(20px, 2.6vw, 36px); max-width: var(--maxw); padding: 0 var(--gutter);
@@ -774,7 +775,7 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
   .home .clue-card .clue-n { text-align: left; color: var(--accent); }
   .home .clue-card .clue-text { color: var(--fg); font-size: 17px; line-height: 1.4; }
   .home .clue-card .tiles { margin-left: 0; }
-  .home #features .tile { width: 34px; height: 34px; font-size: 16px; border-color: transparent; background: var(--bg-sunk); border-radius: 7px; }
+  .home #features .tile { width: 32px; height: 32px; font-size: 16px; border-color: transparent; background: var(--bg-sunk); border-radius: 7px; }
   .home #features .tile span { opacity: 0; transform: scale(.5); }
   .home #features .tile.on { background: #fff; border-color: var(--rule-strong); }
   .home #features .tile.on span { opacity: 1; transform: scale(1); transition: opacity .2s ease, transform .28s cubic-bezier(.34, 1.56, .64, 1); }
@@ -930,7 +931,7 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
     .home .clue-cards { grid-template-columns: 1fr; }
     .home .cmp-row { grid-template-columns: 1fr 1fr; }
     .home .cmp-row .cmp-k { grid-column: 1 / -1; padding-bottom: 0; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-mute); }
-    .home .cmp-headrow .cmp-k { display: none; }
+    .home .cmp-headrow .cmp-k { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .home .cmp-headrow .l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     .home .cmp-headrow .s { display: inline; }
     .home .clue-card { padding: 20px 18px 18px; }

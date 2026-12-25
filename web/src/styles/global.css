@@ -435,6 +435,13 @@ footer .brand-name { color: var(--near-black); }
   .nav .brand-name { font-size: 14px; letter-spacing: -.025em; }
   .nav .nav-link.primary { padding-left: 12px; padding-right: 12px; }
 }
+/* The smallest phones (iPhone SE 1st gen, 320pt): Fraunces runs wider than
+   the system font did, so the bar tightens once more to stay on one line. */
+@media (max-width: 360px) {
+  .nav .wrap { padding-inline: 16px; }
+  .nav .brand-name { font-size: 13px; }
+  .nav .nav-link.primary { font-size: 14px; padding: 7px 11px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
