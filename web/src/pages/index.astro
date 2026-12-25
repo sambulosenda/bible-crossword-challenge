@@ -32,47 +32,74 @@ const story = [
   {
     img: 'shot-v2-today',
     n: '01',
-    h: 'Begin with a verse.',
-    p: "Today opens on the verse of the day, then today's puzzle and a two-minute Mini. One calm screen, nothing to dig through.",
+    h: 'Open on a verse.',
+    p: "Today starts with the verse of the day, then today's puzzle and a two-minute Mini. One calm screen.",
     alt: "The Today screen: the verse of the day, today's puzzle Parables of the Kingdom with a Start Puzzle button, the Mini, and a 12-day streak",
   },
   {
     img: 'shot-v2-solve',
     n: '02',
     h: 'Solve clues from Scripture.',
-    p: 'Every clue comes from the Bible, like “Of the shadow of death” (6). Stuck? A hint checks or reveals a letter without spoiling the rest.',
+    p: 'Every clue comes from the Bible. Stuck? A hint checks or reveals one letter, never the whole answer.',
     alt: 'The Shepherd’s Psalm mini part-solved, with PSALM filled in and the clue “Of the shadow of death” selected',
   },
   {
     img: 'shot-v2-complete',
     n: '03',
     h: 'Finish on the verse.',
-    p: 'Each puzzle ends on the passage behind it, with your time and a streak that grows every day you play. Read the chapter, or practise the verse from memory.',
+    p: 'Each grid ends on the passage behind it, with your time and a streak that grows every day you play.',
     alt: 'The solved screen: 1:33, a 12-day streak, and Psalm 23:1, “The LORD is my shepherd; I shall not want.”',
   },
   {
     img: 'shot-v2-puzzles',
     n: '04',
-    h: 'Walk through the whole story.',
-    p: `Journeys take you through Genesis, the life of David and the Gospels, one puzzle at a time, with ${LIBRARY} crosswords in the library.`,
+    h: 'Walk the whole story.',
+    p: `Journeys through Genesis, David and the Gospels, with ${LIBRARY} crosswords in the library.`,
     alt: 'The Puzzles tab: journeys through Genesis, 1 Samuel, Mark and Matthew, then Old Testament packs',
   },
 ];
 
+// The numbers under the hero. Each one is a fact the app or the site can show.
+const stats = [
+  { big: `${TOTAL_ROUNDED}+`, small: 'hand-made crosswords' },
+  { big: 'Daily', small: 'new puzzle at midnight' },
+  { big: '0', small: 'ads. No ad code at all' },
+  { big: '66', small: 'books of the Bible, built in' },
+];
+
 // The feature list is written as crossword entries, because that is how this
 // product talks. The answers double as the tiles that fill in on scroll.
-const features = {
-  across: [
-    { n: '2A', answer: 'DAILY', enum: '(5)', text: 'A new hand-made puzzle waiting every morning' },
-    { n: '4A', answer: 'STREAK', enum: '(6)', text: 'Played today, and yesterday, and the day before' },
-    { n: '6A', answer: 'VERSE', enum: '(5)', text: 'What every finished puzzle ends on, chapter and all' },
-  ],
-  down: [
-    { n: '1D', answer: 'HINTS', enum: '(5)', text: 'Fair nudges that unstick you without spoiling it' },
-    { n: '3D', answer: 'JOURNEY', enum: '(7)', text: 'From Eden to the empty tomb, one puzzle at a time' },
-    { n: '5D', answer: 'OFFLINE', enum: '(7)', text: 'Works on a plane, in the pew, or anywhere else' },
-  ],
-};
+const features = [
+  { n: '1A', answer: 'DAILY', enum: '(5)', text: 'A new hand-made puzzle waiting every morning, plus a two-minute Mini' },
+  { n: '2D', answer: 'VERSE', enum: '(5)', text: 'What every finished puzzle ends on, chapter one tap away' },
+  { n: '3A', answer: 'BIBLE', enum: '(5)', text: 'The whole Berean Standard Bible, built in, free and offline' },
+  { n: '4D', answer: 'HINTS', enum: '(5)', text: 'Fair nudges that check or reveal a letter without spoiling it' },
+  { n: '5A', answer: 'JOURNEY', enum: '(7)', text: 'From Eden to the empty tomb, one puzzle at a time' },
+  { n: '6D', answer: 'STREAK', enum: '(6)', text: 'Played today, and yesterday, and the day before' },
+];
+const extras = [
+  'Clue of the Day widget',
+  'Memory-verse practice',
+  'Challenge a friend',
+  'Game Center leaderboard',
+  'Achievements',
+  'iCloud sync',
+  'iPhone and iPad',
+  'Light and dark mode',
+];
+
+// Why this app and not the others. Every line on the left is true of this
+// app today; the right column describes what is common in the category on the
+// App Store (ads with a paid "remove ads", thousands of generated levels),
+// without naming anyone.
+const compare = [
+  { k: 'Ads', us: 'None, ever. There is no ad code in the app.', them: 'Ads between levels, and a fee to remove them' },
+  { k: 'Puzzles', us: 'Hand-made, each one on a single story or passage', them: 'Thousands of quick word levels, light on Scripture' },
+  { k: 'The reward', us: 'The verse behind the puzzle, and the chapter to read', them: 'Coins, and coin packs to buy' },
+  { k: 'The Bible', us: 'The whole BSB inside the app, searchable, offline', them: 'A verse here and there' },
+  { k: 'Try first', us: 'Play today’s Mini on this page, no sign-up', them: 'Install first, find out later' },
+  { k: 'For churches', us: 'Free printable PDFs with answer keys', them: 'Rarely offered' },
+];
 
 // A tiny crossword glyph per theme card, like the marks on the app's shelf
 // covers. Deterministic from the name so it never changes between builds.
@@ -165,14 +192,20 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
     <section class="hero" aria-labelledby="hero-h">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow rise">Bible crosswords for iPhone and iPad</p>
-          <h1 id="hero-h" class="rise d1">Know the Word, one&nbsp;square at a&nbsp;time.</h1>
+          <p class="eyebrow rise">The daily Bible crossword<span class="eb-more"> for iPhone and iPad</span></p>
+          <h1 id="hero-h" class="rise d1">Know the <em>Word</em>, one&nbsp;square at a&nbsp;time.</h1>
           <p class="lede rise d2">
-            A fresh crossword every morning, with clues from Scripture and a verse at the end. Try
-            today's Mini right here. It takes about two minutes.
+            A fresh, hand-made crossword every morning, with clues from Scripture and a verse at the
+            end. Try today's Mini right here. It takes about two minutes.
           </p>
           <div class="hero-cta rise d3">
-            <AppStoreButton ct="web-home" />
+            <AppStoreButton ct="web-home" note={false} />
+            <ul class="trust" aria-label="At a glance">
+              <li>Free to play</li>
+              <li>No ads, ever</li>
+              <li>No account</li>
+              <li>Works offline</li>
+            </ul>
             <AppRating rating={rating} />
           </div>
         </div>
@@ -252,53 +285,50 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
               </div>
             </div>
           </div>
-          <p class="play-foot">A new Mini every day. Free, no sign-up.</p>
+          <p class="play-foot"><span class="pf-dot" aria-hidden="true"></span>Live: a new Mini every day. Free, no sign-up.</p>
         </div>
       </div>
     </section>
 
-    <!-- ════ 2. A MORNING WITH THE WORD: sticky phone story ═══════════════ -->
-    <section class="band band-gray story" aria-labelledby="story-h">
+    <!-- ════ 2. PROOF STRIP ═════════════════════════════════════════════ -->
+    <section class="proof" aria-label="At a glance">
+      <div class="wrap">
+        <ul class="stats">
+          {stats.map((x, i) => (
+            <li class="reveal" data-delay={i * 70}><strong>{x.big}</strong><span>{x.small}</span></li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <!-- ════ 3. INSIDE THE APP: four screens ══════════════════════════════ -->
+    <section class="band band-paper story" id="inside" aria-labelledby="story-h">
       <div class="wrap">
         <div class="sec-head reveal">
           <p class="eyebrow">Inside the app</p>
-          <h2 id="story-h">A quiet five minutes with the Word.</h2>
+          <h2 id="story-h">A quiet five minutes with the <em>Word</em>.</h2>
           <p class="sec-sub">No ads, no clutter, no pressure. A grid, a verse, and a habit that keeps.</p>
         </div>
-
-        <div class="story-grid">
-          <ol class="steps">
-            {story.map((s, i) => (
-              <li class="step" data-i={i}>
-                <span class="step-n">{s.n}</span>
-                <h3>{s.h}</h3>
-                <p>{s.p}</p>
-                <div class="phone phone-inline">
-                  <img src={`/assets/${s.img}.webp`} alt={s.alt} width="660" height="1434" loading="lazy" decoding="async" />
-                </div>
-              </li>
-            ))}
-          </ol>
-          <div class="story-stage" aria-hidden="true">
-            <div class="stage-inner">
-            <div class="phone phone-sticky">
-              <div class="screen">
-                {story.map((s, i) => (
-                  <img class:list={['stage-img', i === 0 && 'on']} data-i={i} src={`/assets/${s.img}.webp`} alt="" width="660" height="1434" loading={i === 0 ? 'eager' : 'lazy'} decoding="async" />
-                ))}
+      </div>
+      <div class="gallery-scroll">
+        <ol class="gallery">
+          {story.map((s, i) => (
+            <li class="shot reveal" data-delay={i * 90}>
+              <div class="phone">
+                <img src={`/assets/${s.img}.webp`} alt={s.alt} width="660" height="1434" loading="lazy" decoding="async" />
               </div>
-            </div>
-            <div class="stage-dots">
-              {story.map((_, i) => <span class:list={['dot', i === 0 && 'on']} data-i={i} />)}
-            </div>
-            </div>
-          </div>
-        </div>
+              <span class="step-n">{s.n}</span>
+              <h3>{s.h}</h3>
+              <p>{s.p}</p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
 
-    <!-- ════ 3. VERSE: reveals word by word with scroll ═══════════════════ -->
+    <!-- ════ 4. VERSE: reveals word by word with scroll ═══════════════════ -->
     <section class="band band-ink verse" id="verse" aria-label="Psalm 119:11">
+      <div class="grid-field" aria-hidden="true"></div>
       <div class="wrap">
         <blockquote class="verse-q" id="verse-q">
           {verseWords.map((w) => <span class="w">{w} </span>)}
@@ -311,8 +341,8 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
       </div>
     </section>
 
-    <!-- ════ 4. FEATURES AS A CLUE LIST ═══════════════════════════════════ -->
-    <section class="band band-paper" id="features" aria-labelledby="features-h">
+    <!-- ════ 5. FEATURES AS A CLUE LIST ═══════════════════════════════════ -->
+    <section class="band band-gray" id="features" aria-labelledby="features-h">
       <div class="wrap">
         <div class="sec-head reveal">
           <p class="eyebrow">What’s inside</p>
@@ -320,35 +350,53 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
           <p class="sec-sub">The features, written the only way a crossword app should write them.</p>
         </div>
 
-        <div class="clues">
-          <div class="clue-col reveal">
-            <h3>Across</h3>
-            {features.across.map((c) => (
-              <div class="clue" data-answer={c.answer}>
-                <div class="clue-q"><span class="clue-n">{c.n}</span><span class="clue-text">{c.text} <span class="enum">{c.enum}</span></span></div>
-                <div class="tiles" role="img" aria-label={`Answer: ${c.answer.toLowerCase()}`}></div>
-              </div>
-            ))}
-          </div>
-          <div class="clue-col reveal" data-delay="120">
-            <h3>Down</h3>
-            {features.down.map((c) => (
-              <div class="clue" data-answer={c.answer}>
-                <div class="clue-q"><span class="clue-n">{c.n}</span><span class="clue-text">{c.text} <span class="enum">{c.enum}</span></span></div>
-                <div class="tiles" role="img" aria-label={`Answer: ${c.answer.toLowerCase()}`}></div>
-              </div>
-            ))}
-          </div>
-          <p class="clues-foot reveal">
-            <strong>Also in the box:</strong> memory-verse practice, achievements from Bible Beginner
-            to Apostle, iCloud sync across your devices, light and dark mode, and not a single ad
-            between you and the Word.
-          </p>
+        <div class="clue-cards">
+          {features.map((c, i) => (
+            <div class="clue clue-card reveal" data-answer={c.answer} data-delay={(i % 3) * 80}>
+              <div class="clue-q"><span class="clue-n">{c.n}</span><span class="clue-text">{c.text} <span class="enum">{c.enum}</span></span></div>
+              <div class="tiles" role="img" aria-label={`Answer: ${c.answer.toLowerCase()}`}></div>
+            </div>
+          ))}
+        </div>
+        <div class="extras reveal">
+          <p>Also in the box</p>
+          <ul>{extras.map((x) => <li>{x}</li>)}</ul>
         </div>
       </div>
     </section>
 
-    <!-- ════ 5. THE SHELF: theme pages ════════════════════════════════════ -->
+    <!-- ════ 6. WHY THIS ONE ══════════════════════════════════════════════ -->
+    <section class="band band-paper" id="why" aria-labelledby="why-h">
+      <div class="wrap why-grid">
+        <div class="why-head reveal">
+          <p class="eyebrow">Why this one</p>
+          <h2 id="why-h">Not another word game with a&nbsp;Bible&nbsp;skin.</h2>
+          <p class="sec-sub">
+            Most Bible puzzle apps are generic word games: endless levels, ads between them, and a
+            verse as decoration. This one starts from Scripture and is made by hand.
+          </p>
+          <div class="why-cta">
+            <AppStoreButton ct="web-why" note={false} />
+          </div>
+        </div>
+        <div class="compare reveal" data-delay="120" role="table" aria-label="Bible Crossword Challenge compared with typical Bible puzzle apps">
+          <div class="cmp-row cmp-headrow" role="row">
+            <span role="columnheader" class="cmp-k"><span class="sr">Feature</span></span>
+            <span role="columnheader" class="cmp-us"><span class="l">Bible Crossword Challenge</span><span class="s" aria-hidden="true">This app</span></span>
+            <span role="columnheader" class="cmp-them"><span class="l">Typical Bible puzzle app</span><span class="s" aria-hidden="true">Typical app</span></span>
+          </div>
+          {compare.map((r) => (
+            <div class="cmp-row" role="row">
+              <span role="rowheader" class="cmp-k">{r.k}</span>
+              <span role="cell" class="cmp-us"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{r.us}</span>
+              <span role="cell" class="cmp-them">{r.them}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- ════ 7. THE SHELF: theme pages ════════════════════════════════════ -->
     <section class="band band-gray" id="about" aria-labelledby="shelf-h">
       <div class="wrap">
         <div class="shelf-head reveal">
@@ -398,12 +446,40 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
       </div>
     </section>
 
-    <!-- ════ 6. FAQ ════════════════════════════════════════════════════════ -->
-    <section class="band band-paper" id="faq" aria-labelledby="faq-h">
+    <!-- ════ 8. FOR CHURCHES: printables ══════════════════════════════════ -->
+    <section class="band band-paper" id="churches" aria-labelledby="church-h">
+      <div class="wrap church-grid">
+        <div class="sheets reveal" aria-hidden="true">
+          <div class="sheet sheet-back"></div>
+          <div class="sheet">
+            <span class="sheet-k">Printable · with answers</span>
+            <span class="sheet-t">Noah’s Ark</span>
+            <span class="sheet-g" set:html={glyph('Noah’s Ark sheet')} />
+            <span class="sheet-l"></span><span class="sheet-l"></span><span class="sheet-l short"></span>
+          </div>
+        </div>
+        <div class="church-copy reveal" data-delay="120">
+          <p class="eyebrow">For Sunday school and small groups</p>
+          <h2 id="church-h">Print a puzzle for the whole class.</h2>
+          <p class="sec-sub">
+            Every theme on the site comes as a free printable PDF with an answer key. No email, no
+            sign-up, no catch. Hand them out, then send the class home with the app.
+          </p>
+          <div class="church-links">
+            <a class="btn-ghost" href="/puzzles/printable/">Browse printables <span aria-hidden="true">›</span></a>
+            <a class="more" href="/how-to-play/">How to play <span aria-hidden="true">›</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════ 9. FAQ ════════════════════════════════════════════════════════ -->
+    <section class="band band-gray" id="faq" aria-labelledby="faq-h">
       <div class="wrap faq-grid">
         <div class="reveal">
           <p class="eyebrow">Questions</p>
           <h2 id="faq-h">Before you ask.</h2>
+          <p class="sec-sub">Something else? Write to us from the Support link below. A real person answers.</p>
         </div>
         <div class="faq reveal" data-delay="120">
           {faqs.map((f) => (
@@ -416,12 +492,12 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
       </div>
     </section>
 
-    <!-- ════ 7. CLOSE ══════════════════════════════════════════════════════ -->
+    <!-- ════ 10. CLOSE ═════════════════════════════════════════════════════ -->
     <section class="band band-ink final" id="get" aria-labelledby="final-h">
       <div class="grid-field" aria-hidden="true"></div>
       <div class="wrap final-inner reveal">
         <p class="eyebrow">Tomorrow’s puzzle arrives at midnight</p>
-        <h2 id="final-h">Start your streak today.</h2>
+        <h2 id="final-h">Start your streak <em>today</em>.</h2>
         <p class="sec-sub">Free on the App Store, for iPhone and iPad.</p>
         <div class="final-cta">
           <AppStoreButton ct="web-close" note={false} />
@@ -442,26 +518,48 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
   /* Home-page composition. Global (not scoped) because the board, tiles and
      verse words are built or toggled in JS. Every rule is under .home so it
      can't reach other pages, and none restyles a global.css selector at equal
-     specificity (see the cascade note in global.css's neighbours). */
+     specificity. */
 
   .home {
-    --serif: ui-serif, "New York", "Iowan Old Style", Charter, Georgia, serif;
-    --sys-bg: #F2F2F7;          /* iOS systemGroupedBackground, as in the app */
-    --block: #E3E3E8;           /* the app's soft-grey block squares */
+    --sys-bg: #F4F0E8;          /* the card: a warm take on iOS grouped grey */
+    --block: #E2DACB;           /* soft block squares */
     --cursor: #B9D6FA;
     --wrong: #D70015;
   }
   .home .sec-head { text-align: center; }
   .home .sec-head .sec-sub { margin-inline: auto; }
+  .home .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* The crossword-grid texture: hairlines that fade out toward the edges. */
+  .home .grid-field, .home .hero::before {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(to right, var(--grid-line, rgba(60, 40, 10, .07)) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line, rgba(60, 40, 10, .07)) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
 
   /* ── 1. hero ──────────────────────────────────────────────────────────── */
-  .home .hero { padding: clamp(40px, 6vw, 88px) 0 clamp(64px, 8vw, 112px); overflow: hidden; }
-  .home .hero-grid {
-    display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr);
-    gap: clamp(32px, 5vw, 80px); align-items: center;
+  .home .hero { position: relative; padding: clamp(40px, 6vw, 96px) 0 clamp(56px, 7vw, 104px); overflow: hidden; }
+  .home .hero::before {
+    content: "";
+    -webkit-mask-image: radial-gradient(60% 70% at 78% 45%, #000 0%, transparent 75%);
+    mask-image: radial-gradient(60% 70% at 78% 45%, #000 0%, transparent 75%);
   }
-  .home .hero-copy h1 { max-width: 11.5ch; margin-bottom: var(--s-3); font-size: clamp(38px, 5.2vw, 76px); line-height: 1.02; letter-spacing: -.03em; text-wrap: balance; }
-  .home .hero-copy .lede { margin: 0 0 var(--s-4); max-width: 30ch; }
+  .home .hero-grid {
+    position: relative;
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+    gap: clamp(32px, 5vw, 88px); align-items: center;
+  }
+  .home .hero-copy h1 { max-width: 12ch; margin-bottom: var(--s-3); font-size: clamp(44px, 5.3vw, 78px); line-height: 1; letter-spacing: -.022em; }
+  .home .hero-copy .lede { margin: 0 0 var(--s-4); max-width: 32ch; }
+  .home .trust { list-style: none; padding: 0; margin: 18px 0 0; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--fg-soft); }
+  .home .trust li { display: inline-flex; align-items: center; gap: 7px; }
+  .home .trust li::before {
+    content: ""; width: 14px; height: 14px; border-radius: 4px; background: var(--blue-wash);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A66E4' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4L18 8'/%3E%3C/svg%3E");
+    background-size: 11px; background-repeat: no-repeat; background-position: center;
+  }
   .home .hero-cta .app-rating { margin-top: var(--s-2); }
 
   /* ── the playable card ────────────────────────────────────────────────── */
@@ -471,12 +569,13 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
     background: var(--sys-bg);
     border-radius: 36px;
     padding: clamp(16px, 2.4vw, 24px);
-    box-shadow: 0 1px 0 rgba(0,0,0,.02), 0 30px 80px -40px rgba(0, 0, 0, .28);
+    border: 1px solid rgba(60, 40, 10, .07);
+    box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 2px 6px rgba(60, 40, 10, .05), 0 40px 90px -40px rgba(40, 30, 10, .38);
   }
   .home .play-face[hidden] { display: none; }
   .home .play-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin: 2px 4px 16px; }
   .home .play-kicker { margin: 0; font-size: 13px; font-weight: 600; color: var(--fg-mute); letter-spacing: -.005em; }
-  .home .play-title { margin: 2px 0 0; font-size: 21px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
+  .home .play-title { margin: 2px 0 0; font-family: var(--display); font-size: 23px; font-weight: 580; letter-spacing: -.015em; line-height: 1.2; }
   .home .play-tools { display: flex; align-items: center; gap: 6px; }
   .home .play-time { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 17px; min-width: 3.2em; text-align: right; color: var(--fg); }
   .home .tool {
@@ -562,7 +661,9 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
   .home .key.down { background: #D3D5DB; transform: scale(.96); transition: none; }
   .home .key-fn.down { background: #fff; }
 
-  .home .play-foot { text-align: center; font-size: 13px; color: var(--fg-mute); margin: 14px 0 0; }
+  .home .play-foot { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--fg-mute); margin: 16px 0 0; }
+  .home .pf-dot { width: 7px; height: 7px; border-radius: 50%; background: #2DB35A; box-shadow: 0 0 0 0 rgba(45, 179, 90, .5); animation: pulse 2.4s ease-out infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(45, 179, 90, .45); } 70%, 100% { box-shadow: 0 0 0 8px rgba(45, 179, 90, 0); } }
 
   /* ── solved face ──────────────────────────────────────────────────────── */
   .home .play-done { padding: 8px 8px 4px; animation: facein .5s cubic-bezier(.22, 1, .36, 1) both; }
@@ -579,7 +680,7 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
   .home .done-time { font-size: 28px; font-weight: 600; letter-spacing: -.02em; line-height: 1; margin: 0; font-variant-numeric: tabular-nums; }
   .home .done-meta { margin: 10px 0 0; color: var(--fg-mute); font-size: 14px; }
   .home .done-verse {
-    font-family: var(--serif); font-size: clamp(24px, 2.7vw, 29px); line-height: 1.3;
+    font-family: var(--scripture); font-size: clamp(24px, 2.7vw, 29px); line-height: 1.3;
     letter-spacing: -.008em; margin: 30px 0 10px; color: var(--fg); text-wrap: pretty;
   }
   /* The verse writes in a word at a time, then the reference, then the ask. */
@@ -607,66 +708,101 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
   /* Phones can't scan their own screen: the QR is a desktop-only courtesy. */
   @media (hover: none), (max-width: 820px) { .home .qr-mini { display: none; } }
 
-  /* ── 2. story ─────────────────────────────────────────────────────────── */
-  .home .story-grid {
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: clamp(32px, 6vw, 96px); margin-top: clamp(40px, 6vw, 72px);
-  }
-  .home .steps { list-style: none; margin: 0; padding: 0; }
-  .home .step {
-    min-height: 64vh; display: flex; flex-direction: column; justify-content: center;
-    max-width: 30rem; opacity: .32; transition: opacity .5s ease;
-  }
-  .home .step.on { opacity: 1; }
-  .home .step:first-child { min-height: 46vh; }
-  .home .step-n { font-size: 15px; font-weight: 600; color: var(--blue); font-variant-numeric: tabular-nums; margin-bottom: 10px; }
-  .home .step h3 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.08; letter-spacing: -.02em; margin: 0 0 14px; }
-  .home .step p { font-size: clamp(17px, 1.6vw, 20px); line-height: 1.5; color: var(--fg-soft); margin: 0; letter-spacing: -.015em; }
+  /* ── 2. proof strip ───────────────────────────────────────────────────── */
+  .home .proof { border-block: 1px solid var(--rule); background: var(--bg); }
+  .home .stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); }
+  .home .stats li { padding: clamp(22px, 3vw, 34px) clamp(12px, 2vw, 28px); display: flex; flex-direction: column; gap: 4px; }
+  .home .stats li + li { border-left: 1px solid var(--rule); }
+  .home .stats strong { font-family: var(--display); font-weight: 560; font-size: clamp(30px, 3.6vw, 44px); line-height: 1; letter-spacing: -.02em; color: var(--fg); }
+  .home .stats span { font-size: 14px; color: var(--fg-mute); }
 
+  /* ── 3. inside the app: four phones ───────────────────────────────────── */
+  .home .gallery-scroll {
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    margin-top: clamp(36px, 5vw, 64px); padding: 8px 0 12px;
+    scroll-padding-inline: max(var(--gutter), calc((100vw - var(--maxw)) / 2 + var(--gutter)));
+  }
+  .home .gallery-scroll::-webkit-scrollbar { display: none; }
+  .home .gallery {
+    list-style: none; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(20px, 2.6vw, 36px); max-width: var(--maxw); padding: 0 var(--gutter);
+  }
+  .home .shot { scroll-snap-align: start; }
+  /* Stagger the row so it reads as a sequence, not a grid of thumbnails. */
+  .home .shot:nth-child(even) { margin-top: 48px; }
+  .home .shot .step-n { display: block; margin: 26px 0 8px; font-size: 13px; font-weight: 650; letter-spacing: .08em; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .home .shot h3 { font-family: var(--display); font-weight: 580; font-size: clamp(21px, 1.9vw, 25px); letter-spacing: -.015em; margin: 0 0 8px; }
+  .home .shot p { font-size: 15.5px; line-height: 1.5; color: var(--fg-soft); margin: 0; }
   /* A plain dark bezel around the real capture (which already carries the
      status bar and Dynamic Island). Radii in % so it holds at every width. */
   .home .phone {
     position: relative; background: #0B0B0D; border-radius: 14% / 6.6%;
-    padding: 3.4%; box-shadow: 0 0 0 1.5px #3A3A3E inset, 0 40px 90px -40px rgba(0, 0, 0, .45);
+    padding: 3.4%; box-shadow: 0 0 0 1.5px #3A3A3E inset, 0 40px 80px -40px rgba(40, 30, 10, .5);
+    transition: transform .5s cubic-bezier(.22, 1, .36, 1);
   }
+  .home .shot:hover .phone { transform: translateY(-6px) rotate(-.6deg); }
   .home .phone img { border-radius: 11% / 5.1%; width: 100%; height: auto; display: block; }
-  .home .story-stage { position: relative; }
-  /* Phone + dots stick as one unit, centred on the viewport. */
-  /* Half the unit's height: the phone is ~2.24× its width tall, plus ~30px of dots. */
-  .home .stage-inner { position: sticky; top: calc(50vh - min(300px, 32vh) * 1.12 - 15px); }
-  .home .phone-sticky { width: min(100%, 300px, 32vh); margin: 0 auto; }
-  .home .phone-sticky .screen { position: relative; aspect-ratio: 660 / 1434; border-radius: 11% / 5.1%; overflow: hidden; background: var(--sys-bg); }
-  .home .stage-img { position: absolute; inset: 0; width: 100%; height: 100% !important; border-radius: 0 !important; opacity: 0; transform: scale(1.015); transition: opacity .55s ease, transform .8s cubic-bezier(.22, 1, .36, 1); }
-  .home .stage-img.on { opacity: 1; transform: none; }
-  .home .stage-dots { display: flex; justify-content: center; gap: 8px; margin-top: 22px; }
-  .home .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--rule-strong); transition: background .3s ease, width .3s ease; }
-  .home .dot.on { background: var(--fg); width: 22px; border-radius: 4px; }
-  .home .phone-inline { display: none; }
 
-  /* ── 3. verse ─────────────────────────────────────────────────────────── */
-  .home .verse { text-align: center; padding: clamp(96px, 14vw, 180px) 0; }
+  /* ── 4. verse ─────────────────────────────────────────────────────────── */
+  .home .verse { text-align: center; padding: clamp(96px, 14vw, 180px) 0; overflow: hidden; }
+  .home .verse .grid-field, .home .final .grid-field {
+    --grid-line: rgba(246, 241, 231, .05);
+    -webkit-mask-image: radial-gradient(70% 70% at 50% 50%, #000 0%, transparent 75%);
+    mask-image: radial-gradient(70% 70% at 50% 50%, #000 0%, transparent 75%);
+  }
+  .home .verse .wrap { position: relative; }
   .home .verse-q {
-    font-family: var(--serif); font-weight: 400;
-    font-size: clamp(32px, 5.4vw, 68px); line-height: 1.14; letter-spacing: -.012em;
-    max-width: 18ch; margin: 0 auto 28px; text-wrap: balance;
+    font-family: var(--scripture); font-weight: 400; font-style: italic;
+    font-size: clamp(34px, 5.6vw, 72px); line-height: 1.12; letter-spacing: -.012em;
+    max-width: 18ch; margin: 0 auto 32px; text-wrap: balance;
   }
   .home .verse-q .w { opacity: .16; transition: opacity .35s ease; }
   .home .verse-q .w.lit { opacity: 1; }
-  .home .verse-cite { font-style: normal; font-size: 15px; color: var(--fg-mute); letter-spacing: .01em; }
+  .home .verse-cite { font-style: normal; font-size: 13px; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
   .home .verse-note { color: var(--fg-mute); font-size: 17px; max-width: 40ch; margin: 40px auto 0; }
 
-  /* ── 4. features ──────────────────────────────────────────────────────── */
-  .home .clues { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s-8); margin-top: var(--s-6); max-width: 920px; margin-inline: auto; }
-  .home #features .tile { width: 30px; height: 30px; font-size: 15px; border-color: transparent; background: var(--sys-bg); }
+  /* ── 5. features ──────────────────────────────────────────────────────── */
+  .home .clue-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: var(--s-6); }
+  .home .clue-card {
+    --clue-num-w: 30px;
+    background: var(--bg-raised); border: 1px solid var(--rule); border-radius: var(--radius-lg);
+    padding: 24px 22px 22px; gap: 18px; justify-content: space-between;
+    box-shadow: 0 1px 2px rgba(60, 40, 10, .04);
+    transition: transform .3s cubic-bezier(.22, 1, .36, 1), box-shadow .3s ease;
+  }
+  .home .clue-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); }
+  .home .clue-card .clue-n { text-align: left; color: var(--accent); }
+  .home .clue-card .clue-text { color: var(--fg); font-size: 17px; line-height: 1.4; }
+  .home .clue-card .tiles { margin-left: 0; }
+  .home #features .tile { width: 34px; height: 34px; font-size: 16px; border-color: transparent; background: var(--bg-sunk); border-radius: 7px; }
   .home #features .tile span { opacity: 0; transform: scale(.5); }
   .home #features .tile.on { background: #fff; border-color: var(--rule-strong); }
   .home #features .tile.on span { opacity: 1; transform: scale(1); transition: opacity .2s ease, transform .28s cubic-bezier(.34, 1.56, .64, 1); }
-  .home #features .clues-foot { grid-column: 1 / -1; margin-top: var(--s-4); }
+  .home .extras { margin-top: 28px; display: flex; align-items: center; gap: 14px 18px; flex-wrap: wrap; justify-content: center; }
+  .home .extras p { margin: 0; font-size: 13px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; color: var(--fg-mute); }
+  .home .extras ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .home .extras li { font-size: 14px; color: var(--fg-soft); background: var(--bg-raised); border: 1px solid var(--rule); padding: 6px 12px; border-radius: var(--pill); }
 
-  /* ── 5. shelf ─────────────────────────────────────────────────────────── */
+  /* ── 6. why this one ──────────────────────────────────────────────────── */
+  .home .why-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+  .home .why-head h2 { max-width: 14ch; }
+  .home .why-cta { margin-top: var(--s-4); }
+  .home .compare { border: 1px solid var(--rule); border-radius: var(--radius-lg); background: var(--bg-raised); overflow: hidden; box-shadow: var(--shadow-card); }
+  .home .cmp-row { display: grid; grid-template-columns: 7.5em minmax(0, 1.25fr) minmax(0, 1fr); gap: 0; }
+  .home .cmp-row + .cmp-row { border-top: 1px solid var(--rule); }
+  .home .cmp-row > span { padding: 16px 18px; font-size: 15px; line-height: 1.4; }
+  .home .cmp-k { font-weight: 600; color: var(--fg); }
+  .home .cmp-us { color: var(--fg); background: color-mix(in srgb, var(--blue-wash) 55%, transparent); display: flex; gap: 10px; align-items: flex-start; }
+  .home .cmp-us svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; fill: none; stroke: var(--blue); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .home .cmp-them { color: var(--fg-mute); }
+  .home .cmp-headrow > span { padding-block: 14px; font-size: 12px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-mute); }
+  .home .cmp-headrow .cmp-us { color: var(--blue); }
+  .home .cmp-headrow .s { display: none; }
+
+  /* ── 7. shelf ─────────────────────────────────────────────────────────── */
   .home .shelf-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
   .home .shelf-head h2 { margin: 0; }
-  .home .more { color: var(--blue); font-size: 17px; white-space: nowrap; padding-bottom: 6px; }
+  .home .more { color: var(--blue); font-size: 17px; font-weight: 500; white-space: nowrap; padding-bottom: 6px; }
   .home .more:hover { text-decoration: underline; }
   .home .shelf-scroll {
     overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
@@ -681,19 +817,22 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
   }
   .home .shelf li { scroll-snap-align: start; }
   .home .cover {
-    width: 232px; height: 280px; border-radius: 24px; background: #fff;
+    width: 232px; height: 280px; border-radius: 22px; background: var(--bg-raised);
+    border: 1px solid var(--rule);
     padding: 22px 22px 20px; display: flex; flex-direction: column;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
-    transition: transform .3s cubic-bezier(.22, 1, .36, 1), box-shadow .3s ease;
+    box-shadow: 0 1px 2px rgba(60, 40, 10, .04);
+    transition: transform .3s cubic-bezier(.22, 1, .36, 1), box-shadow .3s ease, border-color .3s ease;
+    container-type: inline-size;
   }
-  .home .cover:hover { transform: translateY(-4px); box-shadow: var(--shadow-lift); }
-  .home .cover-glyph svg { width: 64px; height: 64px; fill: var(--gray-4); opacity: .55; transition: opacity .3s ease; }
-  .home .cover:hover .cover-glyph svg { opacity: .9; fill: var(--blue); }
-  .home .cover-name { font-family: var(--serif); font-weight: 600; font-size: min(29px, 13cqi); line-height: 1.04; letter-spacing: -.015em; margin-top: auto; color: var(--fg); }
-  /* Sized to the card so "Commandments" fits on one line at every width. */
-  .home .cover { container-type: inline-size; }
-  /* Wide screens: a mouse has no sideways scroll affordance, so lay the shelf
-     out as a grid instead. Phones keep the swipeable row. */
+  .home .cover:hover { transform: translateY(-4px); box-shadow: var(--shadow-lift); border-color: var(--rule-strong); }
+  .home .cover-glyph svg { width: 60px; height: 60px; fill: var(--blue); opacity: .22; transition: opacity .3s ease; }
+  .home .cover:hover .cover-glyph svg { opacity: .9; }
+  .home .cover-name { font-family: var(--display); font-weight: 580; font-size: min(29px, 13cqi); line-height: 1.04; letter-spacing: -.015em; margin-top: auto; color: var(--fg); }
+  .home .cover-all { background: var(--black); border-color: var(--black); }
+  .home .cover-all .cover-name { color: #F6F1E7; }
+  .home .cover-all .cover-ref { color: #C2BBAE; }
+  .home .cover-all .cover-sub { color: var(--blue-dark); }
+  .home .cover-all .cover-glyph svg { fill: var(--blue-dark); opacity: .5; }
   @media (min-width: 1000px) {
     .home .shelf-scroll { overflow: visible; padding-bottom: 0; }
     .home .shelf {
@@ -704,71 +843,114 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
   }
   .home .cover-ref { font-size: 14px; font-weight: 600; color: var(--fg); margin-top: 8px; }
   .home .cover-sub { font-size: 13px; color: var(--fg-mute); margin-top: 2px; }
-  .home .shelf-prose { margin: var(--s-4) auto 0; text-align: left; max-width: 68ch; }
+  .home .shelf-prose { margin: var(--s-6) auto 0; text-align: left; max-width: 68ch; }
   .home .shelf-prose p { font-size: 15px; color: var(--fg-mute); }
 
-  /* ── 6. FAQ ───────────────────────────────────────────────────────────── */
+  /* ── 8. for churches ──────────────────────────────────────────────────── */
+  .home .church-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(40px, 6vw, 96px); align-items: center; }
+  .home .church-copy h2 { max-width: 13ch; }
+  .home .church-links { display: flex; align-items: center; gap: 24px; margin-top: var(--s-4); flex-wrap: wrap; }
+  .home .btn-ghost {
+    display: inline-flex; align-items: center; gap: 6px; padding: 12px 22px; border-radius: var(--pill);
+    border: 1.5px solid var(--fg); color: var(--fg); font-weight: 600; font-size: 16px;
+    transition: background .15s ease, color .15s ease;
+  }
+  .home .btn-ghost:hover { background: var(--fg); color: var(--bg); }
+  .home .sheets { position: relative; width: min(100%, 360px); aspect-ratio: 8.5 / 11; margin: 0 auto; }
+  .home .sheet {
+    position: absolute; inset: 0; background: #fff; border-radius: 6px;
+    box-shadow: 0 1px 2px rgba(60, 40, 10, .06), 0 30px 60px -30px rgba(40, 30, 10, .35);
+    padding: 9% 10%; display: flex; flex-direction: column; gap: 10px;
+    transform: rotate(-2.5deg);
+  }
+  .home .sheet-back { transform: rotate(4deg) translate(6%, 2%); background: #F7F3EA; }
+  .home .sheet-k { font-size: 10px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; color: var(--fg-mute); }
+  .home .sheet-t { font-family: var(--display); font-weight: 600; font-size: clamp(24px, 3vw, 32px); letter-spacing: -.02em; color: var(--near-black); }
+  .home .sheet-g svg { width: 72%; margin: 6% auto 8%; display: block; fill: none; stroke: #2A2722; stroke-width: .35; }
+  .home .sheet-l { height: 7px; border-radius: 4px; background: #ECE5D8; }
+  .home .sheet-l.short { width: 62%; }
+
+  /* ── 9. FAQ ───────────────────────────────────────────────────────────── */
   .home .faq-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: var(--s-6) var(--s-8); align-items: start; }
   .home .faq-grid h2 { max-width: 15ch; }
   .home .faq { max-width: 680px; }
-  .home .faq details { border-bottom: 1px solid var(--rule); padding: 18px 4px; }
+  .home .faq details { border-bottom: 1px solid var(--rule); padding: 20px 4px; }
   .home .faq details:first-child { border-top: 1px solid var(--rule); }
   .home .faq summary {
     font-weight: 600; font-size: 17px; letter-spacing: -.02em; cursor: pointer; list-style: none;
     display: flex; justify-content: space-between; align-items: center; gap: var(--s-2);
   }
   .home .faq summary::-webkit-details-marker { display: none; }
-  .home .faq summary::after { content: ""; width: 9px; height: 9px; border-right: 1.8px solid var(--fg-mute); border-bottom: 1.8px solid var(--fg-mute); transform: rotate(45deg) translateY(-3px); transition: transform .25s ease; flex-shrink: 0; margin-right: 4px; }
-  .home .faq details[open] summary::after { transform: rotate(-135deg) translateY(-1px); }
+  .home .faq summary::after { content: "+"; font-size: 24px; font-weight: 300; line-height: 1; color: var(--fg-mute); transition: transform .25s ease; flex-shrink: 0; margin-right: 4px; }
+  .home .faq details[open] summary::after { transform: rotate(45deg); }
   .home .faq details p { color: var(--fg-soft); font-size: 17px; letter-spacing: -.02em; line-height: 1.55; margin: var(--s-1) 0 0; max-width: 58ch; }
 
-  /* ── 7. close ─────────────────────────────────────────────────────────── */
-  .home .grid-field {
-    position: absolute; inset: 0; pointer-events: none;
-    background-image:
-      linear-gradient(to right, rgba(245, 245, 247, .05) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(245, 245, 247, .05) 1px, transparent 1px);
-    background-size: 56px 56px;
-    -webkit-mask-image: radial-gradient(100% 80% at 50% 100%, #000 10%, transparent 70%);
-    mask-image: radial-gradient(100% 80% at 50% 100%, #000 10%, transparent 70%);
-  }
+  /* ── 10. close ────────────────────────────────────────────────────────── */
   .home .final { text-align: center; overflow: hidden; }
+  .home .final .grid-field { -webkit-mask-image: radial-gradient(100% 80% at 50% 100%, #000 10%, transparent 70%); mask-image: radial-gradient(100% 80% at 50% 100%, #000 10%, transparent 70%); --grid-line: rgba(246, 241, 231, .07); }
   .home .final-inner { position: relative; z-index: 1; }
-  .home .final h2 { max-width: 20ch; margin-inline: auto; font-size: clamp(36px, 5.4vw, 64px); }
+  .home .final h2 { max-width: 20ch; margin-inline: auto; font-size: clamp(40px, 6vw, 72px); }
+  .home .final h2 em { color: var(--blue-dark); }
   .home .final .sec-sub { margin: var(--s-1) auto var(--s-4); }
+  .home .final .btn-store { background: #F6F1E7; color: var(--black); }
+  .home .final .btn-store svg { fill: var(--black); }
   .home .final-cta { display: flex; justify-content: center; align-items: center; gap: 28px; flex-wrap: wrap; }
   .home .qr-dark { color: var(--fg-mute); text-align: left; }
 
   /* ── responsive ───────────────────────────────────────────────────────── */
+  @media (max-width: 1000px) {
+    .home .gallery { grid-template-columns: repeat(4, 240px); width: max-content; padding: 0 max(var(--gutter), calc((100vw - var(--maxw)) / 2 + var(--gutter))); }
+    .home .shot:nth-child(even) { margin-top: 0; }
+    .home .why-grid { grid-template-columns: 1fr; }
+    .home .why-head h2 { max-width: 18ch; }
+  }
   @media (max-width: 980px) {
     .home .faq-grid { grid-template-columns: 1fr; gap: var(--s-3); }
     .home .faq-grid h2 { max-width: 20ch; }
+    .home .clue-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 900px) {
     .home .hero-grid { grid-template-columns: 1fr; }
+    .home .hero::before { -webkit-mask-image: radial-gradient(90% 50% at 50% 70%, #000 0%, transparent 75%); mask-image: radial-gradient(90% 50% at 50% 70%, #000 0%, transparent 75%); }
     .home .hero-copy { text-align: center; }
     .home .hero-copy h1, .home .hero-copy .lede { margin-inline: auto; }
-    .home .hero-cta .cta-row { justify-content: center; }
+    .home .hero-cta .cta-row, .home .trust { justify-content: center; }
     .home .hero-cta .app-rating { justify-content: center; }
     .home .play { justify-self: center; }
-
-    .home .story-grid { grid-template-columns: 1fr; }
-    .home .story-stage { display: none; }
-    .home .step, .home .step:first-child { min-height: 0; opacity: 1; padding: 28px 0 44px; margin: 0 auto; text-align: center; }
-    .home .phone-inline { display: block; width: min(72%, 300px); margin: 32px auto 0; }
+    .home .stats { grid-template-columns: repeat(2, 1fr); }
+    .home .stats li:nth-child(3) { border-left: 0; }
+    .home .stats li:nth-child(n+3) { border-top: 1px solid var(--rule); }
+    .home .church-grid { grid-template-columns: 1fr; }
+    .home .church-copy { text-align: center; }
+    .home .church-copy h2, .home .church-copy .sec-sub { margin-inline: auto; }
+    .home .church-links { justify-content: center; }
+    .home .sheets { width: min(70%, 300px); }
   }
-  @media (max-width: 820px) {
-    .home .clues { grid-template-columns: 1fr; gap: 0; }
-    .home .clue-col + .clue-col h3 { margin-top: var(--s-4); }
+  @media (max-width: 640px) {
+    .home .clue-cards { grid-template-columns: 1fr; }
+    .home .cmp-row { grid-template-columns: 1fr 1fr; }
+    .home .cmp-row .cmp-k { grid-column: 1 / -1; padding-bottom: 0; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-mute); }
+    .home .cmp-headrow .cmp-k { display: none; }
+    .home .cmp-headrow .l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .home .cmp-headrow .s { display: inline; }
+    .home .clue-card { padding: 20px 18px 18px; }
+    .home .cmp-us { background: transparent; }
+    .home .cmp-row > span { padding: 12px 14px; font-size: 14px; }
+    .home .why-head { text-align: center; }
+    .home .why-head h2, .home .why-head .sec-sub { margin-inline: auto; }
+    .home .why-cta .cta-row { justify-content: center; }
   }
   @media (max-width: 600px) {
     /* The puzzle is the hook: get its first rows above the fold on a phone. */
     .home .hero { padding-top: 28px; }
-    .home .hero-copy h1 { font-size: 38px; margin-bottom: 14px; }
+    .home .hero-copy h1 { font-size: 42px; margin-bottom: 14px; }
     .home .hero-copy .lede { font-size: 18px; margin-bottom: 20px; }
-    .home .hero-cta .cta-note { display: none; }
+    .home .trust { font-size: 13px; gap: 6px 14px; margin-top: 14px; }
     .home .hero-cta .app-rating { margin-top: 10px; }
     .home .hero-grid { gap: 28px; }
+    .home .eyebrow { font-size: 11.5px; }
+    .home .eb-more { display: none; }
+    .home .gallery { grid-template-columns: repeat(4, 72vw); }
     /* Clue above the grid on a phone: it shows on the first screen, so the
        card reads as a puzzle to solve, and the keyboard can't cover it. */
     .home .play-game { display: flex; flex-direction: column; }
@@ -790,7 +972,7 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
   }
   @media (prefers-reduced-motion: reduce) {
     .home .verse-q .w { opacity: 1; }
-    .home .step { opacity: 1; }
+    .home .pf-dot { animation: none; }
   }
 </style>
 
@@ -1257,24 +1439,6 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
       timeEl.textContent = fmt(elapsed);
       win(true);
     }
-  })();
-
-  // ── 2. Story: the sticky phone follows the step in view ─────────────────
-  (function () {
-    const steps = [...document.querySelectorAll<HTMLElement>('.step')];
-    const imgs = [...document.querySelectorAll<HTMLElement>('.stage-img')];
-    const dots = [...document.querySelectorAll<HTMLElement>('.dot')];
-    if (!steps.length || !('IntersectionObserver' in window)) { steps.forEach((s) => s.classList.add('on')); return; }
-    const set = (i: number) => {
-      steps.forEach((s, j) => s.classList.toggle('on', j === i));
-      imgs.forEach((m, j) => m.classList.toggle('on', j === i));
-      dots.forEach((d, j) => d.classList.toggle('on', j === i));
-    };
-    set(0);
-    const io = new IntersectionObserver((es) => {
-      es.forEach((e) => { if (e.isIntersecting) set(Number((e.target as HTMLElement).dataset.i)); });
-    }, { rootMargin: '-45% 0px -45% 0px' });
-    steps.forEach((s) => io.observe(s));
   })();
 
   // ── 3. Verse: words light up as the band crosses the viewport ───────────

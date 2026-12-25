@@ -93,8 +93,8 @@ const entityLd = {
 <link rel="apple-touch-icon" href="/assets/icon-180.png" />
 <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
 
-<!-- The whole site sets in the system SF stack — no webfonts, so nothing to
-     preload. The old self-hosted serif files remain under /fonts (immutable
-     path) but are intentionally unreferenced. -->
+<!-- Headlines set in Fraunces, above the fold on every page, so its Latin
+     subset is preloaded. Newsreader (Scripture) loads on demand. -->
+<link rel="preload" href="/fonts/fraunces-v38-latin.woff2" as="font" type="font/woff2" crossorigin />
 
 <script type="application/ld+json" set:html={JSON.stringify(entityLd)} />
