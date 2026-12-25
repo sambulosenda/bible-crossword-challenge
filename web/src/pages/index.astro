@@ -15,9 +15,9 @@ const rating = await getAppRating(APP_STORE_ID);
 // never has to change when a puzzle is added.
 const LIBRARY = `more than ${TOTAL_ROUNDED}`;
 
-const title = 'Bible Crossword Challenge: Bible crosswords for iPhone and iPad';
+const title = 'Bible Crossword App: Free Daily Bible Crossword Puzzles | iPhone & iPad';
 const description =
-  "Play today's Bible crossword mini right here, free. A fresh puzzle every day with clues from Scripture, a streak that grows, and every puzzle ends on a verse. Free on iOS.";
+  "The Bible crossword app with a new hand-made puzzle every day. Clues from Scripture, every puzzle ends on a verse, no ads. Play today's Mini free right here, then get it on iPhone and iPad.";
 
 // Desktop visitors can't install an iPhone app from the page they're on, so
 // the two install moments carry a QR code. Each gets its own campaign token.
@@ -119,6 +119,7 @@ const shelf = FEATURED.map((f) => ({ ...f, eyebrow: decode(f.eyebrow), glyph: gl
 
 const faqs = [
   { q: 'Is Bible Crossword Challenge free?', a: `Yes. The app is free to download. Free in the app: today’s puzzle and today’s Mini plus the six before each, this week’s Sunday Special, and the First Steps pack. Free on the web: today’s Mini on our home page and every printable PDF. Premium unlocks the whole library (${LIBRARY} puzzles), every pack and journey, and unlimited hints.` },
+  { q: 'What makes a good Bible crossword app?', a: `Look for puzzles written by hand around real passages, clues that send you back to Scripture, and no ads between you and the Word. Bible Crossword Challenge is built around exactly that: a new daily crossword and Mini, ${LIBRARY} themed puzzles, every one ending on its verse, the whole Bible built in, and no ad code at all.` },
   { q: 'Can I play a Bible crossword online?', a: "Yes. Today's Mini is at the top of this page, free, with no sign-up. A new one appears every day. For the full daily puzzle, your streak and the whole library, get the app." },
   { q: 'Is there a new Bible crossword puzzle every day?', a: `Yes. A fresh daily puzzle and a two-minute Mini arrive at midnight, and the library holds ${LIBRARY} hand-made crosswords across the whole Bible, from Noah's Ark to Easter morning.` },
   { q: 'How difficult are the puzzles?', a: 'They are made for everyone, lifelong believers and casual solvers alike. If a clue has you stuck, hints check or reveal a letter without giving the whole answer away.' },
@@ -133,7 +134,7 @@ const softwareLd = {
   '@type': ['SoftwareApplication', 'MobileApplication'],
   '@id': `${SITE}/#app`,
   name: 'Bible Crossword Challenge',
-  alternateName: 'Bible Crossword',
+  alternateName: ['Bible Crossword', 'Bible Crossword App'],
   url: `${SITE}/`,
   installUrl: APP_STORE_URL,
   downloadUrl: APP_STORE_URL,
@@ -192,7 +193,7 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
     <section class="hero" aria-labelledby="hero-h">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow rise">The daily Bible crossword<span class="eb-more"> for iPhone and iPad</span></p>
+          <p class="eyebrow rise">The daily Bible crossword app<span class="eb-more"> for iPhone and iPad</span></p>
           <h1 id="hero-h" class="rise d1">Know the <em>Word</em>, one&nbsp;square at a&nbsp;time.</h1>
           <p class="lede rise d2">
             A fresh, hand-made crossword every morning, with clues from Scripture and a verse at the
@@ -372,8 +373,8 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
           <p class="eyebrow">Why this one</p>
           <h2 id="why-h">Not another word game with a&nbsp;Bible&nbsp;skin.</h2>
           <p class="sec-sub">
-            Most Bible puzzle apps are generic word games: endless levels, ads between them, and a
-            verse as decoration. This one starts from Scripture and is made by hand.
+            Most Bible crossword and word-puzzle apps are generic word games: endless levels, ads
+            between them, and a verse as decoration. This one starts from Scripture and is made by hand.
           </p>
           <div class="why-cta">
             <AppStoreButton ct="web-why" note={false} />
