@@ -26,36 +26,36 @@ const qr = (ct: string) =>
 const qrPlay = await qr('web-play-qr');
 const qrClose = await qr('web-qr');
 
-// Fresh app captures (2026-11-07, current build). New filenames because
+// App captures from version 2.30 (2026-12-29). New filenames because
 // /assets is immutable at the edge: never overwrite a shot in place.
 const story = [
   {
-    img: 'shot-v2-today',
+    img: 'shot-v3-today',
     n: '01',
-    h: 'Begin with a verse.',
-    p: "Today opens on the verse of the day, then today's puzzle and a two-minute Mini. One calm screen, nothing to dig through.",
-    alt: "The Today screen: the verse of the day, today's puzzle Parables of the Kingdom with a Start Puzzle button, and the Mini",
+    h: 'Start with today’s puzzle.',
+    p: 'The app opens on a new crossword, with a two-minute Mini right below it and the big weekly puzzle a tap away. One calm screen, nothing to dig through.',
+    alt: 'The Today screen: the daily puzzle, The Least of These, on a blue card with a Start Puzzle button, then the Mini and a row for three more games',
   },
   {
-    img: 'shot-v2-solve',
+    img: 'shot-v3-solve',
     n: '02',
     h: 'Solve clues from Scripture.',
     p: 'Every clue comes from the Bible, like “Of the shadow of death” (6). Stuck? A hint checks or reveals a letter without spoiling the rest.',
-    alt: 'The Shepherd’s Psalm mini part-solved, with PSALM filled in and the clue “Of the shadow of death” selected',
+    alt: 'The Shepherd’s Psalm Mini part-solved: PSALM and HARP are filled in, and the first three letters of the answer to “Of the shadow of death” are typed',
   },
   {
-    img: 'shot-v2-complete',
+    img: 'shot-v3-complete',
     n: '03',
     h: 'Finish on the verse.',
     p: 'Each puzzle ends on the passage behind it, along with your time. Read the chapter, or practise the verse from memory.',
-    alt: 'The solved screen: 1:33 and Psalm 23:1, “The LORD is my shepherd; I shall not want.”',
+    alt: 'The results screen: The Shepherd’s Psalm solved in 2:16 with no hints, then Psalm 23:1, “The LORD is my shepherd; I shall not want,” with buttons to listen, read and memorize',
   },
   {
-    img: 'shot-v2-puzzles',
+    img: 'shot-v3-puzzles',
     n: '04',
     h: 'Walk through the whole story.',
     p: `Journeys take you through Genesis, the life of David and the Gospels, one puzzle at a time, with ${LIBRARY} crosswords in the library.`,
-    alt: 'The Puzzles tab: journeys through Genesis, 1 Samuel, Mark and Matthew, then Old Testament packs',
+    alt: 'The Puzzles tab: Past Puzzles and All Puzzles, then the Beginnings journey with 2 of 5 puzzles done and a Play step 3 button',
   },
 ];
 
