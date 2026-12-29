@@ -5,7 +5,9 @@
 //  The top of an iPhone's Lock Screen with tomorrow's reminder on it: what the
 //  player is being asked to say yes to, at the time they've picked. Onboarding's
 //  reminder page only. It replaced a large black bell (2026-12-22), which said
-//  "notifications" to someone deciding whether they wanted this one.
+//  "notifications" to someone deciding whether they wanted this one. Blue
+//  wallpaper and a white clock since 2026-12-29: grey on the grey page, it
+//  didn't read as a phone.
 //
 
 import SwiftUI
@@ -16,7 +18,6 @@ struct ReminderLockScreen: View {
     let title: String
     let message: String
 
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var timeText: String {
@@ -32,7 +33,6 @@ struct ReminderLockScreen: View {
             VStack(spacing: 0) {
                 Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
                 Text(timeText)
                     .font(.system(size: 54, weight: .semibold))
                     .monospacedDigit()
@@ -41,8 +41,9 @@ struct ReminderLockScreen: View {
                     .contentTransition(reduceMotion ? .identity : .numericText())
                     .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: minutes)
             }
+            .foregroundStyle(.white)
 
-            NotificationPreviewCard(title: title, message: message, fill: cardFill)
+            NotificationPreviewCard(title: title, message: message)
         }
         // A picture of a screen: the page's own words carry the text size.
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
@@ -52,10 +53,10 @@ struct ReminderLockScreen: View {
         .background {
             // The phone runs off the bottom, into the page.
             UnevenRoundedRectangle(topLeadingRadius: 44, topTrailingRadius: 44, style: .continuous)
-                .fill(screenFill)
+                .fill(Theme.heroDaily)
                 .mask {
                     LinearGradient(
-                        stops: [.init(color: .black, location: 0.55), .init(color: .clear, location: 1)],
+                        stops: [.init(color: .black, location: 0.7), .init(color: .clear, location: 1)],
                         startPoint: .top, endPoint: .bottom
                     )
                 }
@@ -63,15 +64,6 @@ struct ReminderLockScreen: View {
         .frame(maxWidth: 340)
     }
 
-    private var screenFill: Color {
-        colorScheme == .dark ? Color(.secondarySystemGroupedBackground) : Color(.systemGray5)
-    }
-
-    /// Lifted off the screen in dark, where the usual card colour is the
-    /// screen's own.
-    private var cardFill: Color {
-        colorScheme == .dark ? Color(.tertiarySystemGroupedBackground) : Theme.surface
-    }
 }
 
 /// Morning, afternoon or evening, one tap each. The player's own hour is one

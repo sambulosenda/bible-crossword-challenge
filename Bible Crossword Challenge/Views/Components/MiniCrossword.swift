@@ -54,6 +54,13 @@ struct MiniCrossword: View {
     /// The tile's side at the default text size. 46 is onboarding's; the
     /// Premium offer draws a smaller fragment above its headline.
     var tileSide: CGFloat = 46
+    /// How far the text-size setting may grow the tiles. Onboarding's are
+    /// already as wide as the page, so it passes 1.
+    var maxTypeScale: CGFloat = 58.0 / 46.0
+    /// For a solid blue page: filled squares are white, empty ones see-through
+    /// with a cursor in the next, as Today's lead card draws its grid. The
+    /// game's blue washes disappear on blue.
+    var onColor = false
     var onTap: ((MiniPoint) -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -63,7 +70,7 @@ struct MiniCrossword: View {
     /// Scaled as a factor so every `tileSide` grows on the same curve; the
     /// cap is the 46 → 58 ceiling onboarding was tuned to, as a ratio.
     @ScaledMetric(relativeTo: .title3) private var typeScale: CGFloat = 1
-    private var side: CGFloat { tileSide * min(typeScale, 58.0 / 46.0) }
+    private var side: CGFloat { tileSide * min(typeScale, maxTypeScale) }
     /// Gap and corner follow `tileSide`, so a small fragment keeps the same
     /// proportions as the full-size one instead of looking loosely spaced.
     /// Off the base size rather than the scaled one, which leaves onboarding's
@@ -124,12 +131,23 @@ struct MiniCrossword: View {
         // solid accent block with a white letter — the treatment the game
         // retired in 3f0fff2 as the loudest thing on the screen.
         let isInWord = activeWord.contains(p)
-        let fill = isFocused || isInWord
-            ? CellPalette.fill(isSelected: isFocused, isInWord: isInWord, isCorrect: false)
-            : Theme.surface
-        let rim: Color = isFocused ? Theme.accent
-            : isCelebrated ? Theme.badgeRim
-            : Color(.separator).opacity(0.6)
+        let isHole = onColor && letter == nil
+        let fill: Color = if onColor {
+            isHole ? .white.opacity(isFocused ? 0.32 : 0.2) : .white
+        } else if isFocused || isInWord {
+            CellPalette.fill(isSelected: isFocused, isInWord: isInWord, isCorrect: false)
+        } else {
+            CellPalette.empty
+        }
+        let rim: Color = if isFocused {
+            isHole ? .white : Theme.accent
+        } else if isCelebrated {
+            Theme.badgeRim
+        } else {
+            onColor ? .clear : Color(.separator).opacity(0.6)
+        }
+        // Once a word is solved the others step back, so it's the one read.
+        let stepsBack = onColor && !celebrated.isEmpty && !isCelebrated
 
         return RoundedRectangle(cornerRadius: corner, style: .continuous)
             .fill(fill)
@@ -141,8 +159,8 @@ struct MiniCrossword: View {
                 if let n = numbers[p] {
                     Text("\(n)")
                         .font(.system(size: numberSize, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .padding(3)
+                        .foregroundStyle(onColor ? AnyShapeStyle(Color(white: 0.35)) : AnyShapeStyle(.secondary))
+                        .padding(onColor ? 5 : 3)
                 }
             }
             .overlay {
@@ -157,15 +175,29 @@ struct MiniCrossword: View {
                     Text(String(letter))
                         .font(.system(size: letterSize, weight: .semibold, design: .rounded))
                         .lineLimit(1)
-                        .foregroundStyle(.primary)
+                        // White tiles in dark mode too, so the ink can't flip.
+                        .foregroundStyle(onColor ? Color(white: 0.07) : .primary)
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
+                } else if isHole, isFocused {
+                    cursor
                 }
             }
             .frame(width: side, height: side)
+            // The edge under every square on the real board, behind a solid
+            // face: the blue fills are washes, and the edge showed through.
+            .background {
+                if !isHole {
+                    let face = RoundedRectangle(cornerRadius: corner, style: .continuous)
+                    face.fill(onColor ? .black.opacity(0.2) : Theme.gridEdge).offset(y: 1)
+                    face.fill(onColor ? .white : CellPalette.empty)
+                }
+            }
             .scaleEffect(isCelebrated && !reduceMotion ? 1.06 : 1)
             .animation(.spring(duration: 0.35, bounce: 0.4), value: isCelebrated)
             .animation(.spring(duration: 0.25, bounce: 0), value: isFocused)
             .animation(.spring(duration: 0.3, bounce: 0.3), value: letter)
+            .opacity(stepsBack ? 0.45 : 1)
+            .animation(.easeOut(duration: 0.35), value: stepsBack)
             .opacity(shown ? 1 : 0)
             .scaleEffect(shown || reduceMotion ? 1 : 0.6)
             .animation(
@@ -176,6 +208,19 @@ struct MiniCrossword: View {
             )
             .contentShape(.rect)
             .onTapGesture { if !isGiven { onTap?(p) } }
+    }
+
+    /// A text cursor: the one sign everyone reads as "type here". Swapped on a
+    /// clock rather than animated, so nothing on the page is ever in motion
+    /// while the player thinks.
+    private var cursor: some View {
+        TimelineView(.periodic(from: .now, by: 0.55)) { context in
+            let isOn = Int(context.date.timeIntervalSinceReferenceDate / 0.55).isMultiple(of: 2)
+            Capsule()
+                .fill(.white)
+                .frame(width: 2.5, height: side * 0.44)
+                .opacity(isOn || reduceMotion ? 1 : 0)
+        }
     }
 
     private var shown: Bool { animatesIn ? appeared : true }
@@ -223,6 +268,22 @@ extension MiniCrossword {
 
     /// The blanks of `firstSolve`, in reading order.
     static let firstSolveBlanks = [MiniPoint(row: 1, col: 2), MiniPoint(row: 2, col: 2)]
+
+    /// Whether `letter`, typed at `target`, is one the word already shows
+    /// above it: ARK typed from its A, or the R onboarding gave typed again.
+    /// Those landed in the next square and counted as a wrong guess.
+    static func repeatsShownLetter(
+        _ letter: Character, at target: MiniPoint, entries: [MiniPoint: Character]
+    ) -> Bool {
+        firstSolveWord.contains { point in
+            guard point.row < target.row else { return false }
+            switch firstSolve[point.row][point.col] {
+            case .given(let shown): return shown == letter
+            case .blank(let answer): return answer == letter && entries[point] == letter
+            case .block: return false
+            }
+        }
+    }
 
     /// Every cell of 1 Down, for the gold rim when it lands.
     static let firstSolveWord: Set<MiniPoint> = [

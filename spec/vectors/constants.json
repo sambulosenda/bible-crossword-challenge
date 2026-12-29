@@ -86,20 +86,20 @@
         "title" : "Scholar"
       },
       {
-        "detail" : "Reach a 30 day streak",
+        "detail" : "Complete 50 puzzles",
         "goal" : {
-          "target" : 30,
-          "type" : "streak"
+          "target" : 50,
+          "type" : "puzzles"
         },
         "id" : "evangelist",
-        "symbol" : "flame",
+        "symbol" : "megaphone",
         "title" : "Evangelist"
       },
       {
-        "detail" : "Reach a 100 day streak",
+        "detail" : "Complete 250 puzzles",
         "goal" : {
-          "target" : 100,
-          "type" : "streak"
+          "target" : 250,
+          "type" : "puzzles"
         },
         "id" : "apostle",
         "symbol" : "crown",
@@ -186,6 +186,7 @@
       "profile",
       "archive",
       "past_puzzles",
+      "daily_limit",
       "pack_locked",
       "pack_completion",
       "weekly_drop",

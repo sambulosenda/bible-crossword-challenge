@@ -309,24 +309,6 @@ final class Bible_Crossword_ChallengeUITests: XCTestCase {
         XCTAssertEqual(events.count(of: "family_board_offer_shown"), 1, "\(events)")
     }
 
-    /// Premium's weekly freeze, offered under the streak in the flame's sheet:
-    /// a free player with a run sees the line, and its tap opens the paywall
-    /// under its own label once the sheet is down.
-    @MainActor
-    func testStreakSheetOffersTheWeeklyFreeze() throws {
-        let app = launch(extra: ["-uiSeedShowcase", "-uiFree", "-uiNoReview"])
-        let flame = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'day streak'")).firstMatch
-        XCTAssertTrue(flame.waitForExistence(timeout: 20), app.debugDescription)
-        let offer = app.buttons["streakFreezeOffer"]
-        tap(flame, until: offer, in: app)
-        offer.tap()
-        let opened = NSPredicate { _, _ in
-            self.loggedEvents().count(of: "paywall_opened", source: "streak_freeze") == 1
-        }
-        expectation(for: opened, evaluatedWith: nil)
-        waitForExpectations(timeout: 10)
-    }
-
     /// Profile's "Books explored" number opens the map of books it counts,
     /// and the open is logged once with its source.
     @MainActor
@@ -343,11 +325,29 @@ final class Bible_Crossword_ChallengeUITests: XCTestCase {
         XCTAssertEqual(events.count(of: "journey_opened", source: "profile"), 1, "\(events)")
     }
 
-    /// "Verses learned" opens every verse. Once one is being learned, the
-    /// card above goes straight to practice, so this is Profile's way there.
+    /// The button on the same card goes on to the next book, not to the map.
+    @MainActor
+    func testProfileNextBookOpensThatBook() throws {
+        let app = launch(extra: ["-uiSeedShowcase", "-uiNoReview"])
+        let profileTab = app.tabBars.buttons["Profile"]
+        XCTAssertTrue(profileTab.waitForExistence(timeout: 20))
+        profileTab.tap()
+        let next = app.buttons["profileNextBook"]
+        XCTAssertTrue(next.waitForExistence(timeout: 10), app.debugDescription)
+        let book = next.label.replacingOccurrences(of: "Explore ", with: "")
+        next.tap()
+        XCTAssertTrue(app.navigationBars[book].waitForExistence(timeout: 10), app.debugDescription)
+    }
+
+    /// The link over the memory verse opens every verse. Once one is being
+    /// learned, the card goes straight to practice, so this is Profile's way
+    /// there; before then the card itself opens the list. The verse arrives as
+    /// a launch argument, read as `UserDefaults` data.
     @MainActor
     func testProfileVersesLearnedOpensTheList() throws {
-        let app = launch(extra: ["-uiSeedShowcase", "-uiNoReview"])
+        let verse = #"[{"referenceKey":"psalm 23:1","reference":"Psalm 23:1","verseText":"The LORD is my shepherd; I shall not want.","level":2,"timesCompleted":1,"startedAt":0}]"#
+        let hex = verse.utf8.map { String(format: "%02x", $0) }.joined()
+        let app = launch(extra: ["-uiSeedShowcase", "-uiNoReview", "-memoryVerses.v1", "<\(hex)>"])
         let profileTab = app.tabBars.buttons["Profile"]
         XCTAssertTrue(profileTab.waitForExistence(timeout: 20))
         profileTab.tap()
@@ -418,66 +418,75 @@ final class Bible_Crossword_ChallengeUITests: XCTestCase {
         XCTAssertEqual(events.count(of: "pack_opened"), 1, "\(events)")
     }
 
-    /// Onboarding hands a new player to the first path step. That screen
-    /// used to vanish within two seconds for players who closed the offer
-    /// with its ✕ and pressed again where it had been — the back button sits
-    /// in the same corner. The second press must not cost the puzzle, and the
-    /// start must log under the hand-off's own source.
+    /// Skipping the clue opens the first puzzle with nothing in between, and
+    /// the start logs under the hand-off's own source. Leaving it unsolved
+    /// brings the Premium page once, over Today, and no reminder ask.
     @MainActor
-    func testOnboardingHandOffSurvivesASecondPressOnTheOfferClose() throws {
+    func testLeavingTheFirstPuzzleUnsolvedShowsTheOfferOnce() throws {
         let app = launch(onboarded: false)
 
         let skip = app.buttons["Skip"]
         XCTAssertTrue(skip.waitForExistence(timeout: 20), "Onboarding's solve page never appeared")
         skip.tap()
-        // A skipper goes straight to the offer: the reminder page is for a
-        // player who solved the clue (asserted below).
 
-        let close = app.buttons["Close and continue with the free puzzle"]
-        XCTAssertTrue(close.waitForExistence(timeout: 10), "The offer page never appeared")
-        // Anchored to the app, not to `close`: a coordinate from an element
-        // resolves that element again at tap time, and by then it is gone.
-        let origin = app.coordinate(withNormalizedOffset: .zero)
-        let corner = origin.withOffset(CGVector(dx: close.frame.midX, dy: close.frame.midY))
-        close.tap()
-        // The player's second press, where the ✕ was, as the puzzle arrives.
-        // No sleep: the first tap's own wait for the app to settle is about a
-        // second. With one more on top, the press landed two seconds in, just
-        // as the 1.5 s hold ended, and closed the puzzle one run in three.
-        corner.tap()
-
-        XCTAssertTrue(app.buttons["Q"].waitForExistence(timeout: 10), "The first puzzle never appeared")
-        // Past the held beat the way back is there again.
         let back = app.navigationBars.buttons.matching(
             NSPredicate(format: "label IN {'Today', 'Back'}")
         ).firstMatch
-        XCTAssertTrue(back.waitForExistence(timeout: 5), "No way back after the opening beat\n\(app.debugDescription)")
-        XCTAssertTrue(app.buttons["Q"].exists, "The first puzzle closed\n\(app.debugDescription)")
-
-        let events = loggedEvents()
+        XCTAssertTrue(back.waitForExistence(timeout: 10), "The first puzzle never appeared")
+        XCTAssertTrue(app.buttons["Q"].waitForExistence(timeout: 10))
+        // The title card over the push clears by itself.
+        let intro = app.descendants(matching: .any)["firstPuzzleIntro"]
+        XCTAssertTrue(intro.waitForNonExistence(timeout: 5), "The title card stayed up")
+        var events = loggedEvents()
         XCTAssertEqual(events.count(of: "daily_puzzle_started", source: "onboarding_handoff"), 1, "\(events)")
-        XCTAssertEqual(events.count(of: "daily_puzzle_started"), 1, "\(events)")
-        XCTAssertEqual(events.count(of: "puzzle_abandoned"), 0, "\(events)")
-        // Skipping the clue skips the reminder page, so its ask is neither
-        // shown nor spent.
+        XCTAssertEqual(events.count(of: "onboarding_completed"), 1, "\(events)")
+        XCTAssertEqual(events.count(of: "paywall_opened"), 0, "Asked before the puzzle: \(events)")
+
+        back.tap()
+        let close = app.buttons["Close and keep playing free"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10), "The offer never appeared\n\(app.debugDescription)")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 10))
+
+        // Back into a puzzle and out again: not owed any more.
+        let start = app.buttons["beginnerPathPlay"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        start.tap()
+        XCTAssertTrue(app.buttons["Q"].waitForExistence(timeout: 10))
+        back.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        XCTAssertFalse(close.waitForExistence(timeout: 3), "The offer came back")
+
+        events = loggedEvents()
+        XCTAssertEqual(events.count(of: "paywall_opened", source: "onboarding"), 1, "\(events)")
+        XCTAssertEqual(events.count(of: "paywall_dismissed", source: "onboarding"), 1, "\(events)")
         XCTAssertEqual(events.count(of: "reminder_ask_shown"), 0, "\(events)")
     }
 
-    /// A wrong guess on the first clue gives its first letter, so one key
-    /// finishes it. The reminder page then offers three times, and the button
-    /// names the one picked.
+    /// The whole first run: a wrong guess is helped, the given letter typed
+    /// again isn't a second wrong guess, the button opens the first puzzle,
+    /// and its results lead to the reminder, the offer, then Today.
     @MainActor
-    func testOnboardingHelpsAWrongGuessThenOffersReminderTimes() throws {
-        let app = launch(onboarded: false)
+    func testFirstPuzzleSolvedLeadsToTheReminderThenTheOffer() throws {
+        let app = launch(onboarded: false, extra: ["-uiAutoSolve"])
         XCTAssertTrue(app.buttons["Q"].waitForExistence(timeout: 20), "Onboarding's solve page never appeared")
         app.buttons["Q"].tap()
         app.buttons["Z"].tap()
-        // The R is given: K alone solves it.
+        // The R is given: typing it again is ignored, and K solves it.
+        app.buttons["R"].tap()
         app.buttons["K"].tap()
 
-        let advance = app.buttons["Continue"]
-        XCTAssertTrue(advance.waitForExistence(timeout: 10), "One letter didn't finish the helped clue")
-        advance.tap()
+        let play = app.buttons["Play your first puzzle"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10), "One letter didn't finish the helped clue")
+        play.tap()
+
+        let next = app.buttons["completionContinue"]
+        XCTAssertTrue(next.waitForExistence(timeout: 20), "No results for the first puzzle\n\(app.debugDescription)")
+        var events = loggedEvents()
+        XCTAssertEqual(events.count(of: "daily_puzzle_started", source: "onboarding_handoff"), 1, "\(events)")
+        XCTAssertEqual(events.count(of: "reminder_ask_shown"), 0, "Asked over the celebration: \(events)")
+        XCTAssertEqual(events.count(of: "paywall_opened"), 0, "\(events)")
+        next.tap()
 
         let morning = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Morning'")).firstMatch
         XCTAssertTrue(morning.waitForExistence(timeout: 10), "The reminder page never appeared")
@@ -486,14 +495,34 @@ final class Bible_Crossword_ChallengeUITests: XCTestCase {
         let time = morning.label.replacingOccurrences(of: "Morning, ", with: "")
         XCTAssertTrue(app.buttons["Remind me at \(time)"].waitForExistence(timeout: 5), "\(app.debugDescription)")
         app.buttons["Not now"].tap()
-        XCTAssertTrue(
-            app.buttons["Close and continue with the free puzzle"].waitForExistence(timeout: 10),
-            "The offer page never appeared"
-        )
 
-        let events = loggedEvents()
+        let close = app.buttons["Close and keep playing free"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10), "The offer page never appeared")
+        close.tap()
+        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 10), "Didn't land on Today")
+        XCTAssertFalse(close.waitForExistence(timeout: 3), "The offer came back over Today")
+
+        events = loggedEvents()
         XCTAssertEqual(events.count(of: "onboarding_first_solve"), 1, "\(events)")
+        XCTAssertEqual(events.count(of: "reminder_ask_shown"), 1, "\(events)")
         XCTAssertEqual(events.count(of: "reminder_ask_shown", source: "onboarding"), 1, "\(events)")
+        XCTAssertEqual(events.count(of: "paywall_opened", source: "onboarding"), 1, "\(events)")
+        XCTAssertEqual(events.count(of: "paywall_dismissed", source: "onboarding"), 1, "\(events)")
+    }
+
+    /// A player who closed the app before the asks meets the offer on the
+    /// next launch, once.
+    @MainActor
+    func testOfferStillOwedAtLaunchShowsOnce() throws {
+        let app = launch(extra: ["-firstRunAsksPending", "YES"])
+        let close = app.buttons["Close and keep playing free"]
+        XCTAssertTrue(close.waitForExistence(timeout: 20), "The offer never appeared at launch")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 10))
+        XCTAssertFalse(close.waitForExistence(timeout: 3), "The offer came back")
+        let events = loggedEvents()
+        XCTAssertEqual(events.count(of: "paywall_opened", source: "onboarding"), 1, "\(events)")
+        XCTAssertEqual(events.count(of: "reminder_ask_shown"), 0, "\(events)")
     }
 
     @MainActor
@@ -582,7 +611,11 @@ final class Bible_Crossword_ChallengeUITests: XCTestCase {
         tap(start, until: app.buttons["Close"], in: app)
         let offer = app.buttons["graduationOffer"]
         XCTAssertTrue(offer.waitForExistence(timeout: 10), "No graduation offer on the last step")
-        for _ in 0..<3 where !offer.isHittable { app.swipeUp() }
+        // Clear of the pinned bar, not just hittable: half under it the row can
+        // be tapped but isn't seen, and rightly logs nothing.
+        let barTop = app.buttons["Challenge a Friend"].frame.minY
+        XCTAssertGreaterThan(barTop, 0)
+        for _ in 0..<3 where offer.frame.maxY > barTop { app.swipeUp() }
         let seen = NSPredicate { _, _ in
             self.loggedEvents().count(of: "upsell_shown", source: "path_graduation") == 1
         }
@@ -706,7 +739,7 @@ final class Bible_Crossword_ChallengeUITests: XCTestCase {
         XCTAssertTrue(more.waitForExistence(timeout: 20), app.debugDescription)
         let clue = app.buttons["clueOfTheDayRow"]
         XCTAssertFalse(clue.exists, "Clue of the Day on Today")
-        XCTAssertFalse(app.staticTexts["dayProgress"].exists, "Progress at nothing done")
+        XCTAssertFalse(dayProgress(in: app).exists, "Progress at nothing done")
         openMoreGames(in: app, until: clue)
         XCTAssertTrue(app.buttons["pieceByPieceRow"].exists)
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Weekly puzzle'")).firstMatch.exists)
@@ -795,6 +828,7 @@ final class Bible_Crossword_ChallengeUITests: XCTestCase {
         XCTAssertFalse(clue.exists, "The extra games opened on Today")
         let solved = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Daily puzzle.'"))
         XCTAssertEqual(solved.count, 0, "The solved Daily still has a row")
+        XCTAssertTrue(dayProgress(in: app).label.hasSuffix("Daily and Mini: 1 of 2 done today."), app.debugDescription)
 
         tap(hero, until: close, in: app)
         close.tap()
@@ -835,6 +869,55 @@ final class Bible_Crossword_ChallengeUITests: XCTestCase {
         }
         expectation(for: opened, evaluatedWith: nil)
         waitForExpectations(timeout: 10)
+    }
+
+    /// A new player past their free Dailies (`DailyLimit`): the Mini leads,
+    /// the Daily is a locked row whose impression logs once, and it opens the
+    /// paywall under its own source.
+    @MainActor
+    func testLockedDailyLogsOnceAndSellsAsDailyLimit() throws {
+        let app = launch(extra: ["-uiSeedShowcase", "-uiFree", "-uiNoReview", "-uiDailyLimit"])
+        let row = app.buttons["dailyLimitRow"]
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "The Daily isn't locked\n\(app.debugDescription)")
+        let seen = NSPredicate { _, _ in
+            self.loggedEvents().count(of: "upsell_shown", source: "daily_limit") == 1
+        }
+        expectation(for: seen, evaluatedWith: nil)
+        waitForExpectations(timeout: 10)
+
+        app.tabBars.buttons["Puzzles"].tap()
+        app.tabBars.buttons["Today"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertEqual(loggedEvents().count(of: "upsell_shown", source: "daily_limit"), 1, "\(loggedEvents())")
+
+        row.tap()
+        let opened = NSPredicate { _, _ in
+            self.loggedEvents().count(of: "paywall_opened", source: "daily_limit") == 1
+        }
+        expectation(for: opened, evaluatedWith: nil)
+        waitForExpectations(timeout: 10)
+        XCTAssertEqual(loggedEvents().count(of: "daily_limit_reached"), 0, "Only the seventh solve logs that")
+    }
+
+    /// The last free Daily: the results say so, `daily_limit_reached` logs
+    /// once, and Today offers no locked Daily for one already solved. The
+    /// seeded player has solved nine that count.
+    @MainActor
+    func testTheLastFreeDailySaysSoAndLogsOnce() throws {
+        let app = launch(extra: [
+            "-uiSeedShowcase", "-uiFree", "-uiNoReview", "-uiAutoSolve",
+            "-uiDailyLimit", "-uiFreeDailies", "10",
+        ])
+        openTodaysPuzzle(app)
+        let close = app.buttons["Close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["That was your last free Daily"].waitForExistence(timeout: 5),
+                      "The results don't say it was the last\n\(app.debugDescription)")
+        XCTAssertEqual(loggedEvents().count(of: "daily_limit_reached"), 1, "\(loggedEvents())")
+        close.tap()
+        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["dailyLimitRow"].exists)
+        XCTAssertFalse(app.buttons["dailyLimitOffer"].exists)
     }
 
     /// Today's "New This Week" row (2026-11-29) logs its impression once a
@@ -932,6 +1015,12 @@ final class Bible_Crossword_ChallengeUITests: XCTestCase {
         app.launchEnvironment["UI_ANALYTICS_LOG"] = logURL.path
         app.launch()
         return app
+    }
+
+    /// The lead card's spoken words, once they count the day's two puzzles.
+    @MainActor
+    private func dayProgress(in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'done today.'")).firstMatch
     }
 
     /// Today's one row for the extra games, then the page behind it.

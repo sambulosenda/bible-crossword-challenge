@@ -27,7 +27,7 @@ struct DailyRitual: Equatable {
     }
 
     /// The verse of a puzzle solved today. Never today's unsolved
-    /// verse: it would spoil the answers (see `TodayHeader`).
+    /// verse: it would spoil the answers.
     struct Verse: Equatable, Hashable, Identifiable {
         let reference: String
         let text: String

@@ -24,12 +24,11 @@ struct CoverRow: View {
     var progress: Double? = nil
     var showsChevron = true
 
-    /// The cover's side. Fixed, with the glyph capped like `RowIcon`'s, so a
+    /// The cover's side. Fixed, with the glyph capped to match, so a
     /// large text size grows the text column rather than the artwork.
     static let coverSide: CGFloat = 52
 
     @Environment(\.rowIconsNeutral) private var neutral
-    @Environment(\.coverRowsCompact) private var compact
 
     var body: some View {
         HStack(spacing: Theme.Spacing.m) {
@@ -43,20 +42,20 @@ struct CoverRow: View {
                 // hues on one screen. Blue is for actions only.
                 accent: neutral ? Color.secondary : tint,
                 isLocked: false,
-                side: compact ? RowIcon.side : Self.coverSide,
-                font: compact ? .body : .title3,
-                cornerRadius: compact ? 9 : 12
+                side: Self.coverSide,
+                font: .title3,
+                cornerRadius: 12
             )
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: compact ? 2 : Theme.Spacing.xs) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(compact ? .subheadline.weight(.semibold) : .headline)
+                    .font(.headline)
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(subtitle)
-                    .font(compact ? .footnote : .subheadline)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let progress {

@@ -24,10 +24,6 @@ struct PackCoverLabel: Equatable {
     /// Where the pack sits: "Psalms 120–134" for one book, "Matthew – John"
     /// for several.
     let caption: String
-    /// The Testament most of the pack's puzzles come from, for shelving.
-    let testament: Testament?
-    /// Draws on both Testaments: shelved on its own, not by majority.
-    let spansBothTestaments: Bool
     /// What a shelf cover sets large. The book for a one-book collection;
     /// for one spanning several, its title — the first book's name alone
     /// ("Isaiah" over "through Luke") named one book of many and none of the
@@ -71,10 +67,6 @@ struct PackCoverLabel: Equatable {
             subtitle = ""
         }
 
-        let oldCount = pairs.filter { $0.0.testament == .old }.count
-        testament = pairs.isEmpty ? nil : (oldCount * 2 >= pairs.count ? .old : .new)
-        spansBothTestaments = oldCount > 0 && oldCount < pairs.count
-
         if books.count > 1 || leadsWithTitle, let title, !title.isEmpty {
             headline = title
             headlineSubtitle = caption
@@ -88,19 +80,10 @@ struct PackCoverLabel: Equatable {
     var headlineIsTitle: Bool { headline != mark }
 }
 
-extension PuzzlePack {
-    /// The pack's colour deepened by a quarter, so white type on its cover
-    /// clears 4.5:1 — the lightest accent (#C8912B) was 2.7:1 as authored.
-    var coverFill: Color {
-        accent.mix(with: .black, by: 0.25)
-    }
-}
-
-extension QuestLine {
-    /// The Journey's colour deepened the same way as a pack's cover.
-    var coverFill: Color {
-        accent.mix(with: .black, by: 0.25)
-    }
+extension Color {
+    /// A collection's colour deepened by a quarter, so white type on it clears
+    /// 4.5:1 — the lightest accent (#C8912B) was 2.7:1 as authored.
+    var coverFill: Color { mix(with: .black, by: 0.25) }
 }
 
 /// A collection's colour as its shelf cover wears it: a pale wash for the

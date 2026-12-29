@@ -61,7 +61,7 @@ struct DailyRitualCard: View {
         switch ritual.review {
         case .practice(_, _, let isDue): isDue ? "Due today · one minute" : "One minute"
         // Named, or it's a third verse on the page with no reason to be there.
-        case .learn(let verse): verse.puzzleTitle.map { "From \($0) · one minute" } ?? "One minute"
+        case .learn(let verse): verse.puzzleTitle.map { "From \($0)" } ?? "One minute"
         case .choose, .waitingForVerse: "Pick one to start with"
         case nil: "Done for today"
         }

@@ -3,7 +3,7 @@
 //  Bible Crossword Challenge
 //
 //  The pieces of the Puzzles tab's shelves: a titled grid of cover tiles and
-//  the tile itself. The tab's lead is an `UpNextCard` since 2026-11-03.
+//  the tile itself.
 //
 
 import SwiftUI
@@ -55,35 +55,39 @@ struct ShelfTile: View {
     let isLocked: Bool
     var badge: PackBadge? = nil
 
-    /// Room for a two-line name under the grid: at 162 those covers stood
+    /// Room for a two-line name under the board: at 162 those covers stood
     /// taller than their neighbours and their last line shrank.
-    @ScaledMetric(relativeTo: .title) private var coverHeight: CGFloat = 180
+    @ScaledMetric(relativeTo: .title) private var coverHeight: CGFloat = 200
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             PackCover(
                 label: label,
                 grid: grid,
-                gridSide: 56,
+                gridSide: 80,
                 accent: accent,
                 fallbackSymbol: fallbackSymbol,
                 isLocked: isLocked
             )
             .frame(height: coverHeight)
 
-            VStack(alignment: .leading, spacing: 2) {
-                if let badge { badge }
-                Text(meta)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-            }
-            .padding(.horizontal, 2)
+            // One line, badge and all (2026-12-29). As a chip over the count
+            // it pushed that cover's caption a line below its neighbours'.
+            caption
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .padding(.horizontal, 2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenLabel)
+    }
+
+    private var caption: Text {
+        guard let badge else { return Text(meta) }
+        return Text("\(Text(badge.label).fontWeight(.semibold).foregroundStyle(badge.captionColor)) · \(meta)")
     }
 
     private var spokenLabel: String {

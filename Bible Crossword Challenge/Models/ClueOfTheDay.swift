@@ -75,18 +75,20 @@ enum ClueOfTheDay {
         return round(dayIndex: provider.dayIndex(for: day, calendar: calendar), avoiding: answers)
     }
 
-    /// What a finished round points at: today's crossword while it is
+    /// What a finished round points at: today's crossword while it is the
+    /// player's to open and
     /// unfinished, then the Mini, then nothing. The clue is the short way
     /// in; the grid is what the app is for.
     static func nextPuzzle(
         on day: Date,
         provider: PuzzleProvider = .shared,
         calendar: Calendar = .current,
+        isLocked: (Puzzle) -> Bool = { _ in false },
         isFinishedToday: (Puzzle) -> Bool
     ) -> Puzzle? {
         [provider.dailyPuzzle(for: day, calendar: calendar), provider.dailyMini(for: day, calendar: calendar)]
             .compactMap { $0 }
-            .first { !isFinishedToday($0) }
+            .first { !isFinishedToday($0) && !isLocked($0) }
     }
 }
 

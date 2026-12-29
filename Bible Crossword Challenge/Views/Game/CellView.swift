@@ -56,7 +56,8 @@ struct CellView: View, Equatable {
     /// included as soft grey tiles (2026-10-24 design). The printed board it
     /// replaced — squares a hairline apart on a beige rule, black blocks —
     /// read as a newspaper page. Blocks stay tiles, not gaps, so a 15×15
-    /// still shows where each word ends.
+    /// still shows where each word ends. Only the squares you can type in
+    /// have an edge under them; the blocks lie flat (2026-12-29).
     private var gap: CGFloat { max(2, (side * 0.08).rounded()) }
     private var tileRadius: CGFloat { min(9, max(3, side * 0.18)) }
     private var tile: RoundedRectangle { RoundedRectangle(cornerRadius: tileRadius, style: .continuous) }
@@ -111,7 +112,7 @@ struct CellView: View, Equatable {
 
     var body: some View {
         if cell.isBlock {
-            tile.fill(Theme.gridBlock)
+            tile.fill(Theme.boardBlock)
                 .frame(width: side - gap, height: side - gap)
                 .frame(width: side, height: side)
                 .accessibilityHidden(true)
@@ -153,7 +154,7 @@ struct CellView: View, Equatable {
                             .font(.system(size: numberSize, weight: .semibold))
                             .foregroundStyle(isSelected || isInWord || correctVisible
                                              ? AnyShapeStyle(Color.primary.opacity(0.7))
-                                             : AnyShapeStyle(.secondary))
+                                             : AnyShapeStyle(CellPalette.number))
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                             // Clear of the selected cell's 2pt border.
                             .padding(.leading, max(side * 0.1, 3))
@@ -215,6 +216,7 @@ struct CellView: View, Equatable {
                 }
                 .frame(width: side - gap, height: side - gap)
                 .clipShape(tile)
+                .background { tile.fill(Theme.gridEdge).offset(y: 1) }
                 .overlay {
                     // The selected cell is marked by its border; its fill is
                     // only a step deeper than the rest of the word.

@@ -318,6 +318,9 @@
       "expect" : {
         "name" : "purchase_failed",
         "parameterKeys" : [
+          "can_make_payments",
+          "detail",
+          "elapsed_ms",
           "plan",
           "reason",
           "source"

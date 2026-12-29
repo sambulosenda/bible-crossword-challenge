@@ -473,6 +473,16 @@ final class GameViewModel {
 
     // MARK: - Derived state
 
+    /// What the player has in a word's squares, in order, for the views that
+    /// draw it away from the board (`AnswerSquares`). Nil is empty; a pencil
+    /// letter is left out, as it counts toward nothing yet.
+    func letters(in slot: Slot) -> [Character?] {
+        slot.positions.map { pos in
+            let cell = grid[pos.row][pos.col]
+            return cell.isPencil ? nil : cell.entry
+        }
+    }
+
     var allSlots: [Slot] { acrossSlots + downSlots }
 
     func cell(at pos: GridPos) -> CellState {
@@ -528,6 +538,7 @@ final class GameViewModel {
     func select(_ pos: GridPos) {
         guard isSelectable(pos) else { return }
         noteInput()
+        passedOver = nil
         if pos == selected {
             toggleDirection()
             return
@@ -548,6 +559,7 @@ final class GameViewModel {
 
     func select(slot: Slot) {
         noteInput()
+        passedOver = nil
         direction = slot.direction
         // Land on the first empty cell, else the first cell.
         selected = slot.positions.first { grid[$0.row][$0.col].entry == nil } ?? slot.positions[0]
@@ -594,7 +606,7 @@ final class GameViewModel {
         guard !grid[selected.row][selected.col].isRevealed else {
             lockedEntryPos = selected
             lockedEntryTick += 1
-            advanceWithinWord()
+            advanceAfterTyping()
             return
         }
         // Not `Character(letter.uppercased())`: some letters upper-case to
@@ -604,6 +616,17 @@ final class GameViewModel {
         let capital = letter.uppercased()
         guard capital.count == 1, let upper = capital.first else { return }
         let edited = selected
+        var owed: [GridPos] = []
+        if grid[edited.row][edited.col].entry == nil,
+           let echo = echo(of: upper) {
+            guard grid[edited.row][edited.col].solution == upper else {
+                passedOver = PassedOver(cursor: selected, direction: direction, runs: echo)
+                return
+            }
+            // A double letter: this may be the one already shown or the one
+            // that goes here. It's placed, and the other is still owed.
+            owed = (echo.first ?? []) + [edited]
+        }
         grid[edited.row][edited.col].entry = upper
         grid[edited.row][edited.col].isPencil = isPencilMode
         grid[edited.row][edited.col].isCheckedWrong = false
@@ -611,14 +634,73 @@ final class GameViewModel {
         checkCompletion()
         if !isComplete {
             refreshSolvedSlots(around: [edited])
-            advanceWithinWord()
+            advanceAfterTyping(owed: owed)
         }
+    }
+
+    // MARK: Typing over shown letters
+
+    /// The filled squares the cursor jumped to get where it is, which a player
+    /// typing the whole word will still type. ANGEL through a given N: after
+    /// the A the cursor is on the third square, and the N they type next is
+    /// the one they can see. It used to land there as a wrong letter, with the
+    /// rest of the word one square late behind it (2026-12-29).
+    private struct PassedOver {
+        /// Where the cursor was left. Moved since, by a hint or a tap, and
+        /// this no longer holds.
+        let cursor: GridPos
+        let direction: ClueDirection
+        /// Squares in typing order: the rest of the word just typed, then the
+        /// start of the one the cursor moved on to. A player may drop the
+        /// first run and start on the second.
+        let runs: [[GridPos]]
+    }
+    private var passedOver: PassedOver?
+
+    /// What's still owed once `letter` is taken as a repeat of a letter
+    /// already shown, or nil when it isn't one. The first run is that
+    /// letter's own, empty if it was the last.
+    private func echo(of letter: Character) -> [[GridPos]]? {
+        let runs: [[GridPos]]
+        if let passedOver, passedOver.cursor == selected, passedOver.direction == direction {
+            runs = passedOver.runs
+        } else {
+            // The cursor came by a tap, a clue change, a hint or a free letter.
+            runs = [filledStart(before: selected)]
+        }
+        guard let match = runs.firstIndex(where: { run in
+            run.first.map { grid[$0.row][$0.col].entry == letter } ?? false
+        }) else { return nil }
+        return [Array(runs[match].dropFirst())] + runs[(match + 1)...]
+    }
+
+    /// The active word's squares before `pos` when every one is filled.
+    private func filledStart(before pos: GridPos) -> [GridPos] {
+        guard let slot = activeSlot, let idx = slot.positions.firstIndex(of: pos) else { return [] }
+        let start = slot.positions[..<idx]
+        return start.allSatisfy { grid[$0.row][$0.col].entry != nil } ? Array(start) : []
+    }
+
+    /// `advanceWithinWord`, remembering the filled squares it jumps.
+    private func advanceAfterTyping(owed: [GridPos] = []) {
+        let slot = activeSlot
+        let from = slot?.positions.firstIndex(of: selected)
+        advanceWithinWord()
+        let runs: [[GridPos]]
+        if let slot, slot == activeSlot, let from,
+           let to = slot.positions.firstIndex(of: selected), to > from {
+            runs = [owed + slot.positions[(from + 1)..<to]]
+        } else {
+            runs = [owed, filledStart(before: selected)]
+        }
+        passedOver = PassedOver(cursor: selected, direction: direction, runs: runs)
     }
 
     func delete() {
         keyPresses += 1
         flushStarterGift()
         noteInput()
+        passedOver = nil
         var cleared: GridPos?
         let current = grid[selected.row][selected.col]
         if current.entry != nil, !current.isRevealed {

@@ -15,6 +15,9 @@
 //  they might meet is generic, opens on a wall rather than on intent, and
 //  converted nobody (78 openers, 0 taps in the same window).
 //
+//  Since 2026-12-29 the same goes for a player whose purchase the App Store
+//  failed (`PurchaseFailure.keepsTrialOffer`). They never said no at all.
+//
 //  The rule is deliberately narrow: once per abandon, never in the same
 //  sitting, and only while the intent is still warm. A second "no" is final
 //  until they show intent again somewhere else.

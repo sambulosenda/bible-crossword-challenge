@@ -148,13 +148,9 @@ struct MemoryPracticeView: View {
                 && proxy.size.width >= Self.sideColumnWidth * 1.75
             if wide {
                 HStack(spacing: 0) {
-                    VStack(spacing: 0) {
-                        header(built: built, entry: entry)
-                        CrosswordGridView(vm: vm)
-                            .padding(Theme.Spacing.m)
-                            .frame(maxHeight: .infinity)
-                    }
-                    Divider()
+                    CrosswordGridView(vm: vm)
+                        .padding(Theme.Spacing.m)
+                        .frame(maxHeight: .infinity)
                     VStack(spacing: 0) {
                         MemoryVersePanel(vm: vm, built: built)
                             .padding(Theme.Spacing.l)
@@ -170,20 +166,24 @@ struct MemoryPracticeView: View {
                         )
                     }
                     .frame(width: Self.sideColumnWidth)
+                    .entryPanel(beside: true)
                 }
             } else {
                 VStack(spacing: 0) {
-                    header(built: built, entry: entry)
-
                     CrosswordGridView(vm: vm)
-                        .padding(.horizontal, Theme.Spacing.m)
+                        .padding(Theme.Spacing.m)
                         .frame(maxHeight: .infinity)
 
-                    ClueBarView(vm: vm)
-                    LetterKeyboardView(
-                        onLetter: { vm.enter($0) },
-                        onDelete: { vm.delete() }
-                    )
+                    // The puzzle screen's own layout: the board on its grey,
+                    // what's asked and the keys on the panel (2026-12-29).
+                    VStack(spacing: 0) {
+                        VersePrompt(vm: vm, built: built)
+                        LetterKeyboardView(
+                            onLetter: { vm.enter($0) },
+                            onDelete: { vm.delete() }
+                        )
+                    }
+                    .entryPanel()
                 }
             }
         }
@@ -200,7 +200,24 @@ struct MemoryPracticeView: View {
             return .handled
         }
         .onAppear { gridFocused = true }
+        .background(Theme.boardGround.ignoresSafeArea())
         .toolbar {
+            // Over the board as the clock and title are on a puzzle. It was a
+            // line of its own under the bar, with the level a second time as
+            // dots.
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 0) {
+                    Text(entry.reference)
+                        .font(.headline)
+                    Text(headerText(built: built, entry: entry))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 let listening = audio.isActive(sessionID: recallSessionID)
                 Button {
@@ -244,29 +261,14 @@ struct MemoryPracticeView: View {
         }
     }
 
-    /// Level dots and what this session asks — the one line that frames the
-    /// grid as practice rather than a puzzle. Hints stay available, but the
-    /// header says plainly what they cost.
-    private func header(built: MemoryCloze.Built, entry: MemoryVerseStore.Entry) -> some View {
-        HStack(spacing: Theme.Spacing.m) {
-            MasteryDots(level: entry.level)
-            Text(headerText(built: built, entry: entry))
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: 560)
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, Theme.Spacing.m)
-        .padding(.vertical, Theme.Spacing.s)
-        .accessibilityElement(children: .combine)
-    }
-
+    /// What this session asks: the one line that frames the grid as practice
+    /// rather than a puzzle.
     private func headerText(built: MemoryCloze.Built, entry: MemoryVerseStore.Entry) -> String {
         if built.blankedWordIndices.count == built.wordCount {
-            return entry.isMastered ? "Mastered · full recall" : "Full recall — every word from memory"
+            return "Every word from memory"
         }
-        return "Level \(entry.level) · \(built.blankedWordIndices.count) of \(built.wordCount) words hidden"
+        let hidden = built.blankedWordIndices.count
+        return "Level \(entry.level) · \(hidden) \(hidden == 1 ? "word" : "words") hidden"
     }
 
     // MARK: - Peek
@@ -274,15 +276,22 @@ struct MemoryPracticeView: View {
     /// The whole verse, readable, then back to the grid. Free, but it forfeits
     /// the level-up — recall the player didn't do isn't recall.
     private var peekSheet: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            Label("PEEK", systemImage: "book").kicker()
+        FittedSheet {
             if let entry {
-                Text(entry.verseText)
-                    .font(.scripture(.title3))
-                    .lineSpacing(6)
-                Text(entry.reference)
-                    .font(.headline)
-                    .foregroundStyle(Theme.accent)
+                VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                    Text(entry.verseText)
+                        .font(.scripture(.title3))
+                        .lineSpacing(5)
+                    Text(entry.reference)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(Theme.Spacing.m)
+                .elevatedCard()
+                .accessibilityElement(children: .combine)
+
                 let listening = audio.isActive(sessionID: peekSessionID)
                 Button {
                     if !listening {
@@ -298,66 +307,55 @@ struct MemoryPracticeView: View {
                         listening ? "Stop listening" : "Listen to verse",
                         systemImage: listening ? "stop.circle.fill" : "speaker.wave.2"
                     )
-                    .font(.subheadline.weight(.medium))
                 }
-                .buttonStyle(.borderless)
-                .tint(Theme.accent)
+                .buttonStyle(.pillTonal)
                 .popoverTip(NaturalVoiceTip())
             }
-            Text("Peeking keeps this round from raising your mastery level.")
+            Text("Peeking keeps this round from raising your level.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            Spacer(minLength: 0)
+                .multilineTextAlignment(.center)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Theme.Spacing.xl)
-        .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
-        .background(Theme.background)
     }
 
     // MARK: - Completion
 
+    /// The verse whole again, on the blue card every finished round gets.
     private func completionSheet(_ result: MemoryVerseStore.CompletionOutcome) -> some View {
-        VStack(spacing: Theme.Spacing.xl) {
+        FittedSheet {
             VStack(spacing: Theme.Spacing.m) {
-                Image(systemName: result.mastered ? "medal.fill" : "checkmark.seal.fill")
-                    .font(.system(size: 44))
-                    .foregroundStyle(result.mastered ? .yellow : .green)
-                Text(completionTitle(result))
-                    .font(.scripture(.title2, weight: .bold))
-                    .multilineTextAlignment(.center)
-                MasteryDots(level: result.newLevel, animateTo: result.leveledUp)
-            }
-
-            if let entry {
-                VStack(spacing: Theme.Spacing.m) {
+                Label(completionTitle(result), systemImage: "checkmark.circle.fill")
+                    .font(.headline)
+                if let entry {
                     Text(entry.verseText)
-                        .font(.scripture(.title3))
-                        .lineSpacing(6)
-                        .multilineTextAlignment(.center)
+                        .font(.scripture(.title2, weight: .semibold))
+                        .lineSpacing(4)
                     Text(entry.reference)
-                        .font(.headline)
-                        .foregroundStyle(Theme.accent)
+                        .font(.subheadline.weight(.semibold))
                 }
+                MasteryDots(level: result.newLevel, animateTo: result.leveledUp, isOnColor: true)
             }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, Theme.Spacing.m)
+            .padding(.vertical, Theme.Spacing.xl)
+            .heroCard()
 
             Text(completionDetail(result))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, Theme.Spacing.s)
 
-            Button {
+            Button("Done") {
                 outcome = nil
                 dismiss()
-            } label: {
-                Text("Done").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.pillProminent)
+            .buttonStyle(.pillAccent)
         }
-        .padding(Theme.Spacing.xl)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.background)
         .interactiveDismissDisabled()
     }
 
@@ -413,6 +411,32 @@ struct MemoryPracticeView: View {
     }
 }
 
+/// A sheet as tall as what's in it; the system caps it at the screen, where it
+/// scrolls.
+private struct FittedSheet<Content: View>: View {
+    @ViewBuilder let content: Content
+    @State private var height: CGFloat = 0
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: Theme.Spacing.m) { content }
+                .padding(Theme.Spacing.m)
+                .padding(.top, Theme.Spacing.s)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .background(Theme.background)
+        .onScrollGeometryChange(for: CGFloat.self) { @Sendable geometry in
+            // The bottom safe area is the system's to add.
+            geometry.contentSize.height + geometry.contentInsets.top
+        } action: { _, new in
+            height = new
+        }
+        .presentationDetents([.height(max(height, 240))])
+    }
+}
+
 /// `sheet(item:)` needs identity; the outcome of one completion is one moment.
 extension MemoryVerseStore.CompletionOutcome: Identifiable {
     var id: String { "\(newLevel)-\(leveledUp)" }
@@ -426,6 +450,8 @@ struct MasteryDots: View {
     let level: Int
     /// Pop the newest dot in — the completion sheet's level-up beat.
     var animateTo: Bool = false
+    /// White, for the blue card.
+    var isOnColor = false
 
     @State private var shown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -436,7 +462,9 @@ struct MasteryDots: View {
                 Circle()
                     // Ink, not blue (2026-11-04): a level is a status, and
                     // blue means "tap this".
-                    .fill(dot <= level ? Theme.ink : Color(.tertiarySystemFill))
+                    .fill(isOnColor
+                        ? Color.white.opacity(dot <= level ? 1 : 0.34)
+                        : dot <= level ? Theme.ink : Color(.tertiarySystemFill))
                     .frame(width: 8, height: 8)
                     .scaleEffect(pops && dot == level && !shown ? 0.1 : 1)
             }
@@ -465,25 +493,9 @@ private struct MemoryVersePanel: View {
     let built: MemoryCloze.Built
 
     var body: some View {
-        let slots = vm.allSlots.sorted { $0.number < $1.number }
-        let shown = displayWords(count: slots.count)
-        let active = vm.activeSlot?.number
-        var text = AttributedString()
-        for (i, slot) in slots.enumerated() {
-            if i > 0 { text += AttributedString(" ") }
-            let hidden = built.blankedWordIndices.contains(i) && !solved(slot)
-            var word = AttributedString(hidden ? String(repeating: "_", count: slot.length) : shown[i])
-            if slot.number == active {
-                word.foregroundColor = Theme.accent
-                word.underlineStyle = .single
-            } else if hidden {
-                word.foregroundColor = .secondary
-            }
-            text += word
-        }
-        return VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Text(built.puzzle.reference).kicker()
-            Text(text)
+            Text(RecalledVerse(vm: vm, built: built).text())
                 .font(.scripture(.title3))
                 .lineSpacing(6)
                 .fixedSize(horizontal: false, vertical: true)
@@ -492,17 +504,126 @@ private struct MemoryVersePanel: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(built.puzzle.reference). \(built.blankedWordIndices.count) words to recall")
     }
+}
+
+/// The verse with its open words as blanks, filling in letter by letter.
+private struct RecalledVerse {
+    let vm: GameViewModel
+    let built: MemoryCloze.Built
+
+    var slots: [Slot] { vm.allSlots.sorted { $0.number < $1.number } }
+
+    /// `limit` keeps only the words around the one being typed, about that
+    /// many characters of them.
+    @MainActor
+    func text(limit: Int? = nil) -> AttributedString {
+        let slots = slots
+        let shown = displayWords(slots)
+        let active = slots.firstIndex { $0.number == vm.activeSlot?.number }
+        let words: [String] = slots.enumerated().map { i, slot in
+            guard built.blankedWordIndices.contains(i), !isSolved(slot) else { return shown[i] }
+            return vm.letters(in: slot).map { $0.map(String.init) ?? "_" }.joined()
+        }
+        let range = window(words, around: active ?? 0, limit: limit)
+        var text = AttributedString(range.lowerBound > 0 ? "… " : "")
+        for i in range {
+            if i > range.lowerBound { text += AttributedString(" ") }
+            var word = AttributedString(words[i])
+            if i == active {
+                word.foregroundColor = Theme.accent
+                word.underlineStyle = .single
+            } else if built.blankedWordIndices.contains(i), !isSolved(slots[i]) {
+                word.foregroundColor = .secondary
+            }
+            text += word
+        }
+        if range.upperBound < words.count { text += AttributedString(" …") }
+        return text
+    }
+
+    /// Grown a word at a time on each side, so the open word sits mid-line
+    /// with what leads into it and what follows.
+    private func window(_ words: [String], around center: Int, limit: Int?) -> Range<Int> {
+        guard let limit, words.indices.contains(center) else { return words.indices }
+        var low = center, high = center + 1
+        var length = words[center].count
+        while low > 0 || high < words.count {
+            let before = low > 0 ? words[low - 1].count + 1 : nil
+            let after = high < words.count ? words[high].count + 1 : nil
+            // The shorter side first, so neither runs away with the line.
+            let takesBefore = before != nil && (after == nil || center - low <= high - 1 - center)
+            let next = (takesBefore ? before : after) ?? 0
+            guard length + next <= limit else { break }
+            length += next
+            if takesBefore { low -= 1 } else { high += 1 }
+        }
+        return low..<high
+    }
 
     /// The verse's own words, punctuation and case kept, when they line up one
     /// to one with the grid's; the grid's answers otherwise.
-    private func displayWords(count: Int) -> [String] {
+    private func displayWords(_ slots: [Slot]) -> [String] {
         let words = built.puzzle.verse.split(separator: " ").map(String.init)
-        if words.count == count, words.allSatisfy({ !MemoryCloze.tokenize($0).isEmpty }) { return words }
-        return vm.allSlots.sorted { $0.number < $1.number }.map { $0.answer.capitalized }
+        if words.count == slots.count, words.allSatisfy({ !MemoryCloze.tokenize($0).isEmpty }) { return words }
+        return slots.map { $0.answer.capitalized }
     }
 
-    private func solved(_ slot: Slot) -> Bool {
+    @MainActor
+    private func isSolved(_ slot: Slot) -> Bool {
         slot.positions.allSatisfy { vm.grid[$0.row][$0.col].isCorrect }
+    }
+}
+
+// MARK: - Verse prompt
+
+/// The line of the verse being recalled, over the keys on a phone, with the
+/// words either side of it. The clue bar stood here saying "Psalm 23:1 — word
+/// 4 of 9", which gave a player nothing to recall from (2026-12-29).
+private struct VersePrompt: View {
+    let vm: GameViewModel
+    let built: MemoryCloze.Built
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let verse = RecalledVerse(vm: vm, built: built)
+        let slots = verse.slots
+        let index = vm.activeSlot.flatMap { active in slots.firstIndex { $0.id == active.id } }
+        HStack(spacing: 0) {
+            step("chevron.backward", label: "Previous word", by: -1)
+            VStack(spacing: Theme.Spacing.xs) {
+                Text(index.map { "Word \($0 + 1) of \(slots.count) · \(slots[$0].length) letters" } ?? " ")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                Text(verse.text(limit: typeSize.isAccessibilitySize ? 28 : 54))
+                    .font(.scripture(.title3))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2, reservesSpace: true)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
+            step("chevron.forward", label: "Next word", by: 1)
+        }
+        .padding(.horizontal, Theme.Spacing.s)
+        .padding(.top, Theme.Spacing.m)
+        .padding(.bottom, Theme.Spacing.s)
+    }
+
+    /// The puzzle screen's clue arrows: a white disc in a full target.
+    private func step(_ symbol: String, label: String, by offset: Int) -> some View {
+        Button { vm.advanceClue(by: offset) } label: {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+                .frame(width: 34, height: 34)
+                .background(Theme.padKey, in: .circle)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(PressableCardStyle())
+        .accessibilityLabel(label)
     }
 }
 
@@ -539,6 +660,5 @@ private struct WordStepper: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, Theme.Spacing.s)
-        .overlay(alignment: .bottom) { Divider() }
     }
 }

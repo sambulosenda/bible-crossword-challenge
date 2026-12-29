@@ -162,6 +162,35 @@ enum BibleJourney {
         }
     }
 
+    /// The book to open next: the first in reading order the player hasn't
+    /// been to and can start now, else the first they haven't been to, else one
+    /// with puzzles left. `toPlay` is `booksToPlay`: without it a free player
+    /// was sent to a book where every puzzle asks for Premium.
+    static func next(in rows: [BookProgress], toPlay: Set<String>) -> BibleCanon.Book? {
+        let untouched = rows.filter { $0.available > 0 && $0.solved == 0 }
+        return (untouched.first { toPlay.contains($0.name) }
+            ?? untouched.first
+            ?? rows.first { $0.available > 0 && !$0.isComplete })?.book
+    }
+
+    /// The books with a puzzle this player can open and hasn't solved.
+    static func booksToPlay(
+        provider: PuzzleProvider, recordsByID: [String: PuzzleRecord],
+        access: PuzzleAccess, isPremium: Bool
+    ) -> Set<String> {
+        var names: Set<String> = []
+        for puzzle in provider.allPuzzles {
+            let record = recordsByID[puzzle.id]
+            guard record?.isCompleted != true, let book = book(for: puzzle), !names.contains(book.name),
+                  access.canPlay(puzzle, isPremium: isPremium, hasProgress: record != nil),
+                  // A pack out of season, or a weekly set not yet open.
+                  provider.pack(forPuzzle: puzzle.id)?.isAvailable() ?? true
+            else { continue }
+            names.insert(book.name)
+        }
+        return names
+    }
+
     /// The books a set of completed puzzles has touched.
     static func booksTouched(completedPuzzleIDs: Set<String>, puzzles: [Puzzle]) -> Set<String> {
         var touched: Set<String> = []

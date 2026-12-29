@@ -6,14 +6,14 @@
 //  Premium packs show their contents but route play through the paywall (the
 //  free starter pack plays straight through). Celebrates a fully-solved pack.
 //
-//  One page for every pack, locked or open, laid out as a Journey's
-//  (2026-11-03): the title, the puzzle to play next as a card with its grid
-//  and the Start pill, the puzzles it holds, and the verse it opens on at the
-//  foot. Locked, the cover wears the Premium chip and one offer is pinned to
-//  the bottom. Until 2026-10 a locked pack hid its list
-//  behind a centred crown block — the page sold a pack without showing what
-//  was in it, from the entry point that converts best (3 purchases from 14
-//  openers in 60 days).
+//  One page for every pack, locked or open, laid out as a Journey's: a poster
+//  in the pack's own colour with the next puzzle's board and the page's one
+//  button, the puzzles it holds, their tiles turning solid as they are solved,
+//  and the verse it opens on at the foot (2026-12-29). Locked, the poster
+//  wears the Premium chip and one offer is pinned to the bottom. Until 2026-10
+//  a locked pack hid its list behind a centred crown block — the page sold a
+//  pack without showing what was in it, from the entry point that converts
+//  best (3 purchases from 14 openers in 60 days).
 //
 
 import SwiftUI
@@ -107,13 +107,7 @@ struct PackDetailView: View {
         // the header has scrolled under it.
         .revealedTitle(pack.title, when: headerScrolledAway)
         .sheet(item: $paywallSource) { source in
-            // A seasonal pack gets its name into the promise: "the collections
-            // are waiting" is true all year, and this one isn't.
-            PaywallView(
-                source: source,
-                subject: source == .packLocked && pack.isSeasonal ? pack.title : nil,
-                contextPackID: pack.id
-            )
+            PaywallView(source: source, contextPackID: pack.id)
         }
         .sheet(item: $printDocument) { document in
             PrintPreviewSheet(document: document)
@@ -134,113 +128,113 @@ struct PackDetailView: View {
 
     @State private var headerScrolledAway = false
 
-    /// The cover under the bar and the puzzle to play next; then what's in
-    /// the pack and the verse it opens on. Side by side in a wide window, as
-    /// a Journey's page: Today's columns. One column at every width while the
-    /// cover was a band of colour a split would cut in two; it has been type
-    /// on the paper since 2026-11-02.
-    ///
-    /// The open page was its own layout until 2026-10-24 — an icon header, a
-    /// black pill, a card of book chips and a list with chevrons — so buying
-    /// Premium turned the page into a plainer version of the one that sold it.
+    /// The poster, then what's in the pack and the verse it opens on. Side by
+    /// side in a wide window: Today's columns.
     private func packPage(
         puzzles: [Puzzle], recordsByID: [String: PuzzleRecord], progress: PackProgress
     ) -> some View {
-        // Open, the up-next card; locked, the free sample when there is one.
-        let hasLeadCard = !isLocked
-            || pack.unsolvedFreePuzzleID(isPremium: store.isPremium, recordsByID: recordsByID) != nil
-        return         CardColumns(maxWidth: 600, alignment: .leading, spacing: 0, insetsContent: false) {
-            cover(label: PackCoverLabel(puzzles: puzzles), progress: progress)
+        CardColumns(alignment: .leading) {
+            poster(puzzles, recordsByID: recordsByID, progress: progress)
                 .onScrolledUnderBar { headerScrolledAway = $0 }
-            // As a Journey's page (2026-11-03): the puzzle to play as a
-            // card with its grid, the list, then the verse at the foot.
-            if hasLeadCard {
-                Group {
-                    if isLocked {
-                        freeSampleCard(puzzles, recordsByID: recordsByID, total: progress.total)
-                    } else {
-                        upNextCard(puzzles, recordsByID: recordsByID, progress: progress)
-                    }
-                }
-                .modifier(CollectionPageInset(top: Theme.Spacing.s))
-            } else {
-                // A locked pack with no free puzzle has no card to lead with:
-                // what it's about stands under the title instead, and the
-                // left column wasn't a title over a blank (iPhone Duo open).
-                CollectionAbout(heading: "About this pack", first: puzzles.first, blurb: pack.blurb)
-                    .modifier(CollectionPageInset(top: Theme.Spacing.s))
-            }
         } more: {
-            VStack(alignment: .leading, spacing: 28) {
-                if isLocked {
-                    lockedPuzzleList(puzzles, recordsByID: recordsByID)
-                } else {
-                    puzzleList(puzzles, recordsByID: recordsByID)
-                    booksLine(puzzles)
-                }
-                if hasLeadCard {
-                    CollectionAbout(heading: "About this pack", first: puzzles.first, blurb: pack.blurb)
-                }
+            if isLocked {
+                lockedPuzzleList(puzzles, recordsByID: recordsByID)
+            } else {
+                puzzleList(puzzles, recordsByID: recordsByID)
+                booksLine(puzzles)
             }
-            .modifier(CollectionPageInset(top: 28))
-            .padding(.bottom, Theme.Spacing.l)
+            CollectionAbout(
+                heading: "About this pack", first: puzzles.first,
+                blurb: isLocked && freeSample(puzzles, recordsByID: recordsByID) == nil ? nil : pack.blurb
+            )
         }
     }
 
-    /// The cover — see `CollectionPageCover`: the title and caption. Progress
-    /// and the play pill moved into the up-next card (2026-11-03). Locked,
-    /// the gold chip says what it costs.
-    private func cover(label: PackCoverLabel, progress: PackProgress) -> some View {
-        CollectionPageCover(
-            title: pack.title,
-            caption: coverCaption(label: label, total: progress.total),
-            isLocked: isLocked
-        ) {
-            EmptyView()
-        } footer: {
-            EmptyView()
-        }
-    }
-
-    /// The puzzle to play next, as a card: one begun, else the first not yet
-    /// solved, with how far the pack has come. Finished, the seal and the
-    /// first puzzle again.
+    /// The pack as its poster: the puzzle to play next with any letters
+    /// already in it, the pack's name, how far it has come, and the page's one
+    /// action. Locked, what it is, with the offer pinned below — or its free
+    /// puzzle to play first, until that is solved: the pinned offer is then
+    /// the page's one action, and a card pointing at a locked puzzle would be
+    /// a second offer. Finished, it says so and offers the first puzzle again.
     @ViewBuilder
-    private func upNextCard(
+    private func poster(
         _ puzzles: [Puzzle], recordsByID: [String: PuzzleRecord], progress: PackProgress
     ) -> some View {
-        if progress.isComplete, let first = puzzles.first {
-            UpNextCard(
-                puzzle: first,
-                kicker: "Complete · \(progress.total) of \(progress.total) solved",
-                kickerSymbol: "checkmark.seal.fill"
+        let fill = pack.accent.coverFill
+        let caption = coverCaption(label: PackCoverLabel(puzzles: puzzles), total: progress.total)
+        if let sample = freeSample(puzzles, recordsByID: recordsByID) {
+            let begun = PuzzleStatus(record: recordsByID[sample.id]) == .inProgress
+            let detail = "First one free: \(sample.title)"
+            HeroPoster(
+                puzzle: sample, route: sample,
+                letters: recordsByID[sample.id]?.boardLetters ?? [:],
+                fill: fill, title: pack.title, isLocked: true,
+                kicker: "Premium", spokenLabel: "\(pack.title). Premium. \(caption). \(detail)"
             ) {
+                Text(caption).fontWeight(.semibold)
+                Text(detail)
+            } action: {
+                NavigationLink(value: sample) {
+                    Label(begun ? "Continue" : "Start", systemImage: "play.fill")
+                }
+                .buttonStyle(.pillOnColor)
+            }
+        } else if isLocked, let first = puzzles.first {
+            HeroPoster<Puzzle, _, _>(
+                puzzle: first, route: nil, onTap: { paywallSource = lockedSource },
+                fill: fill, title: pack.title, isLocked: true,
+                kicker: "Premium", spokenLabel: "\(pack.title). Premium. \(caption). \(pack.blurb)"
+            ) {
+                Text(caption).fontWeight(.semibold)
+                Text(pack.blurb)
+            } action: { EmptyView() }
+        } else if progress.isComplete, let first = puzzles.first {
+            HeroPoster<Puzzle, _, _>(
+                puzzle: first, route: nil, isSolved: true,
+                fill: fill, title: pack.title,
+                kicker: "Pack complete", spokenLabel: "\(pack.title). Pack complete. \(caption)"
+            ) {
+                CollectionWords(detail: caption, done: progress.total, total: progress.total)
+            } action: {
                 NavigationLink(value: first) {
                     Label("Play again from the start", systemImage: "arrow.counterclockwise")
                 }
-                .buttonStyle(.pillTonal)
+                .buttonStyle(.pillOnColorTonal)
             }
-        } else if let next = nextPuzzle(puzzles, recordsByID: recordsByID),
-                  let index = puzzles.firstIndex(of: next) {
-            UpNextCard(
-                puzzle: next,
-                kicker: progress.solved > 0
-                    ? "Puzzle \(index + 1) of \(progress.total) · \(progress.solved) solved"
-                    : "Puzzle \(index + 1) of \(progress.total)",
-                filled: recordsByID[next.id]?.filledCells ?? []
+        } else if let next = nextPuzzle(puzzles, recordsByID: recordsByID) {
+            let begun = progress.solved > 0 || PuzzleStatus(record: recordsByID[next.id]) == .inProgress
+            let kicker = progress.solved > 0 ? "\(progress.solved) of \(progress.total) solved" : caption
+            let detail = "\(next.title) · \(next.effortLine)"
+            HeroPoster(
+                puzzle: next, route: next,
+                letters: recordsByID[next.id]?.boardLetters ?? [:],
+                fill: fill, title: pack.title,
+                kicker: kicker, spokenLabel: "\(pack.title). \(kicker). Next, \(detail)"
             ) {
-                playButton(next, recordsByID: recordsByID, progress: progress)
+                CollectionWords(detail: detail, done: progress.solved, total: progress.total)
+            } action: {
+                NavigationLink(value: next) {
+                    Label(begun ? "Continue" : "Start", systemImage: "play.fill")
+                }
+                .buttonStyle(.pillOnColor)
             }
         }
+    }
+
+    /// A locked pack's free puzzle (`PuzzlePack.freePuzzleIDs`), until solved.
+    private func freeSample(_ puzzles: [Puzzle], recordsByID: [String: PuzzleRecord]) -> Puzzle? {
+        guard isLocked, let id = pack.unsolvedFreePuzzleID(isPremium: store.isPremium, recordsByID: recordsByID)
+        else { return nil }
+        return puzzles.first { $0.id == id }
     }
 
     /// "Psalms 120–134 · 5 puzzles", and for a seasonal pack when it goes —
     /// the honest reason to decide now, and a fact the app already knows.
     private func coverCaption(label: PackCoverLabel, total: Int) -> String {
-        var parts = [Self.puzzleCount(total)]
-        if !label.caption.isEmpty { parts.insert(label.caption, at: 0) }
-        if let end = pack.seasonEnd() { parts.append("here until \(end.formatted(Self.seasonEndFormat))") }
-        return parts.joined(separator: " · ")
+        let count = Self.puzzleCount(total)
+        // In season, the date matters more than the books, and all three wrap.
+        if let end = pack.seasonEnd() { return "\(count) · here until \(end.formatted(Self.seasonEndFormat))" }
+        return label.caption.isEmpty ? count : "\(label.caption) · \(count)"
     }
 
     /// "5 crosswords": the word for what they are, in a crossword app.
@@ -251,23 +245,12 @@ struct PackDetailView: View {
     // MARK: - Play
 
     /// The puzzle the button opens: one already begun, else the first not
-    /// yet solved. Nil once every puzzle is solved.
+    /// yet solved. Nil once every puzzle is solved. The page's one action, as
+    /// an album page has Play: before it, the screen asked a question ("which
+    /// one?") it already knew the answer to.
     private func nextPuzzle(_ puzzles: [Puzzle], recordsByID: [String: PuzzleRecord]) -> Puzzle? {
         puzzles.first { PuzzleStatus(record: recordsByID[$0.id]) == .inProgress }
             ?? puzzles.first { recordsByID[$0.id]?.isCompleted != true }
-    }
-
-    /// The page's one action, as an album page has Play — the blue pill. Before it, the only way into a pack was to choose
-    /// a row: the screen asked a question ("which one?") it already knew the
-    /// answer to.
-    private func playButton(
-        _ puzzle: Puzzle, recordsByID: [String: PuzzleRecord], progress: PackProgress
-    ) -> some View {
-        let begun = progress.solved > 0 || PuzzleStatus(record: recordsByID[puzzle.id]) == .inProgress
-        return NavigationLink(value: puzzle) {
-            Label(begun ? "Continue" : "Start", systemImage: "play.fill")
-        }
-        .buttonStyle(.pillAccent)
     }
 
     // MARK: - Books
@@ -319,23 +302,22 @@ struct PackDetailView: View {
 
     // MARK: - Puzzle list
 
-    /// A track list, as a book's contents page sets it: serif numerals in the
-    /// pack's colour, each row naming its passage and difficulty, and the
-    /// player's status on the right. No chevron, like every other row in the
-    /// app — the whole row is the tap target.
+    /// A track list: each puzzle's board on a tile that turns solid once it's
+    /// solved, its passage and difficulty, and the player's status on the
+    /// right. No chevron: the whole row is the tap target.
     private func puzzleList(_ puzzles: [Puzzle], recordsByID: [String: PuzzleRecord]) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s + Theme.Spacing.xs) {
             Text("In this pack").sectionHeader()
-            CardGroup(dividerInset: TrackRow<EmptyView>.gridDividerInset) {
-                ForEach(Array(puzzles.enumerated()), id: \.element.id) { index, puzzle in
+            CardGroup {
+                ForEach(puzzles) { puzzle in
                     let record = recordsByID[puzzle.id]
                     NavigationLink(value: puzzle) {
                         TrackRow(
-                            number: index + 1,
                             title: puzzle.title,
                             detail: puzzle.detailLine(among: puzzles),
-                            numeralTint: Color.secondary,
-                            grid: puzzle.grid
+                            grid: puzzle.grid,
+                            accent: pack.accent,
+                            isSolved: record?.isCompleted == true
                         ) {
                             accessory(for: PuzzleStatus(record: record), record: record)
                         }
@@ -370,28 +352,6 @@ struct PackDetailView: View {
 
     // MARK: - Locked state
 
-    /// A locked pack's free sample (`PuzzlePack.freePuzzleIDs`) as the open
-    /// page's up-next card, so the page leads with what the player can do
-    /// now. Gone once the sample is solved: the pinned offer is then the
-    /// page's one action, and a card pointing at a locked puzzle would be a
-    /// second offer.
-    @ViewBuilder
-    private func freeSampleCard(
-        _ puzzles: [Puzzle], recordsByID: [String: PuzzleRecord], total: Int
-    ) -> some View {
-        if let id = pack.unsolvedFreePuzzleID(isPremium: store.isPremium, recordsByID: recordsByID),
-           let index = puzzles.firstIndex(where: { $0.id == id }) {
-            let puzzle = puzzles[index]
-            let begun = PuzzleStatus(record: recordsByID[id]) == .inProgress
-            UpNextCard(puzzle: puzzle, kicker: "Free to try · Puzzle \(index + 1) of \(total)") {
-                NavigationLink(value: puzzle) {
-                    Label(begun ? "Continue" : "Start", systemImage: "play.fill")
-                }
-                .buttonStyle(.pillAccent)
-            }
-        }
-    }
-
     /// The pack's puzzles, shown rather than withheld: the titles are what a
     /// player is deciding to pay for, and each row's grid shows they're
     /// crosswords. Each row opens the paywall and wears a small lock
@@ -401,18 +361,18 @@ struct PackDetailView: View {
     private func lockedPuzzleList(_ puzzles: [Puzzle], recordsByID: [String: PuzzleRecord]) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s + Theme.Spacing.xs) {
             Text("In this pack").sectionHeader()
-            CardGroup(dividerInset: TrackRow<EmptyView>.gridDividerInset) {
-                ForEach(Array(puzzles.enumerated()), id: \.element.id) { index, puzzle in
+            CardGroup {
+                ForEach(puzzles) { puzzle in
                     if pack.canPlay(puzzle.id, isPremium: store.isPremium) {
                         let record = recordsByID[puzzle.id]
                         let status = PuzzleStatus(record: record)
                         NavigationLink(value: puzzle) {
                             TrackRow(
-                                number: index + 1,
                                 title: puzzle.title,
                                 detail: puzzle.detailLine(among: puzzles),
-                                numeralTint: Color.secondary,
-                                grid: puzzle.grid
+                                grid: puzzle.grid,
+                                accent: pack.accent,
+                                isSolved: status == .completed
                             ) {
                                 if status == .start {
                                     Text("Free")
@@ -425,23 +385,22 @@ struct PackDetailView: View {
                         }
                         .buttonStyle(PressableCardStyle())
                     } else {
-                        lockedRow(puzzle, index: index, among: puzzles)
+                        lockedRow(puzzle, among: puzzles)
                     }
                 }
             }
         }
     }
 
-    private func lockedRow(_ puzzle: Puzzle, index: Int, among puzzles: [Puzzle]) -> some View {
+    private func lockedRow(_ puzzle: Puzzle, among puzzles: [Puzzle]) -> some View {
         Button {
             paywallSource = lockedSource
         } label: {
             TrackRow(
-                number: index + 1,
                 title: puzzle.title,
                 detail: puzzle.detailLine(among: puzzles),
-                numeralTint: Color.secondary,
-                grid: puzzle.grid
+                grid: puzzle.grid,
+                accent: pack.accent
             ) {
                 Image(systemName: "lock.fill")
                     .font(.footnote)
@@ -449,7 +408,7 @@ struct PackDetailView: View {
             }
         }
         .buttonStyle(PressableCardStyle())
-        .accessibilityLabel("\(puzzle.title). \(puzzle.size) by \(puzzle.size). \(puzzle.difficulty.label). \(puzzle.clueCount) clues. Premium")
+        .accessibilityLabel("\(puzzle.title). \(puzzle.detailLine). Premium")
         .accessibilityHint("Opens Premium plans")
     }
 
@@ -457,54 +416,31 @@ struct PackDetailView: View {
 
 // MARK: - Track row
 
-/// One row of a collection's puzzle list, numbered the way an album's track
-/// list is. Shared by packs and Journeys, locked and open.
+/// One row of a collection's puzzle list: its board on a tile in the
+/// collection's colour, pale until it's solved. Shared by packs and Journeys,
+/// locked and open.
 struct TrackRow<Accessory: View>: View {
-    let number: Int
     let title: String
     let detail: String
-    /// Sets the number in serif, in this colour — a locked pack's contents
-    /// page. Nil keeps the plain grey track number.
-    var numeralTint: Color? = nil
-    /// The puzzle's grid, drawn small in place of the number — a pack's rows,
-    /// so the list reads as crosswords (2026-10-25). Journeys keep numbers:
-    /// their order is the point.
-    var grid: [String]? = nil
+    let grid: [String]
+    let accent: Color
+    var isSolved = false
     /// A row whose turn hasn't come: its title steps back so the one to play
     /// stands out. Softer ink, not a fade of the whole row, which read as
     /// broken; still over 4.5:1.
     var isWaiting = false
     @ViewBuilder let accessory: Accessory
 
-    /// Where a list of these starts its dividers: under the title, past the
-    /// number column.
-    static var dividerInset: CGFloat { Theme.Spacing.m + 28 + Theme.Spacing.m }
-    /// The same, past the grid column.
-    static var gridDividerInset: CGFloat { Theme.Spacing.m + gridSide + Theme.Spacing.m }
-    static var gridSide: CGFloat { 44 }
-
     var body: some View {
         HStack(spacing: Theme.Spacing.m) {
-            if let grid {
-                // Grey on a pale wash, as every icon square in the app is set since
-                // 2026-11-02; the grid's own cells in it, blocks left out.
-                let tint = numeralTint ?? Theme.accent
-                // No gap past a Mini: at 32pt a 15×15's cells are 2pt, and a
-                // 1pt gap left a faint scatter of dots instead of a grid.
-                GridThumbnail(grid: grid, tint: tint, gap: grid.count > 9 ? 0 : 1, cropsToContent: true)
-                    .padding(6)
-                    .frame(width: Self.gridSide, height: Self.gridSide)
-                    .background(tint.opacity(0.14), in: .rect(cornerRadius: 10, style: .continuous))
-            } else {
-                numeral
-            }
+            BoardTile(board: grid, accent: accent, look: isSolved ? .solid : .pale, side: 48)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.headline)
                     .foregroundStyle(Color.primary.opacity(isWaiting ? 0.6 : 1))
                     .fixedSize(horizontal: false, vertical: true)
                 Text(detail)
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
@@ -513,21 +449,5 @@ struct TrackRow<Accessory: View>: View {
         .cardRowPadding()
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
-    }
-
-    private var numeral: some View {
-        Group {
-            if let numeralTint {
-                Text("\(number)")
-                    .font(.system(.title2, design: .serif, weight: .semibold))
-                    .foregroundStyle(numeralTint)
-            } else {
-                Text("\(number)")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .monospacedDigit()
-        .frame(width: 28)
     }
 }

@@ -20,7 +20,6 @@ import Foundation
 enum InviteAsk {
     /// What made this solve worth sending. Most notable first in `decide`.
     enum Moment: Equatable {
-        case streak(Int)
         /// A full puzzle solved faster than any before it.
         case bestTime
         /// A full puzzle solved without asking for a hint.
@@ -29,15 +28,11 @@ enum InviteAsk {
         /// The analytics `moment` value for `invite_ask_shown`.
         var analyticsValue: String {
             switch self {
-            case .streak(let days): return "streak_\(days)"
             case .bestTime: return "best_time"
             case .noHints: return "no_hints"
             }
         }
     }
-
-    /// Runs worth stopping for. Three is the first one a new player reaches.
-    static let streakMoments = [3, 7, 14, 30]
 
     /// At most one ask a week.
     static let gap: TimeInterval = 7 * 86_400
@@ -57,11 +52,6 @@ enum InviteAsk {
         var hintsUsed: Int
         /// This solve set the profile's best time, and there was one to beat.
         var isNewBest: Bool
-        var streak: Int
-        /// The streak moved on this solve. A second puzzle on a milestone day
-        /// is not the milestone again.
-        var streakAdvanced: Bool
-        var isComeback: Bool
         /// Solves including this one.
         var totalCompleted: Int
         /// The screen already carries an ask or a friend's result: the
@@ -80,9 +70,6 @@ enum InviteAsk {
         if let last = s.lastShown {
             let wait = s.unanswered >= unansweredBeforeRest ? restGap : gap
             guard s.now.timeIntervalSince(last) >= wait else { return nil }
-        }
-        if s.streakAdvanced, !s.isComeback, streakMoments.contains(s.streak) {
-            return .streak(s.streak)
         }
         // A 7×7 has no best time and is rarely hinted, so neither says much
         // about a Mini — the same line the achievements draw.

@@ -2,7 +2,7 @@
 //  WidgetBridge.swift
 //  Bible Crossword Challenge
 //
-//  Publishes a tiny snapshot of streak state into the shared app-group
+//  Publishes a tiny snapshot of the day's puzzles into the shared app-group
 //  defaults so the widget extension can render without touching the
 //  SwiftData/CloudKit store. Keys are read by BibleCrosswordWidget — keep the
 //  two sides in sync if they ever change.
@@ -16,9 +16,6 @@ enum WidgetBridge {
     static let appGroupID = "group.com.sambulosendas1.Bible-Crossword-Challenge"
 
     enum Key {
-        static let currentStreak = "widget.currentStreak"
-        static let bestStreak = "widget.bestStreak"
-        static let streakFreezes = "widget.streakFreezes"
         /// Start-of-day of the last completion, as timeIntervalSinceReferenceDate.
         /// 0 means never completed.
         static let lastCompletedDay = "widget.lastCompletedDay"
@@ -32,10 +29,18 @@ enum WidgetBridge {
         static let miniCompletedToday = "widget.miniCompletedToday"
         /// The verse of the day for today and the next few days, as
         /// `[["day": startOfDay interval, "text": …, "reference": …]]` — the
-        /// same verse Today's header shows, so the widget and the app agree.
+        /// same verse the reminder quotes.
         /// Several days ahead because the widget's timeline runs past
         /// midnight without the app.
         static let verses = "widget.verses"
+        /// The day's two puzzles for the same days as `verses`, as
+        /// `[["day": interval, "dailyTitle": …, "dailyRows": [String],
+        /// "miniTitle": …, "miniRows": [String], "dailyLocked": Bool]]`.
+        /// `dailyLocked` is a Daily this player needs Premium for: the widget
+        /// offers the Mini instead. Rows are the board's
+        /// shape, "#" for a square: never its letters, which would sit in
+        /// plain sight in shared storage.
+        static let boards = "widget.boards"
         /// Clue of the Day, for the same days as `verses`, as
         /// `[["day": interval, "dailyTitle": …, "clue": …, "answer": …,
         /// "tiles": [String], "clueReference": …?, "verse": …, "reference": …]]`.
@@ -58,7 +63,7 @@ enum WidgetBridge {
     static let verseDays = 4
 
     /// Mirrors the profile into shared defaults and asks WidgetKit to redraw.
-    /// Call after any change to streak/completion state has been saved. The
+    /// Call after any change to completion state has been saved. The
     /// context is used to read the two records that decide which puzzle the
     /// widget's tap should open — `lastCompletedDay` alone can't tell a
     /// mini-only day from a daily-only one.
@@ -69,9 +74,6 @@ enum WidgetBridge {
         calendar: Calendar = .current
     ) {
         guard let defaults = UserDefaults(suiteName: appGroupID) else { return }
-        defaults.set(profile.currentStreak, forKey: Key.currentStreak)
-        defaults.set(profile.bestStreak, forKey: Key.bestStreak)
-        defaults.set(profile.streakFreezes, forKey: Key.streakFreezes)
         let lastDay = profile.lastCompletedDate.map {
             calendar.startOfDay(for: $0).timeIntervalSinceReferenceDate
         } ?? 0
@@ -89,6 +91,15 @@ enum WidgetBridge {
             forKey: Key.miniCompletedToday
         )
         defaults.set(verses(from: today, provider: provider, calendar: calendar), forKey: Key.verses)
+        let byID = DailyLimitInstall.applies
+            ? ((try? context.fetch(FetchDescriptor<PuzzleRecord>())) ?? []).byPuzzleID : [:]
+        let limit = DailyLimit.current(provider: provider, recordsByID: byID)
+        defaults.set(
+            boards(from: today, provider: provider, calendar: calendar) {
+                limit.locks($0, hasProgress: byID[$0.id] != nil, isPremium: StoreService.lastKnownPremium)
+            },
+            forKey: Key.boards
+        )
         defaults.set(clueDays(from: today, provider: provider, calendar: calendar), forKey: Key.clueDays)
         WidgetCenter.shared.reloadAllTimelines()
     }
@@ -103,6 +114,31 @@ enum WidgetBridge {
             else { return nil }
             return ["day": day.timeIntervalSinceReferenceDate, "text": verse.verse, "reference": verse.reference]
         }
+    }
+
+    static func boards(
+        from today: Date, provider: PuzzleProvider, calendar: Calendar,
+        isLocked: (Puzzle) -> Bool = { _ in false }
+    ) -> [[String: Any]] {
+        (0..<verseDays).compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { return nil }
+            var item: [String: Any] = ["day": day.timeIntervalSinceReferenceDate]
+            if let daily = provider.dailyPuzzle(for: day, calendar: calendar) {
+                item["dailyTitle"] = daily.title
+                item["dailyRows"] = boardShape(daily.grid)
+                item["dailyLocked"] = isLocked(daily)
+            }
+            if let mini = provider.dailyMini(for: day, calendar: calendar) {
+                item["miniTitle"] = mini.title
+                item["miniRows"] = boardShape(mini.grid)
+            }
+            return item
+        }
+    }
+
+    /// The board cut to its squares, every letter a "#".
+    static func boardShape(_ grid: [String]) -> [String] {
+        GridThumbnail.cropped(grid).map { String($0.map { $0 == "." ? "." : "#" }) }
     }
 
     private static func clueDays(from today: Date, provider: PuzzleProvider, calendar: Calendar) -> [[String: Any]] {

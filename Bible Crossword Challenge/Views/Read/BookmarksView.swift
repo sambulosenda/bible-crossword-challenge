@@ -24,21 +24,25 @@ struct BookmarksView: View {
                 }
             } else {
                 List {
-                    ForEach(bookmarks.entries) { entry in
-                        Button {
-                            analytics.log(.scriptureOpened(reference: entry.reference, source: "read_bookmark"))
-                            opened = entry
-                        } label: {
-                            BookmarkRow(entry: entry)
+                    Group {
+                        ForEach(bookmarks.entries) { entry in
+                            Button {
+                                analytics.log(.scriptureOpened(reference: entry.reference, source: "read_bookmark"))
+                                opened = entry
+                            } label: {
+                                BookmarkRow(entry: entry)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
-                    }
-                    .onDelete { offsets in
-                        for index in offsets {
-                            bookmarks.remove(id: bookmarks.entries[index].id)
+                        .onDelete { offsets in
+                            for index in offsets {
+                                bookmarks.remove(id: bookmarks.entries[index].id)
+                            }
                         }
                     }
+                    .listRowSeparator(.hidden)
                 }
+                .listRowSpacing(Theme.Spacing.s + Theme.Spacing.xs)
                 .scrollContentBackground(.hidden)
                 .frame(maxWidth: 640)
                 .frame(maxWidth: .infinity)
@@ -65,11 +69,11 @@ private struct BookmarkRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(entry.reference)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Theme.accent)
+                .font(.headline)
+                .foregroundStyle(.primary)
             Text(entry.verseText)
                 .font(.scripture(.body))
-                .foregroundStyle(.primary)
+                .foregroundStyle(.secondary)
                 .lineLimit(3)
         }
         .padding(.vertical, 4)

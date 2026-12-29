@@ -72,16 +72,19 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                premiumSection
-                gameplaySection
-                remindersSection
-                packNewsSection
-                appearanceSection
-                supportSection
-                aboutSection
-                #if DEBUG
-                developerSection
-                #endif
+                Group {
+                    premiumSection
+                    gameplaySection
+                    remindersSection
+                    packNewsSection
+                    appearanceSection
+                    supportSection
+                    aboutSection
+                    #if DEBUG
+                    developerSection
+                    #endif
+                }
+                .listRowSeparator(.hidden)
             }
             // A readable column once the sheet is wider than a phone. On
             // iPhone Duo open the form ran 650pt across, with each label a
@@ -127,25 +130,37 @@ struct SettingsView: View {
         // row until 2026-10-13; iOS Settings › Apple ID › Subscriptions is
         // where that lives, and a row they rarely need isn't worth a section.
         if !store.isPremium {
-            Section("Premium") {
+            Section {
                 Button {
                     showPaywall = true
                 } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        // Never "Unlock": this opens the paywall, it doesn't
-                        // buy anything. Same string as Today's card — one
-                        // offer, said one way. `.headline` because the accent
-                        // only clears contrast on paper at that weight.
-                        Text(PremiumCopy.cardCTA(store))
-                            .font(.headline)
-                        Text("Every themed pack, and hints whenever you need them.")
-                            .font(.subheadline)
-                            // The colour, not the hierarchical `.secondary`:
-                            // inside a Form button that one derives from the
-                            // tint and came out a faint blue.
-                            .foregroundStyle(Color.secondary)
+                    HStack(spacing: Theme.Spacing.m) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            // Never "Unlock": this opens the paywall, it doesn't
+                            // buy anything. Same string as Today's card — one
+                            // offer, said one way.
+                            Text(PremiumCopy.cardCTA(store))
+                                .font(.headline)
+                            Text("Every themed pack, and hints whenever you need them.")
+                                .font(.subheadline)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: "chevron.forward")
+                            .font(.footnote.weight(.semibold))
+                            .accessibilityHidden(true)
                     }
+                    .multilineTextAlignment(.leading)
+                    .padding(Theme.Spacing.m)
+                    // The paywall's own blue (2026-12-29): the one row here
+                    // that isn't a setting.
+                    .heroCard()
                 }
+                .buttonStyle(PressableCardStyle())
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
+            Section {
                 Button("Restore purchase") {
                     Task { await store.restore() }
                 }
@@ -161,16 +176,13 @@ struct SettingsView: View {
             // settings in one paragraph made the reader match sentences to
             // switches. The auto-check default is seeded at launch (RootView).
             Toggle(isOn: $autoCheckErrors) {
-                Text("Auto-check mistakes")
-                Text("Marks wrong letters as you type.")
+                SettingsLabel("Auto-check mistakes", detail: "Marks wrong letters as you type.", symbol: "checkmark.circle")
             }
             Toggle(isOn: $showSolveTimer) {
-                Text("Show solve timer")
-                Text("Your times are recorded either way.")
+                SettingsLabel("Show solve timer", detail: "Your times are recorded either way.", symbol: "timer")
             }
             Toggle(isOn: $soundEffectsEnabled) {
-                Text("Sound effects")
-                Text("Key taps and chimes. Always quiet in silent mode.")
+                SettingsLabel("Sound effects", detail: "Key taps and chimes. Always quiet in silent mode.", symbol: "speaker.wave.2")
             }
         }
     }
@@ -183,13 +195,17 @@ struct SettingsView: View {
             // the reminder off (permission denied, bounced to the Settings app) write
             // `remindersEnabled` directly and never re-enter the handler, so a
             // refused permission can't log a phantom "reminder disabled".
-            Toggle("Daily reminder", isOn: Binding(
+            Toggle(isOn: Binding(
                 get: { remindersEnabled },
                 set: { handleReminderToggle($0) }
-            ))
+            )) {
+                SettingsLabel("Daily reminder", symbol: "bell")
+            }
 
             if remindersEnabled && notifications.canDeliver {
-                DatePicker("Time", selection: reminderTime, displayedComponents: .hourAndMinute)
+                DatePicker(selection: reminderTime, displayedComponents: .hourAndMinute) {
+                    SettingsLabel("Time", symbol: "clock")
+                }
                     .onChange(of: reminderMinutes) { _, _ in
                         rescheduleReminders()
                     }
@@ -202,7 +218,7 @@ struct SettingsView: View {
                 // "Turn on notifications" rather than "Open Settings": inside a
                 // screen called Settings, that would read as going nowhere.
                 SettingsLinkRow(
-                    title: "Turn on notifications", external: true,
+                    title: "Turn on notifications", symbol: "bell.slash", external: true,
                     hint: "Opens this app's page in the Settings app"
                 ) {
                     openNotificationSettings()
@@ -216,11 +232,6 @@ struct SettingsView: View {
     }
 
     /// What the daily reminder will actually send, said plainly.
-    ///
-    /// The last call is conditional because the scheduler's is: a reminder set
-    /// at 9 PM or later leaves no room for it and none is scheduled (see
-    /// `NotificationService.scheduleStreakRiskNudge`), and a settings screen
-    /// describing a notification that will never arrive is its own small lie.
     private var remindersFooterText: String {
         if notifications.authorizationStatus == .denied {
             return "Notifications are turned off for this app. Turn them on in the Settings app to get your daily reminder."
@@ -228,12 +239,7 @@ struct SettingsView: View {
         guard remindersEnabled && notifications.canDeliver else {
             return "One reminder a day, at a time you choose."
         }
-        guard reminderMinutes < NotificationService.streakRiskMinutes else {
-            return "One reminder a day, at the time above."
-        }
-        let lastCall = ReminderTime.date(fromMinutes: NotificationService.streakRiskMinutes)
-            .formatted(date: .omitted, time: .shortened)
-        return "One reminder a day, at the time above. On an evening a streak is about to break, a last call at \(lastCall)."
+        return "One reminder a day, at the time above."
     }
 
     /// Pack news is app news, not the daily nudge, so it needs its own yes —
@@ -247,10 +253,12 @@ struct SettingsView: View {
     private var packNewsSection: some View {
         if notifications.authorizationStatus != .denied {
             Section {
-                Toggle("New puzzle packs", isOn: Binding(
+                Toggle(isOn: Binding(
                     get: { packNewsEnabled },
                     set: { handlePackNewsToggle($0) }
-                ))
+                )) {
+                    SettingsLabel("New puzzle packs", symbol: "square.stack")
+                }
             } footer: {
                 Text("A note the morning a seasonal pack opens — a few times a year.")
             }
@@ -264,10 +272,12 @@ struct SettingsView: View {
             // A row showing its current value, the way Settings shows a
             // choice — not a label row with a segmented control under it,
             // which took two rows to say one thing.
-            Picker("Appearance", selection: $appTheme) {
+            Picker(selection: $appTheme) {
                 ForEach(AppTheme.allCases) { theme in
                     Text(theme.label).tag(theme)
                 }
+            } label: {
+                SettingsLabel("Appearance", symbol: "circle.lefthalf.filled")
             }
             .pickerStyle(.menu)
         }
@@ -281,14 +291,13 @@ struct SettingsView: View {
             // "Write a review", not "Rate the app": the system prompt already
             // collects stars, and this page is where the words go
             // (2026-11-22: 49 ratings, 0 written reviews).
-            SettingsLinkRow(title: "Write a review", external: true) {
+            SettingsLinkRow(title: "Write a review", symbol: "star", external: true) {
                 analytics.log(.reviewLinkTapped(source: "settings"))
                 openURL(AppLinks.review)
             }
             ShareLink(item: AppLinks.appStore) {
                 HStack {
-                    Text("Share with a friend")
-                        .foregroundStyle(SettingsRowColor.title)
+                    SettingsLabel("Share with a friend", symbol: "person.2")
                     Spacer(minLength: Theme.Spacing.s)
                     Image(systemName: "square.and.arrow.up")
                         .font(.footnote.weight(.semibold))
@@ -296,7 +305,7 @@ struct SettingsView: View {
                         .accessibilityHidden(true)
                 }
             }
-            SettingsLinkRow(title: "Contact support", external: true) {
+            SettingsLinkRow(title: "Contact support", symbol: "envelope", external: true) {
                 openURL(AppLinks.support)
             }
         }
@@ -310,13 +319,12 @@ struct SettingsView: View {
             NavigationLink {
                 WhyIMadeThisView()
             } label: {
-                Text("Why I made this")
-                    .foregroundStyle(SettingsRowColor.title)
+                SettingsLabel("Why I made this", symbol: "heart")
             }
-            SettingsLinkRow(title: "Privacy policy", external: true) {
+            SettingsLinkRow(title: "Privacy policy", symbol: "hand.raised", external: true) {
                 openURL(AppLinks.privacy)
             }
-            SettingsLinkRow(title: "Terms of use", external: true) {
+            SettingsLinkRow(title: "Terms of use", symbol: "doc.text", external: true) {
                 openURL(AppLinks.terms)
             }
         } footer: {
@@ -431,6 +439,7 @@ struct SettingsView: View {
 /// the app (web, Mail, App Store, the Settings app).
 private struct SettingsLinkRow: View {
     let title: LocalizedStringKey
+    let symbol: String
     var external = false
     var hint: String? = nil
     let action: () -> Void
@@ -438,8 +447,7 @@ private struct SettingsLinkRow: View {
     var body: some View {
         Button(action: action) {
             HStack {
-                Text(title)
-                    .foregroundStyle(SettingsRowColor.title)
+                SettingsLabel(title, symbol: symbol)
                 Spacer(minLength: Theme.Spacing.s)
                 Image(systemName: external ? "arrow.up.forward" : "chevron.forward")
                     .font(.footnote.weight(.semibold))
@@ -450,6 +458,38 @@ private struct SettingsLinkRow: View {
             }
         }
         .accessibilityHint(hint ?? (external ? "Opens outside the app" : ""))
+    }
+}
+
+/// A setting's name with its symbol, so a row is found by shape before it's
+/// read (2026-12-29). Grey, all of them: the system's coloured tiles would put
+/// a dozen hues on the screen.
+private struct SettingsLabel: View {
+    let title: LocalizedStringKey
+    let detail: LocalizedStringKey?
+    let symbol: String
+
+    init(_ title: LocalizedStringKey, detail: LocalizedStringKey? = nil, symbol: String) {
+        self.title = title
+        self.detail = detail
+        self.symbol = symbol
+    }
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .foregroundStyle(SettingsRowColor.title)
+                if let detail {
+                    Text(detail)
+                        .font(.subheadline)
+                        .foregroundStyle(Color.secondary)
+                }
+            }
+        } icon: {
+            Image(systemName: symbol)
+                .foregroundStyle(Color.secondary)
+        }
     }
 }
 

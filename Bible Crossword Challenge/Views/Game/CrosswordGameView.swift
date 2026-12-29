@@ -49,7 +49,7 @@ private struct CrosswordGameLoader: View {
         if let vm {
             CrosswordGameScreen(puzzle: puzzle, profile: profile, entrySource: entrySource, vm: vm)
         } else {
-            Theme.gameCanvas
+            Theme.boardGround
                 .ignoresSafeArea()
                 .onAppear {
                     // Learning-window and adaptive-gentle players get shorter
@@ -160,23 +160,13 @@ struct CrosswordGameScreen: View {
     /// This solve finished a pack or Journey — handed to the completion
     /// screen's review ask.
     @State private var finishedCollection = false
-    /// Whether this solve crossed a streak milestone that granted a freeze.
-    @State private var earnedFreeze = false
-    /// True when this solve is the one that restarted a broken streak, so the
-    /// completion screen can name it rather than reporting a bare "1-day streak"
-    /// to someone who just lost forty.
-    @State private var isComeback = false
     /// What the completion screen's invite row needs to know about the solve
     /// (`InviteAsk`), set in `handleCompletion` with the rest of its facts.
     @State private var solveWasFirst = true
     @State private var solveSetBest = false
-    @State private var solveAdvancedStreak = false
 
-    /// The break the comeback card was offering to end, and where the attempt
-    /// came from. Both are cleared by the solve that ends it — see
-    /// `HomeView.startComeback`.
+    /// The streak that last broke, cleared by the solve that starts the next.
     @AppStorage("pendingStreakBreak") private var pendingStreakBreak = 0
-    @AppStorage("comebackSource") private var comebackSource = ""
     /// Wall-clock mark of when this screen appeared, for `puzzle_abandoned`'s
     /// `wall_seconds` — the active clock ticks at ~1s cadence, so a fast
     /// bounce can round to 0 and read the same as a prewarm-and-detach.
@@ -219,20 +209,6 @@ struct CrosswordGameScreen: View {
     private let freeHintLimit = PlayerProfile.freeHintLimit
     /// Keeps the screen focused so a hardware keyboard can type into the grid.
     @FocusState private var gridFocused: Bool
-    /// Whether the onboarding hand-off's opening beat is over — see
-    /// `holdsBackForOpening`.
-    @State private var openingBeatOver = false
-
-    /// The onboarding hand-off holds its back button for `openingBeat`. The
-    /// offer before it closes with a ✕ in the same top-leading corner, and of
-    /// 13 new players whose first puzzle vanished within two seconds of
-    /// onboarding (45 days to 2026-11-10), 11 had just pressed that ✕ — a
-    /// second press landed on Back. Not a trap: it is back in 1.5 s, and only
-    /// on this one screen.
-    private var holdsBackForOpening: Bool {
-        entrySource == BeginnerPuzzleRoute.onboardingSource
-    }
-    private static let openingBeat: Duration = .milliseconds(1500)
 
     /// A first solve's starter word waits this long before its first letter,
     /// and then lands slower than the usual 170 ms a letter. It used to start
@@ -326,6 +302,7 @@ struct CrosswordGameScreen: View {
                         solveSurface(stacked: true)
                     } secondary: {
                         ClueListView(vm: vm, embedded: true, standingReaderTarget: $clueReaderTarget)
+                            .entryPanel(beside: true, toTop: railOnPanel)
                             .splitArrangementLayoutSize(
                                 minWidth: Self.cluePanelWidth,
                                 idealWidth: Self.cluePanelWidth
@@ -342,16 +319,16 @@ struct CrosswordGameScreen: View {
                     // split.
                     HStack(spacing: 0) {
                         solveSurface(stacked: windowIsPortrait)
-                        Divider().ignoresSafeArea(edges: .bottom)
                         ClueListView(vm: vm, embedded: true, standingReaderTarget: $clueReaderTarget)
                             .frame(width: Self.cluePanelWidth)
+                            .entryPanel(beside: true, toTop: railOnPanel)
                     }
                 }
             case .stacked, .cluesInColumn:
                 solveSurface()
             }
         }
-        .background(Theme.gameCanvas)
+        .background(Theme.boardGround.ignoresSafeArea())
         .onGeometryChange(for: CGSize.self) { proxy in
             proxy.size
         } action: { size in
@@ -529,6 +506,11 @@ struct CrosswordGameScreen: View {
                         .layoutPriority(-1)
                         entryDock
                     }
+                    .modifier(ColumnPanel(
+                        isOn: columnIsPanel,
+                        beside: solveLayout != .stacked,
+                        toTop: railOnPanel
+                    ))
                     // Under the grid the pane is exactly its content. Left
                     // flexible, the split halved the window: iPhone Duo open
                     // in portrait had 25pt cells over 133pt of nothing, and an
@@ -553,7 +535,6 @@ struct CrosswordGameScreen: View {
             } else if solveLayout == .sideBySide || solveLayout == .cluesInColumn {
                 HStack(spacing: 0) {
                     gridArea
-                    Divider()
                     VStack(spacing: 0) {
                         railStatusRow
                         // The notes ride at the top of this column rather than
@@ -570,6 +551,7 @@ struct CrosswordGameScreen: View {
                         entryDock
                     }
                     .frame(width: Self.landscapeKeypadWidth)
+                    .entryPanel(beside: true, toTop: railOnPanel)
                 }
             } else {
                 VStack(spacing: 0) {
@@ -580,7 +562,24 @@ struct CrosswordGameScreen: View {
                 }
             }
         }
-        .background(Theme.gameCanvas)
+        .background(Theme.boardGround)
+    }
+
+    /// Whether the clue and keys' whole column is the panel, top to bottom,
+    /// rather than the dock at its foot: beside the board, and under a fold
+    /// where the clue list stands above the keys.
+    private var columnIsPanel: Bool {
+        solveLayout == .sideBySide || cluesInDockColumn
+    }
+
+    /// Second-line text on the board's ground. The system's secondary grey is
+    /// tuned for the lighter page and fell under 3:1 here.
+    private var quietInk: Color { .primary.opacity(0.65) }
+
+    /// Whether the side rail, and no bar, is over the panel: an open iPhone
+    /// Duo. The panel then runs to the top of the screen.
+    private var railOnPanel: Bool {
+        barsVertical && solveLayout != .stacked
     }
 
     /// The puzzle session around whichever layout is showing: the clock's
@@ -657,16 +656,6 @@ struct CrosswordGameScreen: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
-        // Hiding it also turns off the edge swipe, which is the point: for
-        // the hand-off's first moments neither can take the player back.
-        .navigationBarBackButtonHidden(holdsBackForOpening && !openingBeatOver)
-        .task {
-            guard holdsBackForOpening, !openingBeatOver else { return }
-            try? await Task.sleep(for: Self.openingBeat)
-            withAnimation(reduceMotion ? nil : Animation.easeOut(duration: 0.2)) {
-                openingBeatOver = true
-            }
-        }
         .toolbar { toolbarContent }
         .sheet(isPresented: $showClues) {
             ClueListView(vm: vm)
@@ -717,7 +706,7 @@ struct CrosswordGameScreen: View {
             // Verse-first, not the chapter: the player is mid-grid looking
             // for an answer (1,490 of 1,630 reader opens in the 30 days to
             // 2026-09-03 came from here). The chapter is one tap away.
-            VerseHintSheet(target: target)
+            VerseHintSheet(target: target, clue: hintSheetClue)
         }
         .fullScreenCover(isPresented: $showCompletion) {
             CompletionView(
@@ -728,13 +717,10 @@ struct CrosswordGameScreen: View {
                 newAchievements: newlyUnlocked,
                 resultGrid: ShareGrid.result(for: vm.grid),
                 hintsUsed: vm.hintsUsed,
-                earnedFreeze: earnedFreeze,
-                isComeback: isComeback,
                 totalCompleted: profile.totalPuzzlesCompleted,
                 finishedCollection: finishedCollection,
                 isFirstSolve: solveWasFirst,
                 isNewBest: solveSetBest,
-                streakAdvanced: solveAdvancedStreak,
                 onHome: {
                     showCompletion = false
                     dismiss()
@@ -922,6 +908,14 @@ struct CrosswordGameScreen: View {
                     useVerseHint()
                 }
             }
+            // `-uiRefuseHint word`: the offer card for a hint the day's pool
+            // can't cover, without spending the pool first.
+            if let type = UserDefaults.standard.string(forKey: "uiRefuseHint").flatMap(HintType.init(rawValue:)) {
+                Task {
+                    try? await Task.sleep(for: .seconds(1))
+                    refuseHint(type)
+                }
+            }
             #endif
         }
         .onChange(of: scenePhase) { _, phase in
@@ -1021,11 +1015,13 @@ struct CrosswordGameScreen: View {
                         progressText
                     }
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(quietInk)
             }
             .font(.subheadline.weight(.medium))
             .padding(.horizontal, Theme.Spacing.m)
             .padding(.top, Theme.Spacing.xs)
+            // Under the board it stands on the panel's edge; give it air there.
+            .padding(.bottom, columnIsPanel ? 0 : Theme.Spacing.s)
         }
     }
 
@@ -1145,6 +1141,7 @@ struct CrosswordGameScreen: View {
         // over empty space (2026-11-05). In the other layouts the dock is a
         // column of its own beside the rail and keeps the inset.
         .ignoresSafeArea(.container, edges: dockRunsUnderRail ? .horizontal : [])
+        .modifier(ColumnPanel(isOn: !columnIsPanel, beside: false))
     }
 
     /// Whether the dock sits below the side rail rather than beside it.
@@ -1333,7 +1330,7 @@ struct CrosswordGameScreen: View {
                         tickingWithoutClock {
                             Text(firstSolveCaption)
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(quietInk)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
                         }
@@ -1342,7 +1339,7 @@ struct CrosswordGameScreen: View {
                             .font(.headline)
                         Text(puzzle.title)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(quietInk)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                             .accessibilityAddTraits(.isHeader)
@@ -1530,10 +1527,10 @@ struct CrosswordGameScreen: View {
             .fixedSize()
             .accessibilityHint("Opens Premium upgrade options")
         }
-        .foregroundStyle(Theme.accent)
+        .foregroundStyle(Theme.accentText)
         .padding(.horizontal, Theme.Spacing.m)
         .padding(.vertical, Theme.Spacing.xs)
-        .background(Theme.accent.opacity(0.12), in: .capsule)
+        .background(Theme.surface, in: .capsule)
     }
 
     /// What the wall actually is for the rung that was tapped.
@@ -1571,7 +1568,8 @@ struct CrosswordGameScreen: View {
         return HintSheet.Clue(
             label: "\(slot.number) \(slot.direction.label)",
             text: slot.clue,
-            length: slot.length,
+            letters: vm.letters(in: slot),
+            focus: slot.positions.firstIndex(of: vm.selected),
             reference: slot.reference
         )
     }
@@ -1707,11 +1705,10 @@ struct CrosswordGameScreen: View {
     /// The word under the cursor as the hint card draws it.
     private var activeHintWord: HintUpgrade.Word? {
         guard let slot = vm.activeSlot else { return nil }
-        let cells = slot.positions.map { vm.grid[$0.row][$0.col] }
         return HintUpgrade.Word(
             label: "\(slot.number) \(slot.direction.label)",
             solution: Array(slot.answer),
-            entries: cells.map { $0.isPencil ? nil : $0.entry },
+            entries: vm.letters(in: slot),
             focus: slot.positions.firstIndex(of: vm.selected)
         )
     }
@@ -1794,34 +1791,32 @@ struct CrosswordGameScreen: View {
         vm.isTimerSuppressed = false
     }
 
+    /// Once: only the solve that takes the count to seven gets here with it at
+    /// exactly seven, and a replay isn't a first completion.
+    private func logDailyLimitIfReached(firstCompletion: Bool) {
+        guard firstCompletion, DailyLimitInstall.applies else { return }
+        let records = (try? context.fetch(FetchDescriptor<PuzzleRecord>())) ?? []
+        let limit = DailyLimit.current(provider: puzzleProvider, recordsByID: records.byPuzzleID)
+        guard limit.counts(puzzle.id), limit.solved == DailyLimit.freeDailies else { return }
+        analytics.log(.dailyLimitReached)
+    }
+
     private func handleCompletion(seconds: Int) {
         let rec = loadOrCreateRecord()
         let firstCompletion = !rec.isCompleted
 
-        let freezesBefore = profile.streakFreezes
         let advanced = Streaks.registerCompletion(profile, isReplay: !firstCompletion)
-        earnedFreeze = profile.streakFreezes > freezesBefore
         solveWasFirst = firstCompletion
-        solveAdvancedStreak = advanced
         analytics.log(.dailyPuzzleCompleted(puzzleID: puzzle.id, seconds: seconds))
         if advanced {
             analytics.log(.streakUpdated(streak: profile.currentStreak))
         }
 
-        // The solve that answers a broken streak. Cleared here rather than when
-        // the comeback card is tapped, so opening a puzzle and backing out
-        // doesn't spend the offer — the card is owed until something is solved.
-        //
-        // Any solve counts, not just one launched from the card: a player who
-        // ignores it and plays the daily has still come back, and `source`
-        // records which of the two it was.
+        // The solve that answers a broken streak. `source` is always
+        // `organic` since Today's comeback card went (2026-12-29).
         if pendingStreakBreak > 0, profile.currentStreak > 0 {
-            analytics.log(.streakComebackStarted(
-                source: comebackSource.isEmpty ? "organic" : comebackSource
-            ))
-            isComeback = true
+            analytics.log(.streakComebackStarted(source: "organic"))
             pendingStreakBreak = 0
-            comebackSource = ""
         }
 
         // Update achievement stats before evaluating unlocks. Best time updates on
@@ -1889,6 +1884,7 @@ struct CrosswordGameScreen: View {
         rec.pencil = [:] // a completed grid has no provisional letters left
         rec.updatedAt = Date()
         context.saveLogged("puzzle completion")
+        logDailyLimitIfReached(firstCompletion: firstCompletion)
         WidgetBridge.publish(profile, context: context)
 
         // Post the Mini time to the weekly Game Center board. First completion
@@ -2067,10 +2063,24 @@ private struct ChallengeTargetChip: View {
         .font(.caption.weight(.semibold))
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .foregroundStyle(Theme.accent)
-        .background(Theme.accent.opacity(0.15), in: .capsule)
+        .foregroundStyle(Theme.accentText)
+        .background(Theme.surface, in: .capsule)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Challenge from \(name): beat \(TimeFormat.clock(seconds))")
+    }
+}
+
+/// `entryPanel` or nothing, on one view either way: the choice changes as
+/// iPhone Duo folds, and an `if` around the column would rebuild it.
+private struct ColumnPanel: ViewModifier {
+    let isOn: Bool
+    let beside: Bool
+    var toTop = false
+
+    func body(content: Content) -> some View {
+        content.background {
+            if isOn { Color.clear.entryPanel(beside: beside, toTop: toTop) }
+        }
     }
 }
 

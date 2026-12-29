@@ -248,7 +248,6 @@ struct SpecVectorsTests {
                 var goal: [String: Any]
                 switch a.goal {
                 case .puzzles(let n): goal = ["type": "puzzles", "target": n]
-                case .streak(let n): goal = ["type": "streak", "target": n]
                 case .fastSolve(let s): goal = ["type": "fastSolve", "maxSeconds": s]
                 case .noHints(let n): goal = ["type": "noHints", "target": n]
                 case .difficulty(let d, let n): goal = ["type": "difficulty", "difficulty": d.rawValue, "target": n]
@@ -304,7 +303,7 @@ struct SpecVectorsTests {
         .achievementUnlocked(id: "bible-beginner"),
         .premiumPurchased(plan: "yearly", source: "onboarding", isTrial: true, amount: amount, acquisition: "purchase"),
         .subscriptionRenewed(plan: "yearly", isTrial: false, amount: amount),
-        .purchaseFailed(plan: "yearly", source: "onboarding", reason: "network"),
+        .purchaseFailed(plan: "yearly", source: "onboarding", reason: "store_problem", detail: "SKErrorDomain:0 > ASDServerErrorDomain:3532", elapsedMs: 11_000, canMakePayments: true),
         .purchaseCancelled(plan: "yearly", source: "onboarding", offersTrial: true, amount: amount, elapsedMs: 4200, canMakePayments: true, path: "package"),
         .paywallOpened(source: "hint_limit"),
         .paywallCTATapped(plan: "yearly", source: "hint_limit", offersTrial: true),

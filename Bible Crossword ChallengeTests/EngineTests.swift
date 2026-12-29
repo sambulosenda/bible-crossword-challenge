@@ -757,6 +757,137 @@ struct EngineTests {
         #expect(vm.snapshot()["0,1"] == "a" + GameViewModel.giftMarker)
     }
 
+    // MARK: - Typing a whole word over letters it already shows
+
+    /// The first real puzzle's grid (mini-093): ANGEL and MANGER down and
+    /// across through a given INN, with ROOM and NEWS off MANGER.
+    private func makeFirstPuzzle() -> Puzzle {
+        Puzzle(
+            id: "test-first",
+            title: "Good News at Night",
+            difficulty: .easy,
+            verse: "Test verse",
+            reference: "Luke 2:11",
+            publishDate: "2026-07-01",
+            size: 7,
+            grid: ["R...A..", "O..INN.", "O...G..", "MANGER.", "..E.L..", "..W....", "..S...."],
+            clues: [
+                ClueData(number: 1, direction: .down, row: 0, col: 0, text: "No ___", answer: "ROOM"),
+                ClueData(number: 2, direction: .down, row: 0, col: 4, text: "Messenger", answer: "ANGEL"),
+                ClueData(number: 3, direction: .across, row: 1, col: 3, text: "Lodging", answer: "INN"),
+                ClueData(number: 4, direction: .across, row: 3, col: 0, text: "Trough", answer: "MANGER"),
+                ClueData(number: 5, direction: .down, row: 3, col: 2, text: "Good ___", answer: "NEWS"),
+            ]
+        )
+    }
+
+    /// One word across on its own row, some of it shown already, and an
+    /// unconnected word below for the cursor to move on to.
+    private func makeWord(_ word: String, showing shown: [Int], then next: String = "ZIP") -> GameViewModel {
+        let size = max(word.count, next.count, 3)
+        func row(_ s: String) -> String { s + String(repeating: ".", count: size - s.count) }
+        let blank = String(repeating: ".", count: size)
+        let vm = GameViewModel(puzzle: Puzzle(
+            id: "test-word", title: "Word", difficulty: .easy, verse: "Test verse",
+            reference: "Test 1:1", publishDate: "2026-07-01", size: size,
+            grid: [row(word), blank, row(next)] + Array(repeating: blank, count: size - 3),
+            clues: [
+                ClueData(number: 1, direction: .across, row: 0, col: 0, text: "Word", answer: word),
+                ClueData(number: 2, direction: .across, row: 2, col: 0, text: "Next", answer: next),
+            ]
+        ))
+        let letters = Array(word)
+        for col in shown {
+            vm.select(GridPos(row: 0, col: col))
+            vm.enter(letters[col])
+        }
+        vm.select(slot: vm.acrossSlots[0])
+        return vm
+    }
+
+    private func type(_ word: String, into vm: GameViewModel) {
+        for letter in word { vm.enter(letter) }
+    }
+
+    private func shown(_ vm: GameViewModel, row: Int, _ count: Int) -> String {
+        (0..<count).map { vm.cell(at: GridPos(row: row, col: $0)).entry.map(String.init) ?? "_" }.joined()
+    }
+
+    private func wrongLetters(_ vm: GameViewModel) -> Int {
+        vm.grid.joined().count { !$0.isBlock && $0.entry != nil && $0.entry != $0.solution }
+    }
+
+    @Test func typingTheWholeWordStepsOverTheGivenLetter() {
+        // ANGEL typed in full over INN's N put N, G and E one square late.
+        let vm = GameViewModel(puzzle: makeFirstPuzzle())
+        vm.giftStarterWord()
+        #expect(vm.activeSlot?.answer == "ANGEL")
+        type("ANGEL", into: vm)
+        #expect(wrongLetters(vm) == 0)
+        #expect((0..<5).allSatisfy { vm.cell(at: GridPos(row: $0, col: 4)).isCorrect })
+        // Then MANGER, over the E the player typed themselves.
+        #expect(vm.activeSlot?.answer == "MANGER")
+        type("MANGER", into: vm)
+        #expect(shown(vm, row: 3, 6) == "MANGER")
+        #expect(wrongLetters(vm) == 0)
+    }
+
+    @Test func typingOnlyTheMissingLettersStillWorks() {
+        let vm = GameViewModel(puzzle: makeFirstPuzzle())
+        vm.giftStarterWord()
+        type("AGEL", into: vm)
+        type("MANGR", into: vm)
+        #expect(wrongLetters(vm) == 0)
+        #expect(shown(vm, row: 3, 6) == "MANGER")
+    }
+
+    @Test func aWordTypedFromItsShownFirstLetterStartsThere() {
+        // As after the free first letter: the cursor waits past the A.
+        let vm = makeWord("ANGEL", showing: [0, 1])
+        type("ANGEL", into: vm)
+        #expect(shown(vm, row: 0, 5) == "ANGEL")
+        #expect(shown(vm, row: 2, 3) == "___")
+    }
+
+    @Test(arguments: [
+        ("INN", [1]), ("INN", [0, 1]), ("APPLE", [1, 3]), ("APPLE", [2]), ("AARON", [0]),
+        ("MANNA", [2]), ("MANNA", [1, 2, 3]), ("STEELE", [2, 3]), ("ANGEL", []),
+    ])
+    func doubleLettersLandEitherWay(word: String, given: [Int]) {
+        let whole = makeWord(word, showing: given)
+        type(word, into: whole)
+        #expect(shown(whole, row: 0, word.count) == word)
+        #expect(shown(whole, row: 2, 3) == "___", "the last letter spilled into the next word")
+
+        let missing = makeWord(word, showing: given)
+        for (col, letter) in word.enumerated() where !given.contains(col) { missing.enter(letter) }
+        #expect(shown(missing, row: 0, word.count) == word)
+        #expect(shown(missing, row: 2, 3) == "___")
+    }
+
+    @Test func aRepeatedLetterStillStartsTheNextWord() {
+        // Only the missing letters typed, INN's second N then NET's first.
+        let vm = makeWord("INN", showing: [1], then: "NET")
+        type("IN", into: vm)
+        type("NET", into: vm)
+        #expect(shown(vm, row: 0, 3) == "INN")
+        #expect(shown(vm, row: 2, 3) == "NET")
+    }
+
+    @Test func aWrongGuessMatchingTheLastShownLetterTakesASecondPress() {
+        let vm = makeWord("ANGEL", showing: [1])
+        type("ANN", into: vm)
+        #expect(shown(vm, row: 0, 5) == "ANN__")
+    }
+
+    @Test func aFilledSquareTappedOnPurposeIsOverwritten() {
+        let vm = makeWord("ANGEL", showing: [0, 1])
+        vm.enter("X")
+        vm.select(GridPos(row: 0, col: 2))
+        vm.enter("A")
+        #expect(shown(vm, row: 0, 5) == "ANA__")
+    }
+
     // MARK: - Next-word selection after a solve
 
     @Test func finishedWordAdvancesToItsCrossingWord() {

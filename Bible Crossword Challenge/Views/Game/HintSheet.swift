@@ -37,7 +37,10 @@ struct HintSheet: View {
         /// "12 Across" — as the clue bar names it.
         let label: String
         let text: String
-        let length: Int
+        /// What the player has in each square so far, drawn as the board has it.
+        let letters: [Character?]
+        /// The cursor's square within the word: the one a letter hint fills.
+        let focus: Int?
         /// The passage behind the answer. Nil drops the verse row: most clues
         /// don't have one yet, and a dimmed row would advertise a hint they
         /// can't offer.
@@ -46,7 +49,7 @@ struct HintSheet: View {
 
     enum Choice { case letter, word, verse, premium }
 
-    /// Nil only with no active clue, when the header drops its second line.
+    /// Nil only with no active clue, when the sheet opens on its rows.
     let clue: Clue?
     let price: (HintType) -> HintPrice
     /// "1 free hint today". Nil for Premium, which has no pool to state.
@@ -62,41 +65,43 @@ struct HintSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var fittedHeight: CGFloat = 0
 
-    /// The system's own sheet (2026-10-25): a navigation bar with the system
-    /// close button, an inset-grouped list, the clue as the section's header
-    /// and the pool as its footer, on the sheet's own background — Liquid
-    /// Glass on iOS 26. It was hand-dressed on the app's paper with its own
-    /// header and ✕, which turned the glass off and made a system sheet look
-    /// like a custom one.
+    /// The word itself, in the board's own squares, then what can be done to
+    /// it, each on its own card (2026-12-29). It was a settings list on glass:
+    /// the clue in grey as a section header, three rows alike in one card, and
+    /// the word it was all about hidden under the sheet.
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    row(.letter, symbol: "character", title: "Reveal a letter",
-                        detail: "Fills the selected square")
-                    row(.word, symbol: "textformat.abc", title: "Reveal the word",
-                        detail: clue.map { "Fills all \($0.length) squares" } ?? "Fills the whole word")
-                    if let reference = clue?.reference {
-                        row(.verse, symbol: "book", title: "Read the verse", detail: reference)
+            ScrollView {
+                VStack(spacing: Theme.Spacing.l) {
+                    if let clue { word(clue) }
+                    CardStack {
+                        row(.letter, symbol: "character", title: "Reveal a letter",
+                            detail: "Fills the blue square")
+                        row(.word, symbol: "textformat.abc", title: "Reveal the word",
+                            detail: clue.map { "Fills all \($0.letters.count) squares" } ?? "Fills the whole word")
+                        if let reference = clue?.reference {
+                            row(.verse, symbol: "book", title: "Read the verse", detail: reference)
+                        }
                     }
-                } header: {
-                    if let clue {
-                        Text("\(clue.label) · \(clue.text)")
-                            .textCase(nil)
-                    }
-                } footer: {
                     footer
                 }
+                .padding(.horizontal, Theme.Spacing.m)
+                .padding(.top, Theme.Spacing.s)
+                .padding(.bottom, Theme.Spacing.m)
+                .frame(maxWidth: 520)
+                .frame(maxWidth: .infinity)
             }
-            .listStyle(.insetGrouped)
-            // Two or three rows: at the medium detent a third of the sheet
+            .scrollBounceBehavior(.basedOnSize)
+            .background(Theme.background)
+            // Fitted to the rows: at the medium detent a third of the sheet
             // was empty under the footer (open Duo, 2026-11-05).
             .onScrollGeometryChange(for: CGFloat.self) { @Sendable geometry in
-                geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom
+                // The bottom safe area is the system's to add.
+                geometry.contentSize.height + geometry.contentInsets.top
             } action: { _, height in
                 fittedHeight = height
             }
-            .navigationTitle("Hint")
+            .navigationTitle(clue?.label ?? "Hint")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -119,44 +124,54 @@ struct HintSheet: View {
         }
     }
 
+    private func word(_ clue: Clue) -> some View {
+        VStack(spacing: Theme.Spacing.m) {
+            Text(clue.text)
+                .font(.title3.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            AnswerSquares(letters: clue.letters, focus: clue.focus, side: 40)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
     private func row(_ choice: Choice, symbol: String, title: String, detail: String) -> some View {
         Button {
             onChoose(choice)
         } label: {
             HStack(spacing: Theme.Spacing.m) {
-                // Absolute colours: inside a list's button, `.primary` and
-                // `.secondary` resolve against the button's tint, and every
-                // row read blue.
                 Image(systemName: symbol)
-                    .font(.body)
-                    .foregroundStyle(Color.secondary)
-                    .frame(width: 28)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 44, height: 44)
+                    .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 12, style: .continuous))
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .foregroundStyle(Color.primary)
+                        .font(.headline)
                     Text(detail)
                         .font(.subheadline)
-                        .foregroundStyle(Color.secondary)
+                        .foregroundStyle(.secondary)
                 }
+                .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: Theme.Spacing.s)
                 priceTag(price(choice.hintType))
             }
+            .padding(.horizontal, Theme.Spacing.m)
+            .padding(.vertical, 12)
+            .elevatedCard()
             .contentShape(.rect)
         }
+        .buttonStyle(PressableCardStyle())
     }
 
     @ViewBuilder
     private func priceTag(_ price: HintPrice) -> some View {
         switch price {
         case .freeHint:
-            Text("Free")
-                .font(.footnote.weight(.bold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 3)
-                .background(Theme.accent, in: .capsule)
+            capsule(Text("Free"), ink: .white, fill: Theme.accent)
         case .free:
             quietTag(Text("Free"))
         case .hints(let count):
@@ -171,41 +186,41 @@ struct HintSheet: View {
     }
 
     private func quietTag(_ text: Text) -> some View {
-        text
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(Color.secondary)
-            .lineLimit(1)
-            .fixedSize()
+        capsule(text, ink: .secondary, fill: Color(.tertiarySystemFill))
     }
 
-    /// The pool, said once, and the way past it, as the section's footer.
+    private func capsule(_ text: Text, ink: Color, fill: Color) -> some View {
+        text
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(ink)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(fill, in: .capsule)
+    }
+
+    /// The pool, said once, and the way past it.
     @ViewBuilder
     private var footer: some View {
         if quota != nil || premiumOffer != nil {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                quotaLine
-                premiumLink
+            VStack(spacing: 0) {
+                if let quota {
+                    Text(quota)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                if let premiumOffer {
+                    Button(premiumOffer) {
+                        onChoose(.premium)
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .tint(Theme.accentText)
+                    .frame(minHeight: 44)
+                    .accessibilityHint("Opens Premium upgrade options")
+                }
             }
-        }
-    }
-
-    @ViewBuilder
-    private var quotaLine: some View {
-        if let quota {
-            Text(quota)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    @ViewBuilder
-    private var premiumLink: some View {
-        if let premiumOffer {
-            Button(premiumOffer) {
-                onChoose(.premium)
-            }
-            .buttonStyle(.borderless)
-            .tint(Theme.accent)
-            .accessibilityHint("Opens Premium upgrade options")
+            .multilineTextAlignment(.center)
         }
     }
 }
@@ -226,7 +241,7 @@ private extension HintSheet.Choice {
         .sheet(isPresented: .constant(true)) {
             HintSheet(
                 clue: .init(label: "12 Across", text: "Son of Jesse who became king of Israel",
-                            length: 5, reference: "1 Samuel 16:13"),
+                            letters: ["D", nil, "V", nil, nil], focus: 1, reference: "1 Samuel 16:13"),
                 price: { type in
                     switch type {
                     case .letter: .freeHint

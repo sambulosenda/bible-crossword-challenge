@@ -168,8 +168,11 @@ struct LibraryView: View {
     /// The soft gate. Two small windows of ids — see `PuzzleAccess` for the rule
     /// and why it holds no persisted state.
     private var access: PuzzleAccess {
-        PuzzleAccess(provider: puzzleProvider, challengedIDs: challengeService.pendingPuzzleIDs)
+        PuzzleAccess(provider: puzzleProvider, challengedIDs: challengeService.pendingPuzzleIDs,
+                     dailyLimit: dailyLimit)
     }
+
+    private var dailyLimit: DailyLimit { .current(provider: puzzleProvider, recordsByID: recordsByID) }
 
     private func canPlay(_ puzzle: Puzzle, gate: PuzzleAccess) -> Bool {
         gate.canPlay(
@@ -219,35 +222,38 @@ struct LibraryView: View {
 
     private var premiumList: some View {
         List {
-            if query.isEmpty, statusFilter != .completed, let next = nextUnsolved {
-                Section {
-                    nextUnsolvedRow(next)
+            Group {
+                if query.isEmpty, statusFilter != .completed, let next = nextUnsolved {
+                    Section {
+                        nextUnsolvedRow(next)
+                    }
                 }
-            }
 
-            if !filtered.isEmpty {
-                Section {
-                    rows(filtered, row)
-                } header: {
-                    progressHeader
+                if !filtered.isEmpty {
+                    Section {
+                        rows(filtered, row)
+                    } header: {
+                        progressHeader
+                    }
                 }
-            }
 
-            if !filteredSundays.isEmpty {
-                Section {
-                    rows(filteredSundays, row)
-                } header: {
-                    Text("Weekly")
+                if !filteredSundays.isEmpty {
+                    Section {
+                        rows(filteredSundays, row)
+                    } header: {
+                        Text("Weekly")
+                    }
                 }
-            }
 
-            if !filteredMinis.isEmpty {
-                Section {
-                    rows(filteredMinis, row)
-                } header: {
-                    Text("Minis")
+                if !filteredMinis.isEmpty {
+                    Section {
+                        rows(filteredMinis, row)
+                    } header: {
+                        Text("Minis")
+                    }
                 }
             }
+            .listRowSeparator(.hidden)
         }
         // Warm paper canvas behind the native list rows (see SettingsView).
         .scrollContentBackground(.hidden)
@@ -338,21 +344,22 @@ struct LibraryView: View {
     }
 
     private func nextUnsolvedRow(_ puzzle: Puzzle) -> some View {
-        NavigationLink(value: LibraryPuzzleRoute(puzzle: puzzle)) {
+        Button { path.append(LibraryPuzzleRoute(puzzle: puzzle)) } label: {
             HStack(spacing: Theme.Spacing.m) {
-                Image(systemName: "play.circle.fill")
-                    .font(.title)
-                    .foregroundStyle(Theme.accent)
+                BoardTile(board: puzzle.grid)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Next unsolved")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.headline)
                     Text(puzzle.title)
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
+                Spacer(minLength: 0)
+                PlayCapsule("Play")
             }
-            .padding(.vertical, 2)
+            .contentShape(.rect)
         }
+        .foregroundStyle(.primary)
         .accessibilityLabel("Next unsolved puzzle, \(puzzle.title)")
     }
 
@@ -365,7 +372,6 @@ struct LibraryView: View {
                 HStack(alignment: .center, spacing: Theme.Spacing.l) {
                     make(puzzles[i])
                         .frame(maxWidth: .infinity)
-                    Divider()
                     Group {
                         if i + 1 < puzzles.count {
                             make(puzzles[i + 1])
@@ -384,25 +390,21 @@ struct LibraryView: View {
         }
     }
 
-    /// Covers grow a little on a wide screen, where the row has the room.
-    private var coverSide: CGFloat { isWide ? 52 : 44 }
-
     private func row(_ puzzle: Puzzle) -> some View {
         let record = recordsByID[puzzle.id]
         let status = PuzzleStatus(record: record)
 
         return rowLink(puzzle) {
             HStack(spacing: Theme.Spacing.m) {
-                // The book the puzzle's verse comes from, on its kind's colour
-                // (2026-10-24). Eighty-two rows of title-plus-badge are
-                // indistinguishable at a glance; the cover is what makes one
-                // scannable from the next. It replaced the grid's shape in
-                // pale dots, which was too faint at this size to tell apart.
-                PuzzleCover(puzzle: puzzle, side: coverSide)
+                // The puzzle's own board, solid once it's solved, as on every
+                // other list. It was its book's short name ("Lk"), which the
+                // line under the title says in full, and before that the
+                // board in pale dots too faint to tell apart.
+                BoardTile(board: puzzle.grid, look: status == .completed ? .solid : .pale)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(puzzle.title)
-                        .font(.body)
+                        .font(.headline)
                         .multilineTextAlignment(.leading)
                     // One plain line, as a system list row's subtitle: the
                     // coloured difficulty capsule on every row made the list a
@@ -410,11 +412,6 @@ struct LibraryView: View {
                     // beside the facts it goes with.
                     metaLine(puzzle, status: status, record: record)
                 }
-                // The separator starts under the title, as in a system list.
-                // Left to the list it found the first text in the row — the
-                // book's abbreviation inside the cover — so every rule began
-                // at a different point ("Ps", "1 Co"; 2026-10-25).
-                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
                 Spacer(minLength: 0)
                 if status == .completed {
                     Image(systemName: "checkmark.circle.fill")
@@ -477,38 +474,50 @@ struct LibraryView: View {
         let hiddenLocked = split.locked.count - locked.count
 
         return List {
-            // No "Next unsolved" jump here, unlike premium: these rows are in
-            // play order, so it always named the first row below it — the
-            // same puzzle twice at the top of the list. Premium's list is in
-            // catalogue order, where the jump still saves a scroll.
-            if !playable.isEmpty {
-                Section {
-                    rows(playable, row)
-                } header: {
-                    freeHeader(playable)
-                } footer: {
-                    // The rule, under the list it explains — as a header it
-                    // made a two-line block over the first row.
-                    Text("Seven new each week, and anything you start stays yours.")
+            Group {
+                // No "Next unsolved" jump here, unlike premium: these rows are in
+                // play order, so it always named the first row below it — the
+                // same puzzle twice at the top of the list. Premium's list is in
+                // catalogue order, where the jump still saves a scroll.
+                if !playable.isEmpty {
+                    Section {
+                        rows(playable, row)
+                    } header: {
+                        freeHeader(playable)
+                    } footer: {
+                        // The rule, under the list it explains — as a header it
+                        // made a two-line block over the first row.
+                        Text(dailyLimit.isReached
+                             ? "A new Mini every day, and anything you start stays yours."
+                             : "Seven new each week, and anything you start stays yours.")
+                    }
                 }
-            }
 
-            if !split.locked.isEmpty {
-                Section {
-                    premiumOffer(count: split.locked.count)
-                    rows(locked, lockedRow)
-                    if hiddenLocked > 0 {
-                        Button {
-                            withAnimation { showAllLocked = true }
-                        } label: {
-                            Text("Show all \(split.locked.count)")
-                                .font(.subheadline.weight(.semibold))
+                if !split.locked.isEmpty {
+                    Section {
+                        // Over the locked rows rather than in a footer under
+                        // all of them. A card of its own, which heads them.
+                        PremiumOfferCard(
+                            title: "Every puzzle, back to the first",
+                            detail: "\(split.locked.count) more here, to play and replay as often as you like."
+                        ) { showPaywall = true }
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    }
+                    Section {
+                        rows(locked, lockedRow)
+                        if hiddenLocked > 0 {
+                            Button {
+                                withAnimation { showAllLocked = true }
+                            } label: {
+                                Text("Show all \(split.locked.count)")
+                                    .font(.subheadline.weight(.semibold))
+                            }
                         }
                     }
-                } header: {
-                    Text("Premium")
                 }
             }
+            .listRowSeparator(.hidden)
         }
         .scrollContentBackground(.hidden)
         // See premiumList: keep rows at a readable width on iPad.
@@ -588,34 +597,6 @@ struct LibraryView: View {
             .textCase(nil)
     }
 
-    /// The upgrade path, at the top of the locked rows rather than in a footer
-    /// under all of them. Same words as every card that opens the paywall —
-    /// never "Unlock" (see `PremiumCopy.cardCTA`).
-    private func premiumOffer(count: Int) -> some View {
-        Button {
-            showPaywall = true
-        } label: {
-            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Every puzzle, back to the first")
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(Color.primary)
-                    Text("\(count) more here, play and replay as often as you like.")
-                        .font(.subheadline)
-                        .foregroundStyle(Color.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                // The shared offer button — see `PremiumOfferCTA`.
-                PremiumOfferCTA()
-            }
-            .padding(.vertical, Theme.Spacing.s)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint("Opens Premium plans")
-    }
-
     /// A locked row: the same shape as a playable one so the list reads as one
     /// collection, but it opens the paywall instead of the puzzle.
     private func lockedRow(_ puzzle: Puzzle) -> some View {
@@ -623,18 +604,16 @@ struct LibraryView: View {
             showPaywall = true
         } label: {
             HStack(spacing: Theme.Spacing.m) {
-                PuzzleCover(puzzle: puzzle, isLocked: true, side: coverSide)
+                BoardTile(board: puzzle.grid, look: .grey)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(puzzle.title)
-                        .font(.body)
+                        .font(.headline)
                         .foregroundStyle(.secondary)
                     Text("\(puzzle.reference) · \(puzzle.difficulty.label)")
                         .font(.subheadline)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
-                // Under the title, as on a playable row (see `row`).
-                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
                 Spacer(minLength: 0)
                 Image(systemName: "lock.fill")
                     .font(.footnote)

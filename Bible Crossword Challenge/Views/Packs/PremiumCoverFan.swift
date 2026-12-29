@@ -29,7 +29,7 @@ struct PremiumCoverFan: View {
         }
         return packs
             .lazy
-            .map { (id: $0.id, label: PackCoverLabel(puzzles: puzzleProvider.puzzles(in: $0)), fill: $0.coverFill) }
+            .map { (id: $0.id, label: PackCoverLabel(puzzles: puzzleProvider.puzzles(in: $0)), fill: $0.accent.coverFill) }
             .filter { !$0.label.mark.isEmpty }
             .prefix(3)
             .map { $0 }

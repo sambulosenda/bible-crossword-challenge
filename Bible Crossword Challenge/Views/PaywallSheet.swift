@@ -5,16 +5,20 @@
 //  The Premium page and its pinned purchase bar, shared by `PaywallView`
 //  (in-app entry points) and `OnboardingView` (first-run offer).
 //
-//  Redesigned 2026-12-22 to be read in one pass, top to bottom, with nothing
-//  moving and nothing said twice:
-//  - Three whole covers from the Puzzles tab, or the one collection the
-//    player just ran into with the puzzles inside it.
-//  - The promise, three benefits, the App Store rating.
-//  - The bar: one price, one blue button, one line of terms, the small links.
+//  One pass, top to bottom, with nothing moving and nothing said twice:
+//  - Three whole covers, or the one collection the player just ran into with
+//    the puzzles inside it.
+//  - The offer, three benefits, the App Store rating.
+//  - The bar: one price, one button, one line of terms, the small links.
 //    Yearly alone; "Other plans" opens the rest in place.
 //  - No trial timeline, charge date or trial reminder: removed on 2026-10-13
 //    at Sambulo's request and they stay out.
-//  - Blue is the button. The covers wear the Puzzles tab's own washes.
+//
+//  On the brand blue with a white button since 2026-12-29, as onboarding and
+//  Today's lead card are; grey paper with a blue button before. The headline
+//  became the free week itself (`PaywallSource.offer`), and the padlocks went
+//  from the list of what's inside. All type is plain white: at 90% the small
+//  lines fall under 4.5:1 on the blue.
 //
 
 import SwiftUI
@@ -29,40 +33,61 @@ enum PaywallSheetCopy {
     /// (49 of 66 books): never "the whole Bible".
     static let headline = "Play your way\nthrough the Bible."
 
-    /// The collection a player came from, as its benefit line names it.
-    struct Collection: Equatable {
-        enum Kind: String { case pack, journey = "Journey", set }
-        let kind: Kind
-        let count: Int
+    /// The headline: what the player came for and that it's free to start,
+    /// or the entry point's own line when the chosen plan has no trial.
+    static func headline(
+        for source: PaywallSource, trial: StoreService.IntroOffer?, packTitle: String? = nil, isSeasonal: Bool = false
+    ) -> String {
+        if let trial {
+            // They were one tap from it: named as theirs.
+            if source == .trialAbandon { return "Your \(trial.trialText)\nis still waiting." }
+            return "\(source.offer),\nfree for \(trial.duration)."
+        }
+        if source == .packLocked, let packTitle {
+            // A seasonal pack states its own constraint; an evergreen one has
+            // none, and inventing urgency for it would be a lie.
+            return isSeasonal ? "\(packTitle) is only here this season." : "Open all of\n\(packTitle)."
+        }
+        return source.headline == PremiumCopy.promise ? headline : source.headline
     }
 
-    /// Three lines, the one the player came for first. Each fits one line on
-    /// a 375pt phone; check any rewrite on screen.
+    /// The kind of collection a player came from.
+    enum Collection { case pack, journey, set }
+
+    /// Three lines, the one the player came for first, unless the headline
+    /// already is that line: with a trial it always is (`PaywallSource.offer`).
+    /// Each fits one line on a 375pt phone; check any rewrite on screen.
     static func benefits(
-        for source: PaywallSource, catalogueFloor: Int, hasLiveWeekly: Bool, collection: Collection? = nil
+        for source: PaywallSource, trial: StoreService.IntroOffer?,
+        catalogueFloor: Int, hasLiveWeekly: Bool, collection: Collection? = nil
     ) -> [String] {
-        let all = "All \(catalogueFloor)+ Bible crosswords"
+        // A number and a span, under a headline that already says "every".
+        let all = "\(catalogueFloor)+ crosswords, Genesis to Revelation"
         let past = "Every past daily puzzle"
         let hints = "Unlimited hints"
         let weekly = "3 new puzzles every Wednesday"
-        if let collection {
-            let own = "All \(collection.count) puzzles in this \(collection.kind.rawValue)"
-            switch collection.kind {
-            case .pack: return [own, "Every other pack and past puzzle", hasLiveWeekly ? weekly : hints]
-            case .journey: return [own, "Every pack and past puzzle", hasLiveWeekly ? weekly : hints]
-            case .set: return [own, weekly, all]
-            }
+        // The collection itself is in the headline, on the cover and in the
+        // list beside it: these are what comes with it.
+        switch collection {
+        case .pack: return ["Every other pack and Journey", all, hasLiveWeekly ? weekly : hints]
+        case .journey: return ["Every other Journey and pack", all, hasLiveWeekly ? weekly : hints]
+        case .set: return [weekly, "Every pack and Journey", all]
+        case nil: break
         }
         let lead: String? = switch source {
         case .hintLimit, .hintLimitCard, .hintSheet: hints
         case .archive, .pastPuzzles: past
-        case .streakFreeze: "A streak freeze every week"
         case .print: "Print any puzzle or pack"
         case .weeklyDrop: weekly
         default: nil
         }
-        let standing = hasLiveWeekly ? [all, weekly, past, hints] : [all, past, hints]
-        return Array(([lead].compactMap(\.self) + standing.filter { $0 != lead }).prefix(3))
+        let standing: [String] = [all] + (hasLiveWeekly ? [weekly] : []) + [past, hints, "Every pack and Journey"]
+        let rest = standing.filter { $0 != lead }
+        // The weekly sets keep their line: "every new puzzle" doesn't say how
+        // many, or how often.
+        let isSaid = trial != nil && source != .weeklyDrop
+        let leading: [String] = isSaid ? [] : [lead].compactMap(\.self)
+        return Array((leading + rest).prefix(3))
     }
 
     /// Primary action label. Names the trial's length when there is one: it
@@ -124,24 +149,39 @@ struct PaywallSheetContent: View {
     var body: some View {
         let height = PaywallMetrics.coverHeight(room: room, words: wordsHeight)
         VStack(alignment: .leading, spacing: 0) {
-            if contextPackID != nil || contextQuestID != nil {
-                // Always drawn: this is the thing they tapped.
-                PaywallCollectionHero(
-                    packID: contextPackID, puzzleID: contextPuzzleID, questID: contextQuestID,
-                    height: height ?? PaywallMetrics.shortestCover
-                )
+            if let height {
+                Group {
+                    if hasCollection {
+                        collection(height: height)
+                    } else {
+                        PaywallCoverRow(height: height)
+                    }
+                }
                 .padding(.bottom, PaywallMetrics.heroGap)
-            } else if let height {
-                PaywallCoverRow(height: height)
-                    .padding(.bottom, PaywallMetrics.heroGap)
             }
             words
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { wordsHeight = $0 }
+            // Always drawn, this is the thing they tapped, but under the
+            // offer where there's no room for both (a phone on its side, the
+            // largest text): it used to push the headline off the screen.
+            if height == nil, hasCollection {
+                collection(height: PaywallMetrics.shortestCover)
+                    .padding(.top, PaywallMetrics.heroGap)
+            }
         }
+        .foregroundStyle(.white)
         .frame(maxWidth: .infinity, alignment: .leading)
         // Here rather than on the rating line: while there is no rating to
         // show the line draws nothing, and a task on nothing never runs.
         .task { await AppStoreRating.shared.refreshIfStale() }
+    }
+
+    private var hasCollection: Bool { contextPackID != nil || contextQuestID != nil }
+
+    private func collection(height: CGFloat) -> some View {
+        PaywallCollectionHero(
+            packID: contextPackID, puzzleID: contextPuzzleID, questID: contextQuestID, height: height
+        )
     }
 
     private var words: some View {
@@ -150,27 +190,29 @@ struct PaywallSheetContent: View {
                 .font(.scripture(.largeTitle, weight: .semibold))
                 .tracking(-0.4)
                 .fixedSize(horizontal: false, vertical: true)
+                .contentTransition(.opacity)
                 .accessibilityAddTraits(.isHeader)
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
                 ForEach(benefits, id: \.self) { benefit in
                     HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.m - 4) {
                         Image(systemName: "checkmark")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .font(.subheadline.weight(.bold))
                             .accessibilityHidden(true)
                         Text(benefit)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
-            .padding(.top, 14)
+            .padding(.top, 18)
             PaywallRatingLine()
         }
     }
 }
 
-/// Onboarding's offer page: the same page with nothing to refer back to.
+/// The first run's offer page: the same page with nothing to refer back to.
 struct OnboardingOfferContent: View {
+    /// The chosen plan's trial, when it has one for this player.
+    let trial: StoreService.IntroOffer?
     /// The page's height above the bar, less its own padding.
     var room: CGFloat = 0
 
@@ -180,9 +222,9 @@ struct OnboardingOfferContent: View {
 
     var body: some View {
         PaywallSheetContent(
-            headline: PaywallSheetCopy.headline,
+            headline: PaywallSheetCopy.headline(for: .onboarding, trial: trial),
             benefits: PaywallSheetCopy.benefits(
-                for: .onboarding,
+                for: .onboarding, trial: trial,
                 // Rounded down to a fifty: "350+" stays true as the sets that
                 // ship ahead of their day are counted in.
                 catalogueFloor: max(50, puzzleProvider.totalPuzzleCount / 50 * 50),
@@ -203,13 +245,11 @@ struct PaywallRatingLine: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(systemName: "star.fill")
                     .font(.caption)
-                    .foregroundStyle(Theme.badgeRim)
                 Text("\(value) on the App Store, \(rating.count) ratings")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(.footnote.weight(.medium))
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.top, Theme.Spacing.m)
+            .padding(.top, 20)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Rated \(value) out of 5 from \(rating.count) App Store ratings")
         }
@@ -235,7 +275,7 @@ private struct PaywallCoverRow: View {
                 PaywallCover(
                     // "Psalm 23" for a pack from one book, its title otherwise.
                     name: PackCoverLabel(puzzles: puzzles, title: pack.title).coverName,
-                    count: puzzles.count, grid: puzzles.first?.grid ?? [], accent: pack.accent, height: height,
+                    count: puzzles.count, grid: puzzles.first?.grid ?? [], height: height,
                     // A 4.7" phone's short cover: the grid needs the room more.
                     nameSize: height < 136 ? 15 : 18
                 )
@@ -245,16 +285,15 @@ private struct PaywallCoverRow: View {
     }
 }
 
-/// A collection's cover at paywall size: grid, name, how many puzzles.
+/// A collection's cover at paywall size: grid, name, how many puzzles. White
+/// in light and dark, its board in the page's blue: on a blue page the Puzzles
+/// tab's own washes were three more colours.
 private struct PaywallCover: View {
     let name: String
     let count: Int
     let grid: [String]
-    let accent: Color
     let height: CGFloat
     let nameSize: CGFloat
-
-    @Environment(\.colorScheme) private var colorScheme
 
     private static let padding: CGFloat = 12
 
@@ -264,9 +303,8 @@ private struct PaywallCover: View {
     }
 
     var body: some View {
-        let tint = CoverTint(accent, dark: colorScheme == .dark)
         VStack(alignment: .leading, spacing: 0) {
-            GridThumbnail(grid: grid, tint: tint.grid, gap: grid.count > 9 ? 0.5 : 1, cropsToContent: true)
+            GridThumbnail(grid: grid, tint: Theme.heroDaily, gap: grid.count > 9 ? 0.5 : 1, cropsToContent: true)
                 // The puzzle's own shape: in a square box a wide one hung low.
                 .aspectRatio(gridShape, contentMode: .fit)
                 // What two lines of name and the count leave.
@@ -281,14 +319,15 @@ private struct PaywallCover: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text("\(count) puzzles")
                 .font(.system(size: 12))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(white: 0.36))
                 .padding(.top, 2)
         }
-        .foregroundStyle(.primary)
+        // Fixed, not `.primary`: the cover is white in dark mode too.
+        .foregroundStyle(Color(white: 0.07))
         .padding(Self.padding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .frame(height: height)
-        .background(tint.ground, in: .rect(cornerRadius: 16, style: .continuous))
+        .background(.white, in: .rect(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -311,11 +350,11 @@ struct PaywallCollectionHero: View {
     var body: some View {
         if let packID, let pack = puzzleProvider.pack(id: packID) {
             hero(
-                title: pack.title, accent: pack.accent, puzzles: puzzleProvider.puzzles(in: pack),
+                title: pack.title, puzzles: puzzleProvider.puzzles(in: pack),
                 free: Set(pack.freePuzzleIDs ?? []), until: pack.seasonEnd(on: today, calendar: calendar)
             )
         } else if let questID, let quest = puzzleProvider.quest(id: questID) {
-            hero(title: quest.title, accent: quest.accent, puzzles: puzzleProvider.puzzles(in: quest))
+            hero(title: quest.title, puzzles: puzzleProvider.puzzles(in: quest))
         }
     }
 
@@ -347,7 +386,7 @@ struct PaywallCollectionHero: View {
 
     @ViewBuilder
     private func hero(
-        title: String, accent: Color, puzzles: [Puzzle], free: Set<String> = [], until: Date? = nil
+        title: String, puzzles: [Puzzle], free: Set<String> = [], until: Date? = nil
     ) -> some View {
         let recordsByID = records.byPuzzleID
         let ordered = Self.offerOrder(
@@ -360,28 +399,26 @@ struct PaywallCollectionHero: View {
                 let played = recordsByID[puzzle.id]?.isCompleted == true
                 HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
                     Text(puzzle.title)
-                        .font(.subheadline)
+                        .font(.subheadline.weight(.medium))
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
+                    // Nothing on the ones Premium opens: a column of padlocks
+                    // beside the offer said "no" five times.
                     Group {
                         if played {
                             Image(systemName: "checkmark").accessibilityLabel("Played")
                         } else if free.contains(puzzle.id) {
                             Text("Free")
-                        } else {
-                            Image(systemName: "lock.fill").accessibilityLabel("Unlocks with Premium")
                         }
                     }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.caption.weight(.semibold))
                 }
                 .accessibilityElement(children: .combine)
             }
             if let closing = closingLine(remaining: ordered.count - shown, until: until) {
                 Text(closing)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
             }
         }
         // Side by side leaves half a phone for the names, which is no room
@@ -393,7 +430,7 @@ struct PaywallCollectionHero: View {
                 PaywallCover(
                     // "Joshua: Be Strong and Courageous" is the book's name here.
                     name: title.count <= 20 ? title : PackCoverLabel(puzzles: puzzles, title: title).coverName,
-                    count: puzzles.count, grid: puzzles.first?.grid ?? [], accent: accent,
+                    count: puzzles.count, grid: puzzles.first?.grid ?? [],
                     height: height, nameSize: 21
                 )
                 .frame(width: 136)
@@ -432,13 +469,67 @@ extension PuzzlePack {
     }
 
     /// The three collections on the Premium page: two that are always there,
-    /// then whatever is freshest: this week's set, else the season's pack.
-    /// Every one can be opened today. A pack out of its season can't.
+    /// then this week's set once one is open, else Exodus. No seasonal pack:
+    /// Advent was still on the page the day after Christmas (2026-12-26).
     static func paywallCovers(from packs: [PuzzlePack], on date: Date, calendar: Calendar) -> [PuzzlePack] {
         let standing = ["psalm-23", "life-of-david", "exodus"].compactMap { id in packs.first { $0.id == id } }
         let fresh = thisWeeksSet(in: packs, on: date, calendar: calendar)
-            ?? packs.first { $0.isSeasonal && $0.isAvailable(on: date, calendar: calendar) }
         return Array((standing.prefix(2) + [fresh].compactMap(\.self) + standing.dropFirst(2)).prefix(3))
+    }
+}
+
+// MARK: - Price and terms
+
+/// "7 days free, then $9.99/year", the billed amount heaviest (App Review
+/// 3.1.2: it must be the clearest price on the page). One size up since the
+/// headline names the free week.
+struct PaywallPriceLine: View {
+    let product: Product
+    @Environment(StoreService.self) private var store
+
+    var body: some View {
+        let price = Text(Self.billed(product, store: store)).fontWeight(.bold)
+        Group {
+            if let offer = store.introOffer(for: product) {
+                Text("\(offer.duration) free, then \(price)")
+            } else {
+                price
+            }
+        }
+        .font(.title3)
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    static func billed(_ product: Product, store: StoreService) -> String {
+        "\(product.displayPrice)\(store.periodText(for: product) ?? "")"
+    }
+}
+
+/// The line under the button. It names the subscription, how often it renews
+/// and that it can be stopped, all of which App Review looks for beside the
+/// button; the price is right above it.
+struct PaywallTermsLine: View {
+    let product: Product
+    @Environment(StoreService.self) private var store
+
+    var body: some View {
+        let line = Text(terms)
+        // One line on a 375pt phone too, a point smaller: a second line there
+        // takes the covers' room.
+        ViewThatFits(in: .horizontal) {
+            line.font(.footnote).lineLimit(1)
+            line.font(.caption).lineLimit(1)
+            line.font(.footnote).fixedSize(horizontal: false, vertical: true)
+        }
+        .multilineTextAlignment(.center)
+    }
+
+    private var terms: String {
+        guard store.periodText(for: product) != nil else { return "One payment, yours forever." }
+        let cadence = product.id == StoreService.monthlyID ? "monthly" : "yearly"
+        let renews = "Premium renews \(cadence) until you cancel."
+        return store.introOffer(for: product) == nil ? renews : "No payment now. " + renews
     }
 }
 
@@ -482,7 +573,6 @@ struct PaywallPlanBar: View {
             if store.isPremium {
                 Label("You're Premium — thank you!", systemImage: "checkmark.seal.fill")
                     .font(.headline)
-                    .foregroundStyle(FeatureTint.solved)
                     .padding(.vertical, Theme.Spacing.m)
             } else if store.products.isEmpty {
                 placeholder
@@ -491,7 +581,7 @@ struct PaywallPlanBar: View {
                     if showsAllPlans {
                         planList
                     } else if let selectedProduct {
-                        priceLine(selectedProduct)
+                        PaywallPriceLine(product: selectedProduct)
                     }
                 }
                 .transition(.opacity)
@@ -500,17 +590,8 @@ struct PaywallPlanBar: View {
                 buyButton
 
                 if let selectedProduct {
-                    let terms = Text(terms(selectedProduct))
-                    // One line on a 375pt phone too, a point smaller: a
-                    // second line there takes the covers' room.
-                    ViewThatFits(in: .horizontal) {
-                        terms.font(.footnote).lineLimit(1)
-                        terms.font(.caption).lineLimit(1)
-                        terms.font(.footnote).fixedSize(horizontal: false, vertical: true)
-                    }
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, Theme.Spacing.m - 4)
+                    PaywallTermsLine(product: selectedProduct)
+                        .padding(.top, Theme.Spacing.m - 4)
                 }
             }
 
@@ -518,18 +599,19 @@ struct PaywallPlanBar: View {
             if store.products.isEmpty, !store.isPremium, let fallbackDecline {
                 Button(fallbackDecline.title, action: fallbackDecline.action)
                     .font(.subheadline.weight(.semibold))
-                    .tint(.secondary)
+                    .tint(.white)
                     .frame(minHeight: 44)
             }
             links
         }
+        .foregroundStyle(.white)
     }
 
     private var buyButton: some View {
         Button(action: onBuy) {
             Group {
                 if store.purchaseInFlight {
-                    ProgressView().tint(.white)
+                    ProgressView().tint(Color(white: 0.07))
                 } else {
                     Text(PaywallSheetCopy.ctaTitle(for: selectedProduct, store: store))
                         .multilineTextAlignment(.center)
@@ -537,40 +619,10 @@ struct PaywallPlanBar: View {
                 }
             }
         }
-        .buttonStyle(.pillAccent)
+        .buttonStyle(.pillOnColor)
+        .controlSize(.large)
         .sensoryFeedback(.impact(weight: .medium), trigger: store.purchaseInFlight) { _, started in started }
         .disabled(store.purchaseInFlight || selectedProduct == nil)
-    }
-
-    // MARK: Price and terms
-
-    /// "7 days free, then $9.99/year", the billed amount heaviest (App
-    /// Review 3.1.2: it must be the clearest price on the page).
-    private func priceLine(_ product: Product) -> some View {
-        let price = Text(billed(product)).fontWeight(.semibold)
-        return Group {
-            if let offer = store.introOffer(for: product) {
-                Text("\(offer.duration) free, then \(price)")
-            } else {
-                price
-            }
-        }
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func billed(_ product: Product) -> String {
-        "\(product.displayPrice)\(store.periodText(for: product) ?? "")"
-    }
-
-    /// The line under the button. It names the subscription, how often it
-    /// renews and that it can be stopped, all of which App Review looks for
-    /// beside the button; the price is right above it.
-    private func terms(_ product: Product) -> String {
-        guard store.periodText(for: product) != nil else { return "One payment, yours forever." }
-        let cadence = product.id == StoreService.monthlyID ? "monthly" : "yearly"
-        let renews = "Premium renews \(cadence) until you cancel."
-        return store.introOffer(for: product) == nil ? renews : "No payment now. " + renews
     }
 
     // MARK: Links
@@ -587,7 +639,7 @@ struct PaywallPlanBar: View {
             }
         }
         .font(.footnote)
-        .tint(.secondary)
+        .tint(.white)
     }
 
     @ViewBuilder private var planLinks: some View {
@@ -624,13 +676,11 @@ struct PaywallPlanBar: View {
     private var planList: some View {
         VStack(spacing: 0) {
             ForEach(plans, id: \.id) { product in
-                if product.id != plans.first?.id {
-                    Divider().padding(.leading, Theme.Spacing.m * 2 + radioSize - 4)
-                }
                 planRow(product)
             }
         }
-        .background(Theme.surface, in: .rect(cornerRadius: Theme.cornerRadius - 4, style: .continuous))
+        // A darker cut of the page: white on a white wash was under 4.5:1.
+        .background(.black.opacity(0.18), in: .rect(cornerRadius: Theme.cornerRadius - 4, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(plans.count) plans")
         .sensoryFeedback(.selection, trigger: selectedID)
@@ -651,11 +701,10 @@ struct PaywallPlanBar: View {
                         Text(PremiumOfferView.planTitle(product)).font(.headline)
                         Text(note(product))
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(billed(product)).font(.headline).fixedSize()
+                    Text(PaywallPriceLine.billed(product, store: store)).font(.headline).fixedSize()
                 }
             }
             .padding(.horizontal, Theme.Spacing.m)
@@ -667,16 +716,16 @@ struct PaywallPlanBar: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    /// Filled accent disc with a check when chosen, empty ring when not.
+    /// White disc with a blue check when chosen, empty ring when not.
     private func radio(_ selected: Bool) -> some View {
         ZStack {
             if selected {
-                Circle().fill(Theme.accent)
+                Circle().fill(.white)
                 Image(systemName: "checkmark")
                     .font(.system(size: radioSize * 0.5, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.heroDaily)
             } else {
-                Circle().strokeBorder(Color(.secondaryLabel), lineWidth: 1.5)
+                Circle().strokeBorder(.white, lineWidth: 1.5)
             }
         }
         .frame(width: radioSize, height: radioSize)
@@ -704,8 +753,10 @@ struct PaywallPlanBar: View {
                     .font(.headline)
                 Button("Retry") { Task { await store.refresh() } }
                     .buttonStyle(.bordered)
+                    .tint(.white)
             } else {
                 ProgressView("Loading plans…")
+                    .tint(.white)
             }
         }
         .frame(maxWidth: .infinity, minHeight: 120)

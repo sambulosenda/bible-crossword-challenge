@@ -146,6 +146,59 @@ struct LetterKeyboardView: View {
     }
 }
 
+extension View {
+    /// The panel a clue and its keys sit on, over or beside the board: one
+    /// rounded sheet of the app's own page, run out to the screen's edges.
+    /// Shared by the game and onboarding, so the first puzzle's layout is
+    /// every puzzle's. `toTop` runs it to the screen's top edge, for when no
+    /// bar lies across it (iPhone Duo keeps its buttons in a side rail).
+    func entryPanel(beside: Bool = false, toTop: Bool = false) -> some View {
+        background {
+            UnevenRoundedRectangle(
+                topLeadingRadius: Theme.featureCornerRadius,
+                bottomLeadingRadius: beside ? Theme.featureCornerRadius : 0,
+                topTrailingRadius: beside ? 0 : Theme.featureCornerRadius,
+                style: .continuous
+            )
+            .fill(Theme.background)
+            .ignoresSafeArea(edges: beside ? [.bottom, .trailing] : [.bottom, .horizontal])
+            .ignoresSafeArea(edges: toTop ? .top : [])
+        }
+    }
+
+    /// A navigation bar that is part of a coloured page: its fill, and white
+    /// for the clock, the battery and the buttons.
+    func solidBar(_ color: Color, isOn: Bool = true) -> some View {
+        modifier(SolidBar(color: color, isOn: isOn))
+    }
+}
+
+private struct SolidBar: ViewModifier {
+    let color: Color
+    /// Off, the bar is the system's own: a screen whose pages differ.
+    let isOn: Bool
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        content
+            .toolbarBackground(isOn ? fixed : .clear, for: .navigationBar)
+            .toolbarBackground(isOn ? .visible : .automatic, for: .navigationBar)
+            .toolbarColorScheme(isOn ? .dark : nil, for: .navigationBar)
+    }
+
+    /// The page's own shade, settled before the bar gets it. The bar is told
+    /// it is dark, for its white text, and an adaptive colour then took its
+    /// dark value: a second blue in a band across the top.
+    private var fixed: Color {
+        let traits = UITraitCollection { traits in
+            traits.userInterfaceStyle = colorScheme == .dark ? .dark : .light
+            traits.accessibilityContrast = contrast == .increased ? .high : .normal
+        }
+        return Color(uiColor: UIColor(color).resolvedColor(with: traits))
+    }
+}
+
 /// Key styling with an instant pressed state. A real keyboard key highlights the
 /// moment a finger touches it (Apple's first fluid-interface rule: respond on
 /// pointer-down, not on release) — `.plain` gave no visual feedback at all, so

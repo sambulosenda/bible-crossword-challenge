@@ -15,9 +15,10 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Marks the view a puzzle grows out of.
-    func puzzleZoomSource(_ puzzleID: String, cornerRadius: CGFloat = 0) -> some View {
-        modifier(PuzzleZoomSource(puzzleID: puzzleID, cornerRadius: cornerRadius))
+    /// Marks the view a puzzle grows out of. `backdrop` is the colour it sits
+    /// on: without it a closing puzzle left a pale square on the blue hero.
+    func puzzleZoomSource(_ puzzleID: String, cornerRadius: CGFloat = 0, backdrop: Color = .clear) -> some View {
+        modifier(PuzzleZoomSource(puzzleID: puzzleID, cornerRadius: cornerRadius, backdrop: backdrop))
     }
 
     /// The puzzle's screen, zoomed out of its source. A plain push when
@@ -30,13 +31,14 @@ extension View {
 private struct PuzzleZoomSource: ViewModifier {
     let puzzleID: String
     let cornerRadius: CGFloat
+    let backdrop: Color
     @Environment(\.puzzleZoom) private var namespace
 
     func body(content: Content) -> some View {
         // The namespace is fixed for a view's life, so the branch is too.
         if let namespace {
             content.matchedTransitionSource(id: puzzleID, in: namespace) {
-                $0.clipShape(.rect(cornerRadius: cornerRadius))
+                $0.background(backdrop).clipShape(.rect(cornerRadius: cornerRadius))
             }
         } else {
             content

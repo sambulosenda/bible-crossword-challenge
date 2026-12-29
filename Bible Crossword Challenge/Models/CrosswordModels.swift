@@ -150,11 +150,11 @@ struct Slot: Identifiable, Hashable {
 }
 
 extension Puzzle {
-    /// "Psalm 23:1 · 7×7 · Easy": where it's from, how big, how hard — what
-    /// a player chooses a crossword by. No time: the app keeps no estimate of
-    /// one, and a guessed "~3 min" would be wrong half the time.
+    /// "Psalm 23:1 · Easy", "Acts 9:15 · Mini": where it's from and how much of
+    /// a puzzle it is, what a player chooses a crossword by. "15×15" and "7×7"
+    /// said it in the crossword trade's terms until 2026-12-29.
     var detailLine: String {
-        "\(reference) · \(size)×\(size) · \(difficulty.label)"
+        "\(reference) · \(isMini ? "Mini" : difficulty.label)"
     }
 
     /// "Easy · About 2 min", "Easy · 18 clues": what playing it is like, in the
@@ -166,7 +166,7 @@ extension Puzzle {
 
     /// The line under this puzzle in a list of `siblings`: the reference alone
     /// when they all share a size and difficulty (a Journey of seven easy
-    /// Minis said "7×7 · Easy" seven times), else the full `detailLine`.
+    /// Minis would say "Mini" seven times), else the full `detailLine`.
     func detailLine(among siblings: [Puzzle]) -> String {
         let uniform = siblings.allSatisfy { $0.size == size && $0.difficulty == difficulty }
         return uniform ? reference : detailLine

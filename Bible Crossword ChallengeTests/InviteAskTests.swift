@@ -21,9 +21,6 @@ struct InviteAskTests {
             isMini: false,
             hintsUsed: 0,
             isNewBest: false,
-            streak: 2,
-            streakAdvanced: true,
-            isComeback: false,
             totalCompleted: 5,
             otherAskOnScreen: false,
             lastShown: nil,
@@ -47,34 +44,13 @@ struct InviteAskTests {
         #expect(InviteAsk.decide(s) == .bestTime)
     }
 
-    @Test func streakMomentOutranksTheRest() {
-        var s = eligible(); s.isNewBest = true
-        for days in InviteAsk.streakMoments {
-            s.streak = days
-            #expect(InviteAsk.decide(s) == .streak(days))
-        }
-    }
-
-    @Test func streakMomentNeedsTheStreakToHaveMovedOnThisSolve() {
-        // A second puzzle on day 7 is not day 7 again.
-        var s = eligible(); s.streak = 7; s.hintsUsed = 1; s.streakAdvanced = false
-        #expect(InviteAsk.decide(s) == nil)
-    }
-
-    @Test func comebackIsNotAStreakMoment() {
-        var s = eligible(); s.streak = 3; s.hintsUsed = 1; s.isComeback = true
-        #expect(InviteAsk.decide(s) == nil)
-    }
-
-    @Test func miniAsksOnlyOnAStreakMoment() {
+    @Test func miniNeverAsks() {
         var s = eligible(); s.isMini = true; s.isNewBest = true
         #expect(InviteAsk.decide(s) == nil)
-        s.streak = 14
-        #expect(InviteAsk.decide(s) == .streak(14))
     }
 
     @Test func replayNeverAsks() {
-        var s = eligible(); s.isFirstSolve = false; s.streak = 7; s.isNewBest = true
+        var s = eligible(); s.isFirstSolve = false; s.isNewBest = true
         #expect(InviteAsk.decide(s) == nil)
     }
 
@@ -84,7 +60,7 @@ struct InviteAskTests {
     }
 
     @Test func yieldsToAnotherAskOnTheScreen() {
-        var s = eligible(); s.streak = 7; s.otherAskOnScreen = true
+        var s = eligible(); s.otherAskOnScreen = true
         #expect(InviteAsk.decide(s) == nil)
     }
 
@@ -113,7 +89,6 @@ struct InviteAskTests {
     }
 
     @Test func analyticsValuesAreStable() {
-        #expect(InviteAsk.Moment.streak(7).analyticsValue == "streak_7")
         #expect(InviteAsk.Moment.bestTime.analyticsValue == "best_time")
         #expect(InviteAsk.Moment.noHints.analyticsValue == "no_hints")
     }

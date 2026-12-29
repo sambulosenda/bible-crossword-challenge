@@ -14,8 +14,9 @@
 //  paywall. Drawn quieter, not hidden — a calendar with its past cut off
 //  would have nothing to want in it.
 //
-//  One colour, as everywhere: ink fills a solved day, the accent rings
-//  today (the day to play), orange marks one under way, as in the Library.
+//  Drawn as a board since 2026-12-29: a square a day, solid blue once solved,
+//  pale while it's free to play, faint behind Premium. The month fills in as
+//  a crossword does. Over it, the last day missed, one tap from being played.
 //
 
 import SwiftUI
@@ -40,6 +41,8 @@ struct PastPuzzlesView: View {
     @Environment(\.challengeService) private var challengeService
     @Environment(\.today) private var today
     @Environment(\.calendar) private var calendar
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(StoreService.self) private var store
     @Query private var records: [PuzzleRecord]
 
@@ -61,14 +64,20 @@ struct PastPuzzlesView: View {
         let locked: Int
         /// Days this player can open and hasn't solved.
         let openToPlay: Int
+        /// The latest day before today they can open and haven't solved.
+        /// Today's own puzzle leads the Today tab.
+        let missed: PastPuzzleDay?
+        let missedIsBegun: Bool
+        let dailyLimit: DailyLimit
     }
 
     private func makePage(for kind: PastPuzzleKind) -> Page {
         let days = PastPuzzles.days(kind, provider: puzzleProvider, today: today, calendar: calendar)
         let recordsByID = records.byPuzzleID
+        let limit = DailyLimit.current(provider: puzzleProvider, recordsByID: recordsByID)
         let gate = PuzzleAccess(
             provider: puzzleProvider, date: today, calendar: calendar,
-            challengedIDs: challengeService.pendingPuzzleIDs
+            challengedIDs: challengeService.pendingPuzzleIDs, dailyLimit: limit
         )
         var states: [Date: DayState] = [:]
         for day in days {
@@ -83,13 +92,20 @@ struct PastPuzzlesView: View {
                 states[day.date] = playable ? .open : .locked
             }
         }
+        let missed = days.first {
+            !calendar.isDate($0.date, inSameDayAs: today)
+                && (states[$0.date] == .open || states[$0.date] == .inProgress)
+        }
         return Page(
             months: PastPuzzles.months(days, calendar: calendar),
             states: states,
             total: days.count,
             solved: states.values.count { $0 == .solved },
             locked: states.values.count { $0 == .locked },
-            openToPlay: states.values.count { $0 == .open || $0 == .inProgress }
+            openToPlay: states.values.count { $0 == .open || $0 == .inProgress },
+            missed: missed,
+            missedIsBegun: missed.map { states[$0.date] == .inProgress } ?? false,
+            dailyLimit: limit
         )
     }
 
@@ -98,12 +114,18 @@ struct PastPuzzlesView: View {
 
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Theme.Spacing.l) {
+                if let missed = page.missed {
+                    missedCard(missed, isBegun: page.missedIsBegun)
+                }
                 summary(page)
                 ForEach(page.months) { month in
                     monthCard(month, states: page.states)
                 }
                 if page.locked > 0 {
-                    premiumOffer(locked: page.locked)
+                    PremiumOfferCard(
+                        title: "Play any day",
+                        detail: "\(page.locked) more days to open here, plus hints whenever you need them."
+                    ) { showPaywall = true }
                 }
             }
             .padding(.horizontal, Theme.Spacing.m)
@@ -151,12 +173,29 @@ struct PastPuzzlesView: View {
         .background(Theme.background)
     }
 
+    /// The last day missed, ready to play: finding it was a hunt through the
+    /// calendar for an unfilled square.
+    private func missedCard(_ day: PastPuzzleDay, isBegun: Bool) -> some View {
+        let isYesterday = calendar.date(byAdding: .day, value: 1, to: day.date)
+            .map { calendar.isDate($0, inSameDayAs: today) } ?? false
+        return NavigationLink(value: PastPuzzleRoute(puzzle: day.puzzle)) {
+            GameRow(
+                title: isYesterday ? "Yesterday" : day.date.formatted(.dateTime.weekday(.wide).day().month(.wide)),
+                detail: day.puzzle.title,
+                board: day.puzzle.grid,
+                trailing: .play(isBegun ? "Continue" : "Play")
+            )
+        }
+        .buttonStyle(PressableCardStyle())
+        .accessibilityIdentifier("pastPuzzlesMissedDay")
+    }
+
     /// How much of the calendar is filled in, as the Library states it.
     ///
     /// With days locked, what's open to play rather than a bar: "2 of 121
     /// days solved" over a sliver of bar scored a free player against days
-    /// they couldn't open (2026-12-05). A key says what the discs mean —
-    /// a locked day was a grey number, and a tap on it a surprise paywall.
+    /// they couldn't open (2026-12-05). A key says what the squares mean, so a
+    /// tap on a locked one isn't a surprise.
     private func summary(_ page: Page) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             if page.locked > 0 {
@@ -165,10 +204,10 @@ struct PastPuzzlesView: View {
                      : "\(page.solved) solved")
                     .font(.subheadline.weight(.semibold))
                 // The rule, once, in the player's terms.
-                Text("The last week is free, and anything you start stays yours.")
+                Text(freeRule(page.dailyLimit))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                legend
+                legend(showsFree: kind == .mini || !page.dailyLimit.isReached)
                     .padding(.top, Theme.Spacing.xs)
             } else {
                 Text("\(page.solved) of ^[\(page.total) day](inflect: true) solved")
@@ -181,16 +220,29 @@ struct PastPuzzlesView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// What's free, for the calendar showing: a new player's Dailies are
+    /// counted, their Minis never are.
+    private func freeRule(_ limit: DailyLimit) -> String {
+        guard kind == .daily, limit.applies else {
+            return "The last week is free, and anything you start stays yours."
+        }
+        guard !limit.isReached else { return "You've played your \(DailyLimit.freeDailies) free Dailies. The Mini stays free." }
+        return "\(limit.left == 1 ? "1 free Daily" : "\(limit.left) free Dailies") left, and anything you start stays yours."
+    }
+
     /// Solved, free, Premium: the three looks a day can have, drawn as the
     /// calendar draws them.
-    private var legend: some View {
-        HStack(spacing: Theme.Spacing.m) {
-            legendItem("Solved") { Circle().fill(Theme.ink) }
-            legendItem("Free") { Circle().fill(Color(uiColor: .tertiarySystemFill)) }
+    private func legend(showsFree: Bool) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.xs))
+            : AnyLayout(HStackLayout(spacing: Theme.Spacing.m))
+        return layout {
+            legendItem("Solved") { square(.solved) }
+            if showsFree { legendItem("Free") { square(.open) } }
             legendItem("Premium") {
                 Image(systemName: "lock.fill")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(Color(uiColor: .tertiaryLabel))
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.secondary)
             }
         }
         .font(.footnote)
@@ -199,23 +251,37 @@ struct PastPuzzlesView: View {
 
     private func legendItem<Mark: View>(_ title: String, @ViewBuilder mark: () -> Mark) -> some View {
         HStack(spacing: 6) {
-            mark().frame(width: 12, height: 12)
+            mark().frame(width: 13, height: 13).clipShape(.rect(cornerRadius: 4, style: .continuous))
             Text(title)
         }
     }
 
     // MARK: - Month
 
-    private static let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
+    private static let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
 
     private func monthCard(_ month: PastPuzzleMonth, states: [Date: DayState]) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            Text(month.start.formatted(.dateTime.month(.wide).year()))
-                .font(.headline)
-                .padding(.horizontal, Theme.Spacing.xs)
-                .accessibilityAddTraits(.isHeader)
+        let dayStates = month.days.map { states[$0.date] ?? .locked }
+        let solved = dayStates.count { $0 == .solved }
+        return VStack(alignment: .leading, spacing: Theme.Spacing.s + Theme.Spacing.xs) {
+            HStack(spacing: 6) {
+                Text(month.start.formatted(.dateTime.month(.wide).year()))
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(.primary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                // Said once for the month, where it was a padlock on each of
+                // its thirty days.
+                if dayStates.allSatisfy({ $0 == .locked }) {
+                    Label("Premium", systemImage: "lock.fill").imageScale(.small)
+                } else if solved > 0 {
+                    Text("\(solved) solved")
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
 
-            LazyVGrid(columns: Self.columns, spacing: Theme.Spacing.xs) {
+            LazyVGrid(columns: Self.columns, spacing: 4) {
                 ForEach(Array(PastPuzzles.weekdaySymbols(calendar: calendar).enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
                         .font(.caption2.weight(.semibold))
@@ -246,8 +312,17 @@ struct PastPuzzlesView: View {
 
     /// The tap target's side: the 44pt floor.
     private static let cellSide: CGFloat = 44
-    /// The disc inside it.
-    private static let discSide: CGFloat = 36
+
+    /// A day's square. Solid, pale or faint: the look of a solved, an unsolved
+    /// and an unavailable board everywhere else.
+    @ViewBuilder
+    private func square(_ state: DayState) -> some View {
+        switch state {
+        case .solved: Theme.heroDaily
+        case .inProgress, .open: CoverTint(Theme.heroDaily, dark: colorScheme == .dark).ground
+        case .locked: Color.primary.opacity(0.03)
+        }
+    }
 
     /// The numerals stop growing at a size seven columns can still hold; the
     /// rest of the screen keeps scaling.
@@ -267,43 +342,27 @@ struct PastPuzzlesView: View {
                 path.append(PastPuzzleRoute(puzzle: day.puzzle))
             }
         } label: {
-            ZStack {
-                switch state {
-                case .solved:
-                    Circle().fill(Theme.ink)
-                case .inProgress, .open:
-                    // A system fill, not the canvas colour: in dark mode the
-                    // canvas is black on a grey card, and a day not yet
-                    // played drew heavier than a solved one.
-                    Circle().fill(Color(uiColor: .tertiarySystemFill))
-                case .locked:
-                    Color.clear
+            dayNumber(day.date)
+                .fontWeight(state == .solved || isToday ? .semibold : .regular)
+                .foregroundStyle(numberStyle(state))
+                .frame(maxWidth: .infinity, minHeight: Self.cellSide)
+                .background { square(state) }
+                .clipShape(.rect(cornerRadius: 10, style: .continuous))
+                .overlay {
+                    if isToday {
+                        // Blue is for the thing to do: today's is the day to play.
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(Theme.accent, lineWidth: 2)
+                    }
                 }
-                if isToday {
-                    // Blue is for the thing to do: today's is the day to play.
-                    Circle().strokeBorder(Theme.accent, lineWidth: 2)
+                .overlay(alignment: .bottom) {
+                    if state == .inProgress {
+                        Circle()
+                            .fill(.orange)
+                            .frame(width: 5, height: 5)
+                            .padding(.bottom, 5)
+                    }
                 }
-                dayNumber(day.date)
-                    .fontWeight(state == .solved || isToday ? .semibold : .regular)
-                    .foregroundStyle(numberStyle(state))
-            }
-            .frame(width: Self.discSide, height: Self.discSide)
-            .overlay(alignment: .bottom) {
-                if state == .inProgress {
-                    Circle()
-                        .fill(.orange)
-                        .frame(width: 5, height: 5)
-                        .offset(y: 4)
-                } else if state == .locked {
-                    // Small enough that a month of them stays quiet; the
-                    // legend above says what it means.
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 7, weight: .bold))
-                        .foregroundStyle(Color(uiColor: .tertiaryLabel))
-                        .offset(y: 5)
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: Self.cellSide)
             .contentShape(.rect)
         }
         .buttonStyle(PressableCardStyle())
@@ -313,9 +372,9 @@ struct PastPuzzlesView: View {
 
     private func numberStyle(_ state: DayState) -> Color {
         switch state {
-        case .solved: Theme.onInk
+        case .solved: .white
         case .inProgress, .open: .primary
-        case .locked: Color(uiColor: .tertiaryLabel)
+        case .locked: .secondary
         }
     }
 
@@ -330,34 +389,5 @@ struct PastPuzzlesView: View {
         case .locked: "locked"
         }
         return "\(date), \(day.puzzle.title), \(status)"
-    }
-
-    // MARK: - Offer
-
-    /// The one offer on the screen, under the calendar it speaks for — the
-    /// Library's card, in the calendar's words.
-    private func premiumOffer(locked: Int) -> some View {
-        Button {
-            showPaywall = true
-        } label: {
-            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Play any day")
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(Color.primary)
-                    Text("^[\(locked) more day](inflect: true) to open here, plus hints whenever you need them.")
-                        .font(.subheadline)
-                        .foregroundStyle(Color.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                PremiumOfferCTA()
-            }
-            .padding(Theme.Spacing.m)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(.rect)
-            .elevatedCard()
-        }
-        .buttonStyle(PressableCardStyle())
-        .accessibilityHint("Opens Premium plans")
     }
 }

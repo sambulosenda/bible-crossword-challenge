@@ -386,9 +386,13 @@ struct AchievementTests {
         #expect(!unlocked.contains("disciple"))
     }
 
-    @Test func streakThresholdUnlocks() {
-        let p = PlayerProfile(bestStreak: 30)
-        #expect(Achievements.newlyUnlocked(for: p).map(\.id).contains("evangelist"))
+    /// Evangelist and Apostle were streak badges until 2026-12-29. A player who
+    /// earned one keeps it, whatever its new goal says; a streak earns nothing.
+    @Test func earnedBadgesSurviveAChangedGoal() throws {
+        let evangelist = try #require(Achievements.all.first { $0.id == "evangelist" })
+        #expect(evangelist.isUnlocked(by: PlayerProfile(totalPuzzlesCompleted: 31, unlockedAchievementIDs: ["evangelist"])))
+        #expect(!evangelist.isUnlocked(by: PlayerProfile(bestStreak: 30, totalPuzzlesCompleted: 31)))
+        #expect(evangelist.isUnlocked(by: PlayerProfile(totalPuzzlesCompleted: 50)))
     }
 
     @Test func alreadyUnlockedNotReturnedAgain() {

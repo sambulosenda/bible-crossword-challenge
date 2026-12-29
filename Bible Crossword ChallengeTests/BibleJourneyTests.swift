@@ -154,6 +154,21 @@ struct BibleJourneyTests {
         #expect(rows.last?.name == "Revelation")
     }
 
+    /// The first book in reading order with something to play now. Genesis is
+    /// next in order, but everything in it is locked for this player.
+    @Test func theNextBookIsOneThePlayerCanStart() {
+        let puzzles = [
+            puzzle("g1", reference: "Genesis 1:1"), puzzle("e1", reference: "Exodus 3:14"),
+            puzzle("j1", reference: "John 3:16"),
+        ]
+        let fresh = BibleJourney.progress(completedPuzzleIDs: [], puzzles: puzzles)
+        #expect(BibleJourney.next(in: fresh, toPlay: ["Exodus", "John"])?.name == "Exodus")
+        #expect(BibleJourney.next(in: fresh, toPlay: [])?.name == "Genesis")
+
+        let done = BibleJourney.progress(completedPuzzleIDs: ["g1", "e1", "j1"], puzzles: puzzles)
+        #expect(BibleJourney.next(in: done, toPlay: []) == nil)
+    }
+
     @Test func booksTouchedIgnoresUnsolvedPuzzles() {
         let puzzles = [
             puzzle("g1", reference: "Genesis 1:1"),

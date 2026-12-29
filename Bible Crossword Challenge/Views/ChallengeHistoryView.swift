@@ -36,8 +36,23 @@ struct ChallengeHistoryView: View {
                 if challengeHistory.entries.isEmpty {
                     emptyState
                 } else {
-                    ChallengeHistoryList(entries: challengeHistory.entries) { entry in
-                        selected = entry
+                    if let latest = challengeHistory.entries.first {
+                        latestCard(latest)
+                    }
+                    let earlier = Array(challengeHistory.entries.dropFirst())
+                    if !earlier.isEmpty {
+                        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                            Text("Earlier").sectionHeader()
+                                .padding(.horizontal, Theme.Spacing.xs)
+                            CardStack {
+                                ForEach(earlier) { entry in
+                                    Button { selected = entry } label: {
+                                        ChallengeHistoryRow(entry: entry).elevatedCard()
+                                    }
+                                    .buttonStyle(PressableCardStyle())
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -81,11 +96,66 @@ struct ChallengeHistoryView: View {
         }
     }
 
+    /// The last one as a scoreboard, two times side by side, with the way to
+    /// go again (2026-12-29). Every challenge was a line of small type, the
+    /// one just played no different from last month's.
+    private func latestCard(_ entry: ChallengeHistory.Entry) -> some View {
+        VStack(spacing: Theme.Spacing.l) {
+            VStack(spacing: Theme.Spacing.m) {
+                VStack(spacing: Theme.Spacing.xs) {
+                    Text(entry.verdict)
+                        .font(.footnote.weight(.semibold))
+                    Text(entry.puzzleTitle)
+                        .font(.scripture(.title2, weight: .bold))
+                }
+                HStack(alignment: .top, spacing: Theme.Spacing.m) {
+                    time(entry.mySeconds, name: "You", leads: entry.outcome != .lost)
+                    if let name = entry.opponentName, let theirs = entry.opponentSeconds {
+                        time(theirs, name: name, leads: entry.outcome != .won)
+                    }
+                }
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .padding(.top, Theme.Spacing.s)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(ChallengeHistoryRow(entry: entry).accessibilityText)
+
+            VStack(spacing: Theme.Spacing.s) {
+                Button("Challenge again") { sendChallenge(for: entry) }
+                    .buttonStyle(.pillOnColor)
+                if puzzleProvider.puzzle(id: entry.puzzleID) != nil {
+                    Button("Play again") { playAgain(entry) }
+                        .buttonStyle(.pillOnColorTonal)
+                }
+            }
+        }
+        .padding(Theme.Spacing.m)
+        .heroCard()
+    }
+
+    /// The slower time steps back; a win isn't said by colour alone, the line
+    /// over the title says it.
+    private func time(_ seconds: Int, name: String, leads: Bool) -> some View {
+        VStack(spacing: 2) {
+            Text(TimeFormat.clock(seconds))
+                .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                .monospacedDigit()
+            Text(name)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+        }
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity)
+        .background(.white.opacity(leads ? 0.2 : 0), in: .rect(cornerRadius: 16, style: .continuous))
+    }
+
     private var emptyState: some View {
         VStack(spacing: Theme.Spacing.m) {
             Image(systemName: "flag.checkered.2.crossed")
                 .font(.system(size: 40))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(.secondary)
             Text("No challenges yet")
                 .font(.headline)
             Text("Solve a puzzle, then tap Challenge a Friend to send them the same grid.")
@@ -178,57 +248,35 @@ struct ChallengeShareItem: Identifiable {
 
 // MARK: - Rows
 
-/// The card of rows, shared between the full screen and Profile's preview.
-struct ChallengeHistoryList: View {
-    let entries: [ChallengeHistory.Entry]
-    let onSelect: (ChallengeHistory.Entry) -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            // One view per element: the hairline is an overlay on the row rather
-            // than a sibling, so the row count stays constant per entry.
-            ForEach(entries) { entry in
-                Button {
-                    onSelect(entry)
-                } label: {
-                    ChallengeHistoryRow(entry: entry)
-                        .overlay(alignment: .top) {
-                            if entry.id != entries.first?.id {
-                                Rectangle()
-                                    .fill(Color.primary.opacity(0.08))
-                                    .frame(height: 1)
-                                    .padding(.leading, 52)
-                            }
-                        }
-                }
-                .buttonStyle(PressableCardStyle())
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .elevatedCard()
-    }
-}
-
+/// One challenge, shared between the full screen and Profile's preview: the
+/// puzzle's own board, the two times, and how it ended.
 struct ChallengeHistoryRow: View {
     let entry: ChallengeHistory.Entry
 
-    @ScaledMetric(relativeTo: .body) private var chipSize: CGFloat = 30
+    @Environment(\.puzzleProvider) private var puzzleProvider
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: Theme.Spacing.m) {
-            Image(systemName: symbol)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: chipSize, height: chipSize)
-                .background(tint, in: .rect(cornerRadius: 8, style: .continuous))
+            if !typeSize.isAccessibilitySize {
+                if let puzzle = puzzleProvider.puzzle(id: entry.puzzleID) {
+                    BoardTile(board: puzzle.grid)
+                } else {
+                    // A puzzle this build no longer carries.
+                    Image(systemName: "flag.checkered")
+                        .foregroundStyle(.secondary)
+                        .frame(width: CoverRow.coverSide, height: CoverRow.coverSide)
+                        .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 12, style: .continuous))
+                }
+            }
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.puzzleTitle)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.headline)
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                 Text(detail)
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
@@ -237,28 +285,18 @@ struct ChallengeHistoryRow: View {
 
             VStack(alignment: .trailing, spacing: 2) {
                 Text(headline)
-                    .font(.caption.weight(.bold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(tint)
                 Text(entry.date.formatted(.dateTime.month(.abbreviated).day()))
-                    .font(.caption2)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(.horizontal, Theme.Spacing.m)
-        .padding(.vertical, Theme.Spacing.m)
+        .cardRowPadding()
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
         .accessibilityHint("Shows options to play again or send another challenge")
-    }
-
-    private var symbol: String {
-        switch entry.outcome {
-        case .won: "crown.fill"
-        case .lost: "flag.checkered"
-        case .tied: "equal"
-        case .none: "paperplane.fill"
-        }
     }
 
     /// Green for a win; everything else stays neutral. A loss painted red would
@@ -286,16 +324,22 @@ struct ChallengeHistoryRow: View {
         return line
     }
 
-    private var accessibilityText: String {
+    fileprivate var accessibilityText: String {
         let date = entry.date.formatted(.dateTime.month(.wide).day())
         guard let name = entry.opponentName, let theirs = entry.opponentSeconds else {
             return "\(entry.puzzleTitle). Challenge sent \(date), your time \(TimeFormat.clock(entry.mySeconds))."
         }
-        let verdict = switch entry.outcome {
+        return "\(entry.puzzleTitle). \(entry.verdict). You \(TimeFormat.clock(entry.mySeconds)), \(name) \(TimeFormat.clock(theirs)). \(date)."
+    }
+}
+
+private extension ChallengeHistory.Entry {
+    var verdict: String {
+        guard let name = opponentName else { return rematchSentAt == nil ? "Challenge sent" : "Rematch sent" }
+        return switch outcome {
         case .won: "You won"
         case .lost: "\(name) won"
         default: "Tied"
         }
-        return "\(entry.puzzleTitle). \(verdict). You \(TimeFormat.clock(entry.mySeconds)), \(name) \(TimeFormat.clock(theirs)). \(date)."
     }
 }

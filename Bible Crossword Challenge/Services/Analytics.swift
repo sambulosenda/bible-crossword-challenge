@@ -37,6 +37,9 @@ enum AnalyticsEvent {
     // count distinct users per step rather than raw events; the other two fire
     // once each. Together they answer the question the redesign was a bet on:
     // does solving a clue up front make people finish onboarding?
+    // Since 2026-12-26 steps 3 "reminder" and 4 "premium" come after the first
+    // real puzzle, so after `onboardingCompleted` (`FirstRunAsks`), and a
+    // player who leaves that puzzle unsolved never meets step 3.
     case onboardingStep(index: Int, name: String)
     /// `helped`: the first letter was given (2.29), after a pause or a wrong
     /// guess. Compare solve rates with earlier builds on `helped` = false.
@@ -187,7 +190,15 @@ enum AnalyticsEvent {
     /// Fires when a purchase attempt ends without an entitlement for a reason
     /// other than the player simply cancelling, so "opened the paywall and
     /// didn't buy" can be split from "tried to buy and it broke".
-    case purchaseFailed(plan: String, source: String, reason: String)
+    ///
+    /// `reason` is RevenueCat's label; `detail` is Apple's own error under it
+    /// (see `PurchaseFailure.detail`). Added 2026-12-29, when `store_problem`
+    /// jumped and couldn't be explained. `elapsedMs` and `canMakePayments`
+    /// match `purchaseCancelled`.
+    case purchaseFailed(
+        plan: String, source: String, reason: String, detail: String,
+        elapsedMs: Int, canMakePayments: Bool
+    )
     /// The player pressed the CTA, saw Apple's sheet, and backed out of it.
     ///
     /// Until 2026-09-07 this was only derivable — a `paywall_cta_tapped` with
@@ -211,6 +222,8 @@ enum AnalyticsEvent {
     /// `paywall_opened` taps — a row the player scrolls past never opens a
     /// paywall, so without this its tap rate can't be read.
     case upsellShown(source: String)
+    /// The seventh and last free Daily was solved. See `DailyLimit`.
+    case dailyLimitReached
     case paywallOpened(source: String)
     /// The moment someone commits — the buy button, before StoreKit takes over.
     ///
@@ -345,7 +358,8 @@ enum AnalyticsEvent {
     /// overflow menu's item logs too — these two read the row on its own.
     case familyBoardOfferShown
     case familyBoardOfferTapped
-    /// Someone opened a passage in the reader. `source` separates the two ways
+    /// Someone opened a passage in the reader. (`verse_of_the_day` ended on
+    /// 2026-12-29, when the verse came off Today.) `source` separates the two ways
     /// in — the Verse of the Day at the top of Today, and the closing verse
     /// after a solve — because they answer different questions: the first is
     /// whether the verse earns its place above the daily puzzle card, the
@@ -515,6 +529,7 @@ enum AnalyticsEvent {
         case .purchaseFailed: return "purchase_failed"
         case .purchaseCancelled: return "purchase_cancelled"
         case .upsellShown: return "upsell_shown"
+        case .dailyLimitReached: return "daily_limit_reached"
         case .paywallOpened: return "paywall_opened"
         case .paywallCTATapped: return "paywall_cta_tapped"
         case .paywallDismissed: return "paywall_dismissed"
@@ -582,7 +597,7 @@ enum AnalyticsEvent {
 
     var parameters: [String: Any] {
         switch self {
-        case .appOpen, .widgetOfferShown, .widgetOfferTapped,
+        case .appOpen, .widgetOfferShown, .widgetOfferTapped, .dailyLimitReached,
              .familyBoardOfferShown, .familyBoardOfferTapped:
             return [:]
         case .onboardingStep(let index, let name):
@@ -615,8 +630,16 @@ enum AnalyticsEvent {
                 "revenue_minor_units": isTrial ? 0 : amount.minorUnits,
                 "currency": amount.currencyCode,
             ]
-        case .purchaseFailed(let plan, let source, let reason):
-            return ["plan": plan, "source": source, "reason": reason]
+        case .purchaseFailed(let plan, let source, let reason, let detail,
+                             let elapsedMs, let canMakePayments):
+            return [
+                "plan": plan,
+                "source": source,
+                "reason": reason,
+                "detail": detail,
+                "elapsed_ms": elapsedMs,
+                "can_make_payments": canMakePayments,
+            ]
         case .purchaseCancelled(let plan, let source, let offersTrial, let amount,
                                 let elapsedMs, let canMakePayments, let path):
             return [

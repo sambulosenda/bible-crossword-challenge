@@ -14,7 +14,6 @@ import SwiftUI
 struct ShareCardView: View {
     let title: String
     let seconds: Int
-    let streak: Int
     let verse: String
     let reference: String
     /// The puzzle's grid rows. Cell positions only — no letters — so this stays
@@ -45,7 +44,6 @@ struct ShareCardView: View {
 
             HStack(spacing: 14) {
                 stat(value: TimeFormat.clock(seconds), label: "TIME", symbol: "timer")
-                stat(value: "\(streak)", label: "DAY STREAK", symbol: "flame.fill")
             }
 
             verseBlock
@@ -157,7 +155,6 @@ enum ShareConfig {
     ShareCardView(
         title: "The Major Prophets",
         seconds: 154,
-        streak: 12,
         verse: "Thou shalt love thy neighbour as thyself.",
         reference: "Luke 10:27",
         grid: [

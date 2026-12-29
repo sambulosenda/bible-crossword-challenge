@@ -1081,17 +1081,20 @@ private struct JumpSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(Testament.allCases, id: \.self) { testament in
-                    Section(testament.label) {
-                        ForEach(books.filter { $0.testament == testament }) { book in
-                            NavigationLink(book.name) {
-                                JumpChapterGrid(book: book) { chapter in
-                                    onPick(book.name, chapter)
+                Group {
+                    ForEach(Testament.allCases, id: \.self) { testament in
+                        Section(testament.label) {
+                            ForEach(books.filter { $0.testament == testament }) { book in
+                                NavigationLink(book.name) {
+                                    JumpChapterGrid(book: book) { chapter in
+                                        onPick(book.name, chapter)
+                                    }
                                 }
                             }
                         }
                     }
                 }
+                .listRowSeparator(.hidden)
             }
             .navigationTitle("Jump to")
             .navigationBarTitleDisplayMode(.inline)

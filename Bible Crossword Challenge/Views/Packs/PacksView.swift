@@ -2,20 +2,16 @@
 //  PacksView.swift
 //  Bible Crossword Challenge
 //
-//  The "Puzzles" tab (was "Packs"; the Library joined it 2026-11-03, the
-//  first row): curated collections of related puzzles. Free to browse; a
-//  premium pack shows its contents but gates play behind the paywall (the free
-//  starter pack is always playable). Seasonal packs surface only in-window.
+//  The "Puzzles" tab: every puzzle that isn't today's. Two doors at the top to
+//  the days gone by and the whole list, then the Journeys, then the packs.
+//  Free to browse; a premium collection shows its contents but gates play
+//  behind the paywall (the free starter pack is always playable). Seasonal
+//  packs surface only in-window.
 //
-//  A bookshelf since 2026-10-24: shelves of tall typographic covers — the Journeys, anything in
-//  season, and the packs by Testament, the way the Bible itself is shelved.
-//  No lead card since 2026-11-04: it was the same "Continue" card Today
-//  leads with, so the two tabs opened alike. Today owns the next puzzle.
-//  It was an inset-grouped list of symbol rows (2026-10-13): native, but every
-//  collection looked the same at a glance, and the covers carried nothing of
-//  the book a pack draws from. Locked collections keep their colour now, with
-//  a lock on the cover, rather than greying out — a shelf of grey was a shelf
-//  of nothing to want.
+//  Laid out as Today is since 2026-12-29: the next Journey as a poster in its
+//  own colour, the rest as rows under it, and the packs on one shelf. It was
+//  a page of pale covers under six headings, most of them over one or two.
+//  The doors come first so the two tabs don't open alike (2026-11-04).
 //
 
 import SwiftUI
@@ -29,6 +25,9 @@ struct PacksView: View {
 
     @Environment(\.puzzleProvider) private var puzzleProvider
     @Environment(StoreService.self) private var store
+    @Environment(\.today) private var today
+    @Environment(\.calendar) private var calendar
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Query private var records: [PuzzleRecord]
     @State private var showPaywall = false
 
@@ -122,30 +121,26 @@ struct PacksView: View {
             packs.map { ($0.id, PackCoverLabel(puzzles: puzzleProvider.puzzles(in: $0), title: $0.title, leadsWithTitle: true)) },
             uniquingKeysWith: { a, _ in a }
         )
-        // On each shelf: something to do first, locked after what's open,
-        // finished last.
+        // Something to do first, locked after what's open, finished last.
         let shownQuests = openFirst(Self.playOrder(
             quests,
             solved: { book.of($0).solved }, isComplete: { book.of($0).isComplete }
         ), isPremium: \.isPremium)
-        let seasonal = packs.filter(\.isSeasonal)
+        // The next Journey to play leads. With every open one finished that's
+        // a locked one, and a member who has finished them all gets rows.
+        let lead = shownQuests.first { !book.of($0).isComplete }
         // The weekly sets on a shelf of their own, newest first: the shelf
         // is the back catalogue a member is paying to grow, so its order is
         // the calendar, not what's open.
         let weekly = packs.filter(\.isWeekly).sorted {
             ($0.releaseDay() ?? .distantPast) > ($1.releaseDay() ?? .distantPast)
         }
-        let evergreen = openFirst(Self.playOrder(
+        // One shelf, in season first. Packs were shelved by Testament until
+        // 2026-12-29: four headings over five covers.
+        let shelf = packs.filter(\.isSeasonal) + openFirst(Self.playOrder(
             packs.filter { !$0.isSeasonal && !$0.isWeekly },
             solved: { book.of($0).solved }, isComplete: { book.of($0).isComplete }
         ), isPremium: \.isPremium)
-        // A pack drawing on both Testaments gets a shelf of its own: shelved
-        // by majority, "Genesis through Acts" and "Judges through Luke" sat
-        // under Old Testament (2026-12-05).
-        let acrossBible = evergreen.filter { packLabels[$0.id]?.spansBothTestaments == true }
-        let oneTestament = evergreen.filter { packLabels[$0.id]?.spansBothTestaments != true }
-        let oldTestament = oneTestament.filter { packLabels[$0.id]?.testament != .new }
-        let newTestament = oneTestament.filter { packLabels[$0.id]?.testament == .new }
 
         let lockedCount = quests.filter { isLocked($0.isPremium) }.count
             + packs.filter {
@@ -156,32 +151,37 @@ struct PacksView: View {
             }.count
 
         // Where to start on the left of a wide window, the shelves on the
-        // right: Today's columns. Across the whole width the two rows above
-        // the shelves ran 850pt from title to chevron (iPhone Duo open).
+        // right: Today's columns.
         return CardColumns(alignment: .leading, spacing: Theme.Spacing.xl) {
-            allPuzzlesRow(recordsByID: recordsByID)
+            doors(recordsByID: recordsByID)
 
             if !shownQuests.isEmpty {
-                PackShelf(title: "Journeys") {
-                    ForEach(shownQuests) { quest in
-                        NavigationLink(value: QuestRoute(quest: quest, source: .packs)) {
-                            questTile(quest, progress: book.of(quest))
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Journeys").sectionHeader()
+                    CardStack {
+                        if let lead {
+                            journeyPoster(lead, progress: book.of(lead), recordsByID: recordsByID)
                         }
-                        .buttonStyle(PressableCardStyle())
+                        ForEach(shownQuests.filter { $0.id != lead?.id }) { quest in
+                            NavigationLink(value: QuestRoute(quest: quest, source: .packs)) {
+                                journeyRow(quest, progress: book.of(quest))
+                            }
+                            .buttonStyle(PressableCardStyle())
+                        }
                     }
                 }
             }
         } more: {
             packShelf("New Every Week", packs: weekly, book: book, labels: packLabels)
-            packShelf("In season", packs: seasonal, book: book, labels: packLabels)
-            packShelf("Old Testament", packs: oldTestament, book: book, labels: packLabels)
-            packShelf("New Testament", packs: newTestament, book: book, labels: packLabels)
-            packShelf("Across the Bible", packs: acrossBible, book: book, labels: packLabels)
+            packShelf("Packs", packs: shelf, book: book, labels: packLabels)
 
             // A free player's one offer for everything locked above,
             // at the foot of the tab rather than a lock on its own.
             if lockedCount > 0 {
-                premiumOffer(count: lockedCount)
+                PremiumOfferCard(
+                    title: "Every pack and Journey",
+                    detail: "The \(lockedCount) with a lock above, plus hints whenever you need them."
+                ) { showPaywall = true }
             }
         }
     }
@@ -258,101 +258,99 @@ struct PacksView: View {
         )
     }
 
-    private func questTile(_ quest: QuestLine, progress: QuestProgress) -> some View {
+    // MARK: - Journeys
+
+    /// The next Journey, as the poster its own page leads with. The card opens
+    /// that page and the button plays, as an App Store card and its Get.
+    @ViewBuilder
+    private func journeyPoster(
+        _ quest: QuestLine, progress: QuestProgress, recordsByID: [String: PuzzleRecord]
+    ) -> some View {
+        let steps = puzzleProvider.puzzles(in: quest)
+        let caption = QuestDetailView.caption(quest, steps: steps)
+        let page = QuestRoute(quest: quest, source: .packs)
+        if isLocked(quest.isPremium), let first = steps.first {
+            HeroPoster(
+                puzzle: first, route: page, opensPage: true,
+                fill: quest.accent.coverFill, title: quest.title, isLocked: true,
+                kicker: "Premium", spokenLabel: "\(quest.title). Premium. \(caption)"
+            ) {
+                Text(caption)
+            } action: {
+                NavigationLink("See the \(steps.count) steps", value: page)
+                    .buttonStyle(.pillOnColor)
+            }
+        } else if let index = progress.currentIndex, steps.indices.contains(index) {
+            let puzzle = steps[index]
+            let kicker = progress.solved > 0 ? QuestProgress.countLine(progress) : caption
+            let detail = "\(puzzle.title) · \(puzzle.effortLine)"
+            HeroPoster(
+                puzzle: puzzle, route: page, opensPage: true,
+                letters: recordsByID[puzzle.id]?.boardLetters ?? [:],
+                fill: quest.accent.coverFill, title: quest.title,
+                kicker: kicker, spokenLabel: "\(quest.title). \(kicker). Next, \(detail)"
+            ) {
+                CollectionWords(detail: detail, done: progress.solved, total: progress.total)
+            } action: {
+                NavigationLink(value: JourneyPuzzleRoute(puzzle: puzzle)) {
+                    Label(QuestProgress.playTitle(progress, status: PuzzleStatus(record: recordsByID[puzzle.id])),
+                          systemImage: "play.fill")
+                }
+                .buttonStyle(.pillOnColor)
+                .accessibilityIdentifier("puzzlesJourneyPlay")
+            }
+        }
+    }
+
+    private func journeyRow(_ quest: QuestLine, progress: QuestProgress) -> some View {
         let locked = isLocked(quest.isPremium)
-        // "5 steps", as a pack says "5 puzzles": it was "9 days" locked and
-        // "5 steps, one a day" open, two words for one thing side by side.
-        let size = "\(progress.total) step\(progress.total == 1 ? "" : "s")"
-        let meta = locked ? size
-            : progress.isComplete ? "Complete"
-            // As Today, Profile and the Journey's own page count.
-            : progress.solved > 0 ? QuestProgress.countLine(progress)
-            : size
-        return ShelfTile(
+        let steps = puzzleProvider.puzzles(in: quest)
+        return GameRow(
             title: quest.title,
-            meta: meta,
-            label: PackCoverLabel(puzzles: puzzleProvider.puzzles(in: quest), title: quest.title, leadsWithTitle: true),
-            grid: puzzleProvider.puzzles(in: quest).first?.grid,
+            // As Today, Profile and the Journey's own page count. A locked
+            // one states its size, never progress.
+            detail: !locked && progress.solved > 0
+                ? QuestProgress.countLine(progress)
+                : QuestDetailView.caption(quest, steps: steps),
+            board: steps.first?.grid ?? [],
             accent: quest.accent,
-            fallbackSymbol: quest.coverSymbol,
-            isLocked: locked
+            trailing: locked ? .locked : progress.isComplete ? .done(nil) : .page
         )
     }
 
-    // MARK: - All puzzles
+    // MARK: - Doors
 
-    /// The way into every puzzle, at the top of the tab: what was the Library tab
-    /// (merged 2026-11-03). A row, not a shelf — it's a list to search and
-    /// filter, and the shelves above are the curated way in.
-    private func allPuzzlesRow(recordsByID: [String: PuzzleRecord]) -> some View {
+    /// The two ways into every puzzle. Under each other at accessibility
+    /// sizes, where half a screen holds one word a line.
+    private func doors(recordsByID: [String: PuzzleRecord]) -> some View {
         let solved = (puzzleProvider.puzzles + puzzleProvider.sundays + puzzleProvider.minis)
             .count { recordsByID[$0.id]?.isCompleted == true }
-        // Under the text, past the cover: see `CardGroup.iconRowInset`.
-        return CardGroup(dividerInset: Theme.Spacing.m + CoverRow.coverSide + Theme.Spacing.m) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
             // The calendar leads: a day is how a daily player remembers a
-            // puzzle. The list below it is for searching.
+            // puzzle. The list beside it is for searching.
             NavigationLink(value: PastPuzzlesRoute()) {
-                CoverRow(
-                    symbol: "calendar",
-                    tint: .secondary,
-                    title: "Past Puzzles",
-                    subtitle: "Pick a day and play its puzzle"
-                )
-                .cardRowPadding()
-            }
-            .buttonStyle(PressableCardStyle())
-            NavigationLink(value: LibraryRoute()) {
-                CoverRow(
-                    symbol: "square.grid.3x3",
-                    tint: .secondary,
-                    title: "All Puzzles",
-                    // No total: this list holds the daily, Mini and Sunday
-                    // puzzles, the paywall counts the packs too, and the two
-                    // numbers side by side ("312" here, "350+" there) read as
-                    // a contradiction (2026-12-05).
-                    subtitle: solved > 0
-                        ? "Daily, Mini, Weekly · \(solved) solved"
-                        : "Every Daily, Mini and Weekly puzzle"
-                )
-                .cardRowPadding()
-            }
-            .buttonStyle(PressableCardStyle())
-        }
-    }
-
-    // MARK: - Offer
-
-    /// The one offer on the tab, dressed as Today's Premium card: the chip,
-    /// what you get, then the accent button and the price
-    /// (`PremiumOfferCTA`). The whole card opens the paywall.
-    private func premiumOffer(count: Int) -> some View {
-        Button {
-            showPaywall = true
-        } label: {
-            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                    PremiumChip()
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Every pack and Journey")
-                            .font(.title3.weight(.bold))
-                            .foregroundStyle(Color.primary)
-                        // Named, not "6 more to play above": the count was
-                        // of nothing in particular (2026-12-05).
-                        Text("The \(count) with a lock above, plus hints whenever you need them.")
-                            .font(.subheadline)
-                            .foregroundStyle(Color(uiColor: .secondaryLabel))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                PuzzleDoor(title: "Past Puzzles", detail: "Play any day") {
+                    RecentWeeks(solved: RecentWeeks.days(
+                        provider: puzzleProvider, recordsByID: recordsByID, today: today, calendar: calendar
+                    ))
                 }
-                PremiumOfferCTA()
             }
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .elevatedCard()
-            .contentShape(.rect)
+            NavigationLink(value: LibraryRoute()) {
+                // No total: this list holds the daily, Mini and weekly
+                // puzzles, the paywall counts the packs too, and the two
+                // numbers side by side ("312" here, "350+" there) read as
+                // a contradiction (2026-12-05).
+                PuzzleDoor(title: "All Puzzles", detail: solved > 0 ? "\(solved) solved" : "Search the list") {
+                    BoardStack(boards: [
+                        puzzleProvider.puzzles.first, puzzleProvider.minis.first, puzzleProvider.sundays.first,
+                    ].compactMap { $0?.grid })
+                }
+            }
         }
         .buttonStyle(PressableCardStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Opens Premium plans")
+        .fixedSize(horizontal: false, vertical: true)
     }
 }

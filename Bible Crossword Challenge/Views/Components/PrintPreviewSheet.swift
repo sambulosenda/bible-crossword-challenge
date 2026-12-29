@@ -138,8 +138,6 @@ struct PrintPreviewSheet: View {
                 .padding(.horizontal, Theme.Spacing.m)
                 .padding(.vertical, 10)
 
-                Divider().padding(.leading, Theme.Spacing.m)
-
                 Toggle(isOn: $options.largePrint) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Large print clues")
@@ -152,8 +150,6 @@ struct PrintPreviewSheet: View {
                 .tint(Theme.accent)
                 .padding(.horizontal, Theme.Spacing.m)
                 .padding(.vertical, 10)
-
-                Divider().padding(.leading, Theme.Spacing.m)
 
                 HStack {
                     Text("Paper size")

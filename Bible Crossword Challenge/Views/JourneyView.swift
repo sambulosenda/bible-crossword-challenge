@@ -16,17 +16,20 @@ import SwiftUI
 import SwiftData
 
 struct JourneyView: View {
-    /// Which surface pushed it — see `JourneyCard`.
+    /// Which surface pushed it — `read_tab`, or `profile`.
     var source: String = "read_tab"
 
     @Environment(\.puzzleProvider) private var puzzleProvider
     @Environment(\.analytics) private var analytics
+    @Environment(\.challengeService) private var challengeService
     @Environment(StoreService.self) private var store
     @Query private var records: [PuzzleRecord]
 
     /// Recomputed when the records change — solving a puzzle elsewhere and
     /// coming back should move the map.
     @State private var rows: [BibleJourney.BookProgress] = []
+    /// The book to open next, the one Profile's button names.
+    @State private var nextBook: BibleCanon.Book?
     @State private var didLogOpen = false
 
     var body: some View {
@@ -61,18 +64,20 @@ struct JourneyView: View {
             completedPuzzleIDs: solved,
             puzzles: puzzleProvider.allPuzzles
         )
+        nextBook = BibleJourney.next(in: rows, toPlay: BibleJourney.booksToPlay(
+            provider: puzzleProvider, recordsByID: records.byPuzzleID,
+            access: PuzzleAccess(
+                provider: puzzleProvider, challengedIDs: challengeService.pendingPuzzleIDs,
+                dailyLimit: .current(provider: puzzleProvider, recordsByID: records.byPuzzleID)
+            ),
+            isPremium: store.isPremium
+        ))
     }
 
     // MARK: - Summary
 
     private var reachable: [BibleJourney.BookProgress] { rows.filter { $0.available > 0 } }
     private var touched: [BibleJourney.BookProgress] { rows.filter { $0.solved > 0 } }
-
-    /// The book a player should open next: the first in canon order with
-    /// puzzles they haven't touched, falling back to any with puzzles left.
-    private var nextBook: BibleJourney.BookProgress? {
-        reachable.first { $0.solved == 0 } ?? reachable.first { !$0.isComplete }
-    }
 
     /// Leads with what to do, not a score. On a first visit the old headline
     /// was a 56pt blue "0" — the loudest thing on the screen, and the least
@@ -97,17 +102,11 @@ struct JourneyView: View {
                     }
                 }
             }
-            if let next = nextBook {
-                NavigationLink {
-                    JourneyBookView(book: next.book)
-                } label: {
-                    Label(
-                        touched.isEmpty ? "Start with \(next.name)" : "Next: \(next.name)",
-                        systemImage: "arrow.right"
-                    )
+            if let nextBook {
+                NavigationLink("Explore \(nextBook.displayName)") {
+                    JourneyBookView(book: nextBook)
                 }
-                .buttonStyle(.pillProminent)
-                .accessibilityHint("\(next.available) puzzles from \(next.name)")
+                .buttonStyle(.pillAccent)
             }
         }
         .padding(Theme.Spacing.l)
@@ -125,10 +124,9 @@ struct JourneyView: View {
             .accessibilityLabel("\(testament.label): \(done.count) of \(all.count) explored")
     }
 
-    /// One line instead of a four-swatch key. Solved books carry their count
-    /// (and a check once finished) on the chip, so only the faded state needs
-    /// saying — and it's the one a player would otherwise read as their own
-    /// omission.
+    /// One line instead of a four-swatch key. A solved book is blue and carries
+    /// its count (a check once finished), so only the faded state needs saying,
+    /// and it's the one a player would otherwise read as their own omission.
     private var legendNote: some View {
         Text("Faded books don't have puzzles yet.")
             .font(.footnote)
@@ -181,7 +179,7 @@ private struct JourneyChip: View {
     var body: some View {
         HStack(spacing: 4) {
             Text(row.name)
-                .font(.caption.weight(row.state == .deep ? .semibold : .regular))
+                .font(.caption.weight(row.solved > 0 ? .semibold : .regular))
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
             Spacer(minLength: 0)
@@ -199,13 +197,6 @@ private struct JourneyChip: View {
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
         .background(JourneyStyle.fill(row.state), in: .rect(cornerRadius: 10, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(
-                    JourneyStyle.border(row.state),
-                    lineWidth: JourneyStyle.borderWidth(row.state)
-                )
-        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
     }
@@ -221,41 +212,25 @@ private struct JourneyChip: View {
     }
 }
 
-/// One place deciding how a state looks, so the grid and its legend can't drift.
-enum JourneyStyle {
+/// How a book's state looks: the solid blue of a solved day on Past Puzzles
+/// and a solved book on Profile, or the white of a card not yet touched. Two
+/// washes of blue and a ring until 2026-12-29, for a difference the count on
+/// the chip already states.
+private enum JourneyStyle {
     static func fill(_ state: BibleJourney.BookProgress.State) -> Color {
         switch state {
         // No tile at all: the book is absent from the game, not unfinished.
         case .empty: .clear
         case .untouched: Theme.surface
-        case .touched: Theme.accent.opacity(0.13)
-        case .deep: Theme.accent.opacity(0.30)
+        case .touched, .deep: Theme.heroDaily
         }
-    }
-
-    /// Visited and explored are two strengths of one hue, which is a difference
-    /// that survives neither a small swatch nor a colour-blind reader nor
-    /// greyscale. Explored gets a drawn ring as well, so the distinction is
-    /// carried by shape and not only by intensity.
-    static func border(_ state: BibleJourney.BookProgress.State) -> Color {
-        switch state {
-        case .empty: .clear
-        case .untouched: Color.primary.opacity(0.10)
-        case .touched: Theme.accent.opacity(0.22)
-        case .deep: Theme.accent.opacity(0.85)
-        }
-    }
-
-    /// Explored draws a heavier ring; everything else a hairline.
-    static func borderWidth(_ state: BibleJourney.BookProgress.State) -> CGFloat {
-        state == .deep ? 2 : 1
     }
 
     static func text(_ state: BibleJourney.BookProgress.State) -> Color {
         switch state {
         case .empty: Color.secondary.opacity(0.45)
         case .untouched: .primary
-        case .touched, .deep: Theme.accent
+        case .touched, .deep: .white
         }
     }
 }
@@ -268,6 +243,8 @@ struct JourneyBookView: View {
 
     @Environment(\.puzzleProvider) private var puzzleProvider
     @Environment(\.scripture) private var scripture
+    @Environment(\.challengeService) private var challengeService
+    @Environment(StoreService.self) private var store
     @Query private var records: [PuzzleRecord]
     @State private var bibleBook: BibleBook?
 
@@ -279,15 +256,34 @@ struct JourneyBookView: View {
         records.byPuzzleID
     }
 
+    /// What can be played now, then what's been solved, then what Premium
+    /// opens: the one free puzzle in a book sat under five locked ones.
+    private func playOrder(_ byID: [String: PuzzleRecord]) -> [Puzzle] {
+        let access = PuzzleAccess(
+            provider: puzzleProvider, challengedIDs: challengeService.pendingPuzzleIDs,
+            dailyLimit: .current(provider: puzzleProvider, recordsByID: byID)
+        )
+        func rank(_ puzzle: Puzzle) -> Int {
+            let record = byID[puzzle.id]
+            guard access.canPlay(puzzle, isPremium: store.isPremium, hasProgress: record != nil) else { return 2 }
+            return record?.isCompleted == true ? 1 : 0
+        }
+        return puzzles.map { ($0, rank($0)) }
+            .enumerated()
+            .sorted { ($0.element.1, $0.offset) < ($1.element.1, $1.offset) }
+            .map(\.element.0)
+    }
+
     var body: some View {
         let byID = recordsByID
         let solved = puzzles.filter { byID[$0.id]?.isCompleted == true }.count
+        let limit = DailyLimit.current(provider: puzzleProvider, recordsByID: byID)
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 header(solved: solved)
                     .padding(.bottom, Theme.Spacing.s)
-                ForEach(puzzles) { puzzle in
-                    PuzzleLinkRow(puzzle: puzzle, record: byID[puzzle.id], paywallSource: .journey)
+                ForEach(playOrder(byID)) { puzzle in
+                    PuzzleLinkRow(puzzle: puzzle, record: byID[puzzle.id], paywallSource: .journey, dailyLimit: limit)
                 }
             }
             .padding(Theme.Spacing.m)
@@ -344,6 +340,8 @@ struct PuzzleLinkRow: View {
     let puzzle: Puzzle
     let record: PuzzleRecord?
     let paywallSource: PaywallSource
+    /// The page's, worked out once for all its rows.
+    let dailyLimit: DailyLimit
 
     @Environment(\.puzzleProvider) private var puzzleProvider
     @Environment(\.openURL) private var openURL
@@ -352,7 +350,9 @@ struct PuzzleLinkRow: View {
     @State private var showPaywall = false
 
     var body: some View {
-        let access = PuzzleAccess(provider: puzzleProvider, challengedIDs: challengeService.pendingPuzzleIDs)
+        let access = PuzzleAccess(
+            provider: puzzleProvider, challengedIDs: challengeService.pendingPuzzleIDs, dailyLimit: dailyLimit
+        )
         // A browsable list of every puzzle would otherwise be a way around
         // the paywall.
         let unlocked = access.canPlay(puzzle, isPremium: store.isPremium, hasProgress: record != nil)
@@ -367,25 +367,26 @@ struct PuzzleLinkRow: View {
             }
         } label: {
             HStack(spacing: Theme.Spacing.m) {
-                VStack(alignment: .leading, spacing: 4) {
+                // Solid once it's solved, as on every other list of puzzles.
+                BoardTile(board: puzzle.grid, look: isSolved ? .solid : unlocked ? .pale : .grey)
+                VStack(alignment: .leading, spacing: 2) {
                     Text(puzzle.title)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.headline)
                         .foregroundStyle(.primary)
-                        .multilineTextAlignment(.leading)
-                    HStack(spacing: Theme.Spacing.s) {
-                        DifficultyBadge(difficulty: puzzle.difficulty)
-                        // The format, not the reference: a book's puzzles
-                        // often share one verse ("Ruth 1:16" four times),
-                        // and two of them share a title.
-                        Text(detail)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                    // The format, not the reference: a book's puzzles often
+                    // share one verse ("Ruth 1:16" four times), and two of
+                    // them share a title.
+                    Text("\(puzzle.difficulty.label) · \(detail)")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 trailing(unlocked: unlocked)
             }
-            .padding(Theme.Spacing.m)
+            .padding(.horizontal, Theme.Spacing.m)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .elevatedCard()
         }
@@ -397,6 +398,8 @@ struct PuzzleLinkRow: View {
             PaywallView(source: paywallSource)
         }
     }
+
+    private var isSolved: Bool { record?.isCompleted == true }
 
     private var detail: String {
         let format: String
@@ -410,18 +413,16 @@ struct PuzzleLinkRow: View {
 
     @ViewBuilder
     private func trailing(unlocked: Bool) -> some View {
-        if record?.isCompleted == true {
+        if isSolved {
             Image(systemName: "checkmark.circle.fill")
                 .font(.title3)
-                .foregroundStyle(.green)
+                .foregroundStyle(FeatureTint.solved)
         } else if !unlocked {
-            Image(systemName: "crown.fill")
-                .font(.subheadline)
-                .foregroundStyle(.yellow)
-        } else {
-            Image(systemName: "chevron.forward")
-                .font(.footnote.weight(.semibold))
+            Image(systemName: "lock.fill")
+                .font(.footnote)
                 .foregroundStyle(.tertiary)
+        } else {
+            PlayCapsule("Play")
         }
     }
 
@@ -437,79 +438,3 @@ struct PuzzleLinkRow: View {
 }
 
 // MARK: - Journey
-
-/// The way into the map. A row rather than the map itself: sixty-six books
-/// would swamp a hub screen, and the count is the part worth seeing from
-/// here. Lived on Profile until 2.8; the Read tab is its home now.
-///
-/// Its own type with its own query: as a computed property on the parent the
-/// books-explored count (a pass over every record plus
-/// `BibleJourney.booksTouched`) re-ran on every parent body evaluation.
-/// Owning the query here means only record changes invalidate it, and the
-/// query itself fetches solved records only.
-struct JourneyCard: View {
-    /// Which surface pushed it — `read_tab`, or `profile` before 2.8.
-    var source: String = "read_tab"
-    /// A row inside a grouped card rather than a card of its own.
-    var grouped = false
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    @Environment(\.puzzleProvider) private var puzzleProvider
-    @Query(filter: #Predicate<PuzzleRecord> { $0.isCompleted })
-    private var solvedRecords: [PuzzleRecord]
-
-    var body: some View {
-        NavigationLink {
-            JourneyView(source: source)
-        } label: {
-            // The same row shape as Memory verses and Bookmarks beside it on
-            // the Read tab: a disc icon, a headline, a caption.
-            HStack(spacing: Theme.Spacing.m) {
-                if !dynamicTypeSize.isAccessibilitySize {
-                    Image(systemName: "map.fill")
-                        .font(grouped ? .body : .title2)
-                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                        .foregroundStyle(Theme.accent)
-                        .frame(width: grouped ? RowIcon.side : 44, height: grouped ? RowIcon.side : 44)
-                        .background(Theme.accent.opacity(0.14), in: .circle)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Books explored")
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    Text(journeySummary)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.forward")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(.horizontal, grouped ? Theme.Spacing.m : Theme.Spacing.l)
-            .padding(.vertical, grouped ? 12 : Theme.Spacing.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(.rect)
-            .background {
-                if !grouped { Color.clear.elevatedCard() }
-            }
-        }
-        .buttonStyle(PressableCardStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Books explored. \(journeySummary)")
-        .accessibilityHint("Opens the map of books you've explored")
-    }
-
-    /// Counted against the books that have puzzles, as the map's own
-    /// headline is — this row said "of 66" while the screen it opens said
-    /// "of 43", and against 66 the score could never pass two thirds.
-    private var journeySummary: String {
-        let rows = BibleJourney.progress(
-            completedPuzzleIDs: Set(solvedRecords.map(\.puzzleID)),
-            puzzles: puzzleProvider.allPuzzles
-        )
-        let reachable = rows.filter { $0.available > 0 }.count
-        let explored = rows.filter { $0.solved > 0 }.count
-        return "\(explored) of \(reachable) books with puzzles"
-    }
-}

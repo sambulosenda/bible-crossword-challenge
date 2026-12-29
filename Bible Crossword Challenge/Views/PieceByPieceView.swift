@@ -51,7 +51,8 @@ struct PieceByPieceRow: View {
             let started = progress.map { $0.isSolved || !$0.placements.isEmpty } ?? false
             let subtitle = started ? progress?.summary ?? "" : "A crossword in pieces"
             NavigationLink(value: PieceByPieceRoute()) {
-                GameRow(title: "Piece by Piece", detail: subtitle, isDone: progress?.isSolved == true)
+                GameRow(title: "Piece by Piece", detail: subtitle, board: BoardTile.pieceByPiece,
+                        trailing: progress?.isSolved == true ? .done(nil) : .play(started ? "Continue" : "Play"))
             }
             .buttonStyle(PressableCardStyle())
             .accessibilityElement(children: .ignore)
@@ -126,7 +127,9 @@ struct PieceByPieceView: View {
                     .coordinateSpace(.named(Self.space))
             }
         }
-        .background(Theme.gameCanvas)
+        // The board's grey, with the pieces on the panel (2026-12-29), as the
+        // puzzle screen sets its board and keys. The ending is a page.
+        .background((game?.isSolved == true ? Theme.background : Theme.boardGround).ignoresSafeArea())
         .navigationTitle("Piece by Piece")
         .navigationBarTitleDisplayMode(.inline)
         // A place to play, like the grid: the tabs come back on the way out.
@@ -200,6 +203,14 @@ struct PieceByPieceView: View {
         /// The tray's room, and the ending's once the round is solved: under
         /// the board in portrait, beside it when the screen is wide.
         let trayRect: CGRect
+        /// The pieces' panel while playing, run out to the screen's edges.
+        let panelRect: CGRect
+        /// The blue card behind the solved board and its time.
+        let cardRect: CGRect
+        /// Over the board: across the screen while playing, the card's width
+        /// once solved.
+        let headerRect: CGRect
+        let isWide: Bool
         static let headerHeight: CGFloat = 56
         static let solvedScale: CGFloat = 0.72
         /// Top-left corner of each tray piece.
@@ -207,13 +218,25 @@ struct PieceByPieceView: View {
 
         init(game: JigsawGame, size: CGSize) {
             let margin = Theme.Spacing.m
-            let top = Self.headerHeight + Theme.Spacing.s
-            if size.width > size.height * 1.15 {
+            // The solved card starts a step down the page and holds the header.
+            let cardTop: CGFloat = game.isSolved ? Theme.Spacing.s : 0
+            let headerTop = cardTop + (game.isSolved ? Theme.Spacing.s : 0)
+            let top = headerTop + Self.headerHeight + Theme.Spacing.s
+            isWide = size.width > size.height * 1.15
+            if isWide {
                 // Wide (landscape, an open Duo): board left of centre, tray right.
                 boardSide = max(min(size.height - top - margin, size.width / 2 - margin * 1.5, 430), 1)
                 boardOrigin = CGPoint(x: max(margin, size.width / 2 - margin / 2 - boardSide), y: top)
                 let left = size.width / 2 + margin / 2
-                trayRect = CGRect(x: left, y: top, width: min(size.width - left - margin, 480), height: size.height - top)
+                // The panel's own edge, then its padding; the ending has no
+                // panel and starts level with the card.
+                let trayTop = game.isSolved ? cardTop : margin * 1.5
+                trayRect = CGRect(x: left + (game.isSolved ? 0 : margin / 2), y: trayTop,
+                                  width: min(size.width - left - margin * (game.isSolved ? 1 : 1.5), 480), height: size.height - trayTop)
+                panelRect = CGRect(x: left - margin / 2, y: 0, width: size.width - left + margin / 2, height: size.height)
+                cardRect = CGRect(x: boardOrigin.x - margin / 2, y: cardTop,
+                                  width: boardSide + margin, height: top + boardSide + margin / 2 - cardTop)
+                headerRect = CGRect(x: cardRect.minX, y: headerTop, width: cardRect.width, height: Self.headerHeight)
             } else {
                 // The board takes the width, but never more than half the
                 // height: the tray needs the rest.
@@ -236,7 +259,15 @@ struct PieceByPieceView: View {
                     x: (size.width - boardSide) / 2 + (spareRight - spareLeft) / 2 * unit,
                     y: top - CGFloat(firstRow) * unit
                 )
-                let trayTop = top + CGFloat(lastRow - firstRow + 1) * unit + Theme.Spacing.l
+                let boardBottom = top + CGFloat(lastRow - firstRow + 1) * unit
+                // While playing: air under the board, the panel's edge, then
+                // the panel's own padding.
+                let panelTop = boardBottom + Theme.Spacing.m
+                let trayTop = game.isSolved ? boardBottom + Theme.Spacing.m + Theme.Spacing.s : panelTop + Theme.Spacing.l
+                panelRect = CGRect(x: 0, y: panelTop, width: size.width, height: max(size.height - panelTop, 0))
+                cardRect = CGRect(x: (size.width - column) / 2 + margin, y: cardTop,
+                                  width: column - margin * 2, height: boardBottom + margin - cardTop)
+                headerRect = CGRect(x: (size.width - column) / 2, y: headerTop, width: column, height: Self.headerHeight)
                 trayRect = CGRect(
                     x: (size.width - column) / 2 + margin, y: trayTop,
                     width: column - margin * 2, height: max(size.height - trayTop, 0)
@@ -301,7 +332,8 @@ struct PieceByPieceView: View {
     private func board(_ game: JigsawGame, layout: Layout) -> some View {
         let covered = game.board
         return ZStack(alignment: .topLeading) {
-            header(game)
+            ground(game, layout: layout)
+            header(game, layout: layout)
             squares(game, covered: covered, preview: dropPreview(game, layout: layout), layout: layout)
             if game.isSolved {
                 ending(game)
@@ -316,11 +348,32 @@ struct PieceByPieceView: View {
         }
     }
 
+    /// What the board and the pieces stand on. While playing, the pieces'
+    /// panel; once solved, the blue card every finished puzzle gets.
+    @ViewBuilder
+    private func ground(_ game: JigsawGame, layout: Layout) -> some View {
+        if game.isSolved {
+            RoundedRectangle(cornerRadius: Theme.featureCornerRadius, style: .continuous)
+                .fill(Theme.heroDaily)
+                .frame(width: layout.cardRect.width, height: layout.cardRect.height)
+                .offset(x: layout.cardRect.minX, y: layout.cardRect.minY)
+                .transition(.opacity)
+                .accessibilityHidden(true)
+        } else {
+            Color.clear
+                .frame(width: layout.panelRect.width, height: layout.panelRect.height)
+                .entryPanel(beside: layout.isWide)
+                .offset(x: layout.panelRect.minX, y: layout.panelRect.minY)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+
     /// The Mini's title is the round's theme: with no clues, it is the one
     /// hint at what the words are about, and the verse reference is what
     /// the player is rebuilding toward. A word just rebuilt takes the header
     /// for a moment with its clue.
-    private func header(_ game: JigsawGame) -> some View {
+    private func header(_ game: JigsawGame, layout: Layout) -> some View {
         VStack(spacing: 2) {
             if let word = revealing, !game.isSolved {
                 Text(word.answer.uppercased())
@@ -335,10 +388,9 @@ struct PieceByPieceView: View {
                 // title steps down beside the promise of tomorrow's.
                 Text("Rebuilt in \(TimeFormat.clock(bankedSeconds))")
                     .monospacedDigit()
-                    .font(.title3.weight(.semibold))
+                    .font(.scripture(.title2, weight: .bold))
                 Text("\(game.round.title) · A new one tomorrow")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
             } else {
                 Text(game.round.title)
                     .font(.headline)
@@ -347,6 +399,7 @@ struct PieceByPieceView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .foregroundStyle(game.isSolved ? .white : .primary)
         .opacity(headerOpacity)
         // The header has a fixed band above the board, like a bar: past
         // this size it would run into the tiles (it did at AX5). The verse
@@ -355,8 +408,8 @@ struct PieceByPieceView: View {
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .padding(.horizontal, Theme.Spacing.m)
-        .frame(maxWidth: .infinity)
-        .frame(height: Layout.headerHeight)
+        .frame(width: layout.headerRect.width, height: Layout.headerHeight)
+        .offset(x: layout.headerRect.minX, y: layout.headerRect.minY)
         .accessibilityElement(children: .combine)
     }
 
@@ -382,7 +435,7 @@ struct PieceByPieceView: View {
             // and would be a second thing for VoiceOver to land on.
             if game.round.solution[pos] != nil, covered[pos] == nil {
                 RoundedRectangle(cornerRadius: layout.cell * 0.16, style: .continuous)
-                    .fill(preview.contains(pos) ? Theme.accent.opacity(0.22) : Theme.gridBlock.opacity(0.45))
+                    .fill(preview.contains(pos) ? Theme.accent.opacity(0.22) : Theme.gridBlock)
                     .animation(.easeOut(duration: 0.12), value: preview.contains(pos))
                     .frame(width: layout.cell - Self.gap, height: layout.cell - Self.gap)
                     .contentShape(.rect)
@@ -422,7 +475,8 @@ struct PieceByPieceView: View {
         } ?? []
 
         PieceShape(piece: piece, cell: cell, gap: Self.gap, lit: lit,
-                   isWrong: wrong, isSelected: selected == piece.id, isLifted: dragging)
+                   isWrong: wrong, isSelected: selected == piece.id, isLifted: dragging,
+                   isOnColor: game.isSolved)
             .offset(x: corner.x, y: corner.y)
             .zIndex(dragging ? 2 : (selected == piece.id ? 1 : 0))
             .gesture(dragGesture(piece, layout: layout, from: rest, cell: restCell))
@@ -616,7 +670,7 @@ struct PieceByPieceView: View {
 
                 // The screen's one blue button: on to the grid. Sharing
                 // steps back to the quiet weight beside it.
-                if let next = NextPuzzleLink.make(on: today, records: records) {
+                if let next = NextPuzzleLink.make(on: today, records: records, isPremium: store.isPremium) {
                     NavigationLink(value: PiecesPuzzleRoute(puzzle: next.puzzle)) {
                         Label(next.title, systemImage: "play.fill")
                     }
@@ -635,13 +689,15 @@ struct PieceByPieceView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         // What scrolls up fades out under the board instead of being cut
-        // by a hard edge.
+        // by a hard edge. At the bottom the page runs on past the home bar.
+        .scrollClipDisabled()
         .mask {
             VStack(spacing: 0) {
                 LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
                     .frame(height: Theme.Spacing.s)
                 Color.black
             }
+            .padding(.bottom, -Theme.Spacing.xl * 2)
         }
     }
 
@@ -680,8 +736,7 @@ struct PieceByPieceView: View {
     /// taught, under the actions so they stay in reach.
     private func wordList(_ round: JigsawRound) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-            Text("The words")
-                .font(.headline)
+            Text("The words").sectionHeader()
                 .padding(.top, Theme.Spacing.s)
             VStack(alignment: .leading, spacing: Theme.Spacing.m) {
                 ForEach(round.words, id: \.self) { word in
@@ -726,17 +781,24 @@ private struct PieceShape: View {
     let isWrong: Bool
     let isSelected: Bool
     let isLifted: Bool
+    /// On the solved card: white squares, the letters in its blue.
+    var isOnColor = false
+
+    private var ink: Color {
+        if isOnColor { return Theme.heroDaily }
+        return isWrong ? CellPalette.error : CellPalette.textColor()
+    }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             ForEach(piece.cells, id: \.self) { square in
                 Text(String(square.letter))
                     .font(.system(size: cell * 0.5, weight: .semibold, design: .rounded))
-                    .foregroundStyle(isWrong ? CellPalette.error : CellPalette.textColor())
+                    .foregroundStyle(ink)
                     .frame(width: cell - gap, height: cell - gap)
                     .background {
                         RoundedRectangle(cornerRadius: cell * 0.16, style: .continuous)
-                            .fill(CellPalette.empty)
+                            .fill(isOnColor ? .white : CellPalette.empty)
                         RoundedRectangle(cornerRadius: cell * 0.16, style: .continuous)
                             .fill(isWrong ? CellPalette.errorWash : .clear)
                         RoundedRectangle(cornerRadius: cell * 0.16, style: .continuous)
