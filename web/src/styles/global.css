@@ -1,42 +1,64 @@
 /* ============================================================================
    Bible Crossword Challenge — design system
    ---------------------------------------------------------------------------
-   Apple marketing-site pattern: the system SF stack, white pages with
-   #f5f5f7 alternate sections, black feature bands, one blue accent, pill
-   CTAs, hairline rules, borderless rounded cards, and generous whitespace.
+   "Morning paper": warm newsprint pages, deep ink, the app's own blue for
+   every action, Fraunces for headlines and Newsreader for Scripture, the
+   system stack for everything you read quickly. The crossword grid is the
+   only ornament.
 
    Every component styles itself from the semantic tokens (--fg, --bg, --rule,
    --accent…). A band flips those tokens once and everything inside follows,
    so the same component works on light or dark. Never hard-code a colour
    inside a component; set it on the band.
-
-   The self-hosted serif woff2 files under /fonts remain on disk (that path is
-   immutable) but are intentionally unreferenced — the whole site sets in the
-   system stack.
    ========================================================================= */
+
+/* Self-hosted variable fonts (wght + opsz axes). Paths are immutable — a new
+   font version ships under a new filename. */
+@font-face {
+  font-family: "Fraunces"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url("/fonts/fraunces-v38-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Fraunces"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url("/fonts/fraunces-v38-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Newsreader"; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url("/fonts/newsreader-v26-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Newsreader"; font-style: italic; font-weight: 200 800; font-display: swap;
+  src: url("/fonts/newsreader-italic-v26-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 :root {
   /* ── raw palette ─────────────────────────────────────────────────────── */
   --white: #FFFFFF;
-  --gray-bg: #F5F5F7;          /* Apple's alternate section / card gray */
-  --black: #000000;
-  --near-black: #1D1D1F;       /* primary text on light */
-  --gray-2: #424245;           /* subdued body text */
-  --gray-3: #6E6E73;           /* secondary text */
-  --gray-4: #86868B;           /* tertiary text */
-  --hairline: #D2D2D7;
+  --paper: #FBF8F2;            /* the page: warm newsprint, never pure white */
+  --gray-bg: #F3EEE4;          /* alternate band */
+  --black: #12151C;            /* night ink, for the dark bands */
+  --near-black: #1C1B18;       /* primary text */
+  --gray-2: #47433C;           /* body text */
+  --gray-3: #6E685E;           /* secondary text */
+  --gray-4: #8F887C;           /* tertiary text */
+  --hairline: #E3DACA;
 
-  --blue: #0071E3;             /* link + CTA blue on light */
-  --blue-hover: #0077ED;
-  --blue-dark: #2997FF;        /* link blue on black */
-  --blue-wash: #E8F1FD;        /* in-word highlight, as in the app */
+  --blue: #0A66E4;             /* the app's action blue */
+  --blue-hover: #0057CC;
+  --blue-dark: #6EA8FF;        /* blue on night ink */
+  --blue-wash: #E6EEFC;        /* in-word highlight, as in the app */
   --green-wash: #D8F1DF;       /* solved flash, as in the app */
-  --star: #FF9500;             /* App Store rating orange */
+  --gold: #B7842A;             /* verse references, small ornaments */
+  --star: #E8A325;             /* rating stars */
 
   /* ── type ────────────────────────────────────────────────────────────── */
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --display: var(--sans);
-  --scripture: var(--sans);
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --scripture: "Newsreader", "Iowan Old Style", Georgia, serif;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
   /* ── rhythm ──────────────────────────────────────────────────────────── */
@@ -49,38 +71,38 @@
   --s-8: calc(var(--cell) * 8);     /* 64 */
   --s-12: calc(var(--cell) * 12);   /* 96 */
 
-  --maxw: 1080px;
+  --maxw: 1160px;
   --measure: 62ch;
   --gutter: var(--s-3);
   --radius: 14px;
   --radius-lg: 22px;
   --pill: 980px;
 
-  /* ── default band: light ─────────────────────────────────────────────── */
-  --bg: var(--white);
+  /* ── default band: paper ─────────────────────────────────────────────── */
+  --bg: var(--paper);
   --bg-raised: var(--white);
   --bg-sunk: var(--gray-bg);
   --fg: var(--near-black);
   --fg-soft: var(--gray-2);
   --fg-mute: var(--gray-3);
   --rule: var(--hairline);
-  --rule-strong: #B8B8BF;
+  --rule-strong: #CBBFA9;
   --accent: var(--blue);
-  --shadow-card: 0 2px 6px rgba(0, 0, 0, .04), 0 12px 30px -18px rgba(0, 0, 0, .12);
-  --shadow-lift: 0 4px 10px rgba(0, 0, 0, .06), 0 24px 48px -22px rgba(0, 0, 0, .18);
+  --shadow-card: 0 1px 2px rgba(60, 40, 10, .05), 0 12px 30px -18px rgba(60, 40, 10, .16);
+  --shadow-lift: 0 4px 10px rgba(60, 40, 10, .06), 0 28px 56px -24px rgba(60, 40, 10, .26);
 }
 
 /* ── the dark band ─────────────────────────────────────────────────────────
    Flip the semantics once; every component inside inherits the dark reading. */
 .band-ink {
   --bg: var(--black);
-  --bg-raised: #1D1D1F;
-  --bg-sunk: #101012;
-  --fg: #F5F5F7;
-  --fg-soft: #A1A1A6;
-  --fg-mute: #86868B;
-  --rule: #2D2D30;
-  --rule-strong: #424245;
+  --bg-raised: #1D222D;
+  --bg-sunk: #0D1016;
+  --fg: #F6F1E7;
+  --fg-soft: #C2BBAE;
+  --fg-mute: #9A9385;
+  --rule: #2A2F3A;
+  --rule-strong: #3D4351;
   --accent: var(--blue-dark);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, .4), 0 16px 40px -22px rgba(0, 0, 0, .8);
   --shadow-lift: 0 2px 8px rgba(0, 0, 0, .45), 0 34px 64px -26px rgba(0, 0, 0, .9);
@@ -88,11 +110,11 @@
   color: var(--fg);
 }
 
-/* A gray Apple-style alternate section. */
+/* The warm alternate section. */
 .band-gray {
   --bg: var(--gray-bg);
   --bg-raised: var(--white);
-  --bg-sunk: #E8E8ED;
+  --bg-sunk: #EAE3D6;
   background: var(--bg);
   color: var(--fg);
 }
@@ -112,7 +134,7 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
-  background: var(--white);
+  background: var(--paper);
   color: var(--near-black);
   font-family: var(--sans);
   font-size: 17px;
@@ -123,7 +145,7 @@ body {
   font-synthesis-weight: none;
 }
 
-::selection { background: rgba(0, 113, 227, .18); }
+::selection { background: rgba(10, 102, 228, .18); }
 a { color: inherit; text-decoration: none; }
 img { max-width: 100%; display: block; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
@@ -141,47 +163,57 @@ img { max-width: 100%; display: block; }
 .skip:focus { left: 0; }
 
 /* ==========================================================================
-   Type — SF, tight tracking, confident weights
+   Type — Fraunces headlines, system text, Newsreader for Scripture
    ========================================================================= */
-h1, h2, h3 { font-family: var(--sans); font-weight: 600; margin: 0; }
+h1, h2, h3 { margin: 0; }
+h1, h2 {
+  font-family: var(--display); font-weight: 560;
+  font-optical-sizing: auto; font-variation-settings: "SOFT" 0, "WONK" 0;
+  letter-spacing: -.02em; text-wrap: balance;
+}
+h3 { font-family: var(--sans); font-weight: 600; }
+/* An emphasised word in a headline turns to Scripture italic, in blue. */
+h1 em, h2 em { font-family: var(--scripture); font-style: italic; font-weight: 500; color: var(--accent); letter-spacing: -.01em; line-height: 0; }
 
 h1 {
-  font-size: clamp(40px, 6vw, 72px);
-  line-height: 1.05;
-  letter-spacing: -.015em;
+  font-size: clamp(40px, 6vw, 76px);
+  line-height: 1.02;
   margin: 0 0 var(--s-3);
 }
 h2 {
-  font-size: clamp(28px, 4vw, 48px);
-  line-height: 1.08;
-  letter-spacing: -.012em;
+  font-size: clamp(30px, 4.2vw, 52px);
+  line-height: 1.06;
   margin: 0 0 var(--s-2);
 }
 h3 {
-  font-size: clamp(19px, 2.2vw, 24px);
-  line-height: 1.2;
-  letter-spacing: -.01em;
+  font-size: clamp(19px, 2.2vw, 22px);
+  line-height: 1.25;
+  letter-spacing: -.015em;
 }
 
 .lede {
-  font-size: clamp(19px, 2.2vw, 24px);
-  line-height: 1.4;
-  letter-spacing: -.01em;
+  font-size: clamp(18px, 2vw, 22px);
+  line-height: 1.45;
+  letter-spacing: -.012em;
   font-weight: 400;
   color: var(--fg-soft);
   max-width: 48ch;
 }
-.sec-sub { color: var(--fg-mute); font-size: 17px; margin: var(--s-1) 0 0; max-width: 52ch; }
+.sec-sub { color: var(--fg-mute); font-size: 18px; line-height: 1.5; margin: var(--s-1) 0 0; max-width: 52ch; }
 
-/* Eyebrow — the small colored kicker Apple sets above section headlines. */
+/* Eyebrow — a small-caps kicker with a crossword square in front. */
 .eyebrow {
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -.01em;
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: .12em;
+  text-transform: uppercase;
   color: var(--accent);
   margin: 0 0 var(--s-2);
-  display: inline-flex;
-  align-items: center;
+  display: inline-block;
+}
+.eyebrow::before {
+  content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2.5px;
+  background: currentColor; margin-right: 10px; vertical-align: 1px;
 }
 
 /* ==========================================================================
@@ -214,16 +246,16 @@ h3 {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(255, 255, 255, .72);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 1px solid rgba(0, 0, 0, .08);
+  background: rgba(251, 248, 242, .82);
+  backdrop-filter: saturate(160%) blur(18px);
+  -webkit-backdrop-filter: saturate(160%) blur(18px);
+  border-bottom: 1px solid rgba(60, 40, 10, .09);
   color: var(--near-black);
 }
-.nav-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); height: 52px; }
+.nav-inner { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); height: 60px; }
 
 .brand { display: flex; align-items: center; gap: 10px; color: inherit; }
-.brand-name { font-weight: 600; font-size: 17px; letter-spacing: -.02em; }
+.brand-name { font-family: var(--display); font-weight: 600; font-size: 18px; letter-spacing: -.015em; }
 /* The mark is the real App Store icon, shipped full-bleed square because iOS
    masks its own corners. 22.4% approximates Apple's superellipse and, being
    proportional, holds at every size Brand.astro is called at (30 in the nav and
@@ -233,7 +265,7 @@ h3 {
 
 .nav-links { display: flex; align-items: center; gap: var(--s-4); }
 .nav-link {
-  font-size: 14px; font-weight: 400; letter-spacing: -.01em; color: rgba(0, 0, 0, .8);
+  font-size: 15px; font-weight: 500; letter-spacing: -.01em; color: var(--gray-2);
   padding: 8px 0;
   transition: color .15s ease;
 }
@@ -241,8 +273,8 @@ h3 {
 .nav-link.primary {
   white-space: nowrap;
   color: #fff; background: var(--blue);
-  padding: 6px 16px; border-radius: var(--pill);
-  font-weight: 400;
+  padding: 8px 18px; border-radius: var(--pill);
+  font-weight: 600;
   transition: background .15s ease;
 }
 .nav-link.primary:hover { color: #fff; background: var(--blue-hover); }
@@ -253,7 +285,7 @@ h3 {
 .verse-band { text-align: center; }
 .verse-band .orn { color: var(--fg-mute); font-size: 12px; letter-spacing: .7em; padding-left: .7em; display: block; }
 .verse-band blockquote {
-  font-weight: 600;
+  font-family: var(--scripture); font-weight: 400;
   font-size: clamp(26px, 3.8vw, 44px);
   line-height: 1.16;
   letter-spacing: -.012em;
@@ -273,17 +305,17 @@ h3 {
 footer {
   background: var(--gray-bg);
   border-top: 1px solid var(--hairline);
-  padding: var(--s-6) 0 var(--s-4);
-  font-size: 12px; line-height: 1.5;
+  padding: var(--s-8) 0 var(--s-4);
+  font-size: 13px; line-height: 1.5;
   color: var(--gray-3);
 }
 footer .brand-name { color: var(--near-black); }
 .foot-inner { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: var(--s-4); }
 .foot-brand { display: flex; flex-direction: column; gap: var(--s-2); }
 .foot-brand .brand-name { font-size: 15px; }
-.foot-line { margin: 0; font-size: 12px; color: var(--gray-3); max-width: 30ch; }
+.foot-line { margin: 0; font-size: 14px; color: var(--gray-3); max-width: 34ch; }
 .foot-links { display: flex; gap: var(--s-2) var(--s-3); flex-wrap: wrap; }
-.foot-links a { font-size: 12px; color: var(--gray-2); transition: color .15s ease; }
+.foot-links a { font-size: 14px; color: var(--gray-2); transition: color .15s ease; }
 .foot-links a:hover { color: var(--near-black); text-decoration: underline; }
 /* .foot-base is also .wrap, whose zero margin/padding-top would win if these
    rules lived in a component style block bundled before this file — they must
@@ -347,9 +379,9 @@ footer .brand-name { color: var(--near-black); }
   background: var(--bg-sunk); display: flex; flex-direction: column; gap: 6px;
   transition: transform .22s cubic-bezier(.22, 1, .36, 1), box-shadow .22s ease;
 }
-.theme-card:hover { transform: scale(1.015); box-shadow: var(--shadow-lift); }
+.theme-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); }
 .theme-card .t-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: -.01em; color: var(--fg-mute); text-transform: uppercase; letter-spacing: .04em; }
-.theme-card .t-name { font-weight: 600; font-size: 21px; line-height: 1.15; letter-spacing: -.015em; color: var(--fg); }
+.theme-card .t-name { font-family: var(--display); font-weight: 580; font-size: 22px; line-height: 1.15; letter-spacing: -.015em; color: var(--fg); }
 .theme-card .t-sub { font-size: 14px; color: var(--fg-mute); }
 
 /* Archive list */
@@ -402,6 +434,13 @@ footer .brand-name { color: var(--near-black); }
   .nav .brand { gap: 8px; }
   .nav .brand-name { font-size: 14px; letter-spacing: -.025em; }
   .nav .nav-link.primary { padding-left: 12px; padding-right: 12px; }
+}
+/* The smallest phones (iPhone SE 1st gen, 320pt): Fraunces runs wider than
+   the system font did, so the bar tightens once more to stay on one line. */
+@media (max-width: 360px) {
+  .nav .wrap { padding-inline: 16px; }
+  .nav .brand-name { font-size: 13px; }
+  .nav .nav-link.primary { font-size: 14px; padding: 7px 11px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
