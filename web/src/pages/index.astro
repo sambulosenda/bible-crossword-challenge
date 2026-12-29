@@ -776,7 +776,7 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
   .home .clue-card .clue-n { text-align: left; color: var(--accent); }
   .home .clue-card .clue-text { color: var(--fg); font-size: 17px; line-height: 1.4; }
   .home .clue-card .tiles { margin-left: 0; }
-  .home #features .tile { width: 32px; height: 32px; font-size: 16px; border-color: transparent; background: var(--bg-sunk); border-radius: 7px; }
+  .home #features .tile { width: min(32px, calc((100% - 24px) / 7)); height: auto; aspect-ratio: 1; box-sizing: border-box; font-size: 16px; border-color: transparent; background: var(--bg-sunk); border-radius: 7px; }
   .home #features .tile span { opacity: 0; transform: scale(.5); }
   .home #features .tile.on { background: #fff; border-color: var(--rule-strong); }
   .home #features .tile.on span { opacity: 1; transform: scale(1); transition: opacity .2s ease, transform .28s cubic-bezier(.34, 1.56, .64, 1); }
