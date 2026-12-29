@@ -78,7 +78,7 @@ const itemListLd = {
       <p class="crumbs"><a href="/">Home</a><span>/</span>Puzzles</p>
       <p class="eyebrow">The archive</p>
       <h1>Bible crossword puzzles, by theme</h1>
-      <p class="meta-chips"><b>{TOTAL_COUNT}</b> puzzles in the app: <b>{PUZZLE_COUNT}</b> daily 15×15 · <b>{MINI_COUNT}</b> minis · <b>{SUNDAY_COUNT}</b> Sunday Specials · <b>{PACK_COUNT}</b> in themed packs</p>
+      <p class="meta-chips"><b>{TOTAL_COUNT}</b> puzzles in the app: <b>{PUZZLE_COUNT}</b> daily 15×15 · <b>{MINI_COUNT}</b> minis · <b>{SUNDAY_COUNT}</b> weekly 21×21 · <b>{PACK_COUNT}</b> in themed packs</p>
       <div class="prose">
         <p>Every puzzle in Bible Crossword Challenge is hand-crafted around one story or theme, with clues rooted in the King James Version. Start with a theme below, or browse the whole archive — from <em>In the Beginning</em> to <em>The Book of Revelation</em>.</p>
       </div>
@@ -101,7 +101,7 @@ const itemListLd = {
         </div>
 
         <h2>The full archive</h2>
-        <div class="prose"><p>These are the {PUZZLE_COUNT} daily-size puzzles. Free in the app: a new Mini every day and the six before it, your first 7 full-size daily puzzles, this week’s Sunday Special, and the First Steps pack. Free on the web: today’s Mini on our home page and every printable PDF. Premium unlocks everything else: all {TOTAL_COUNT} puzzles, every pack, and unlimited hints.</p></div>
+        <div class="prose"><p>These are the {PUZZLE_COUNT} daily-size puzzles. Free in the app: a new Mini every day and the six before it, your first 7 full-size daily puzzles, the current weekly puzzle, and the First Steps pack. Free on the web: today’s Mini on our home page and every printable PDF. Premium unlocks everything else: all {TOTAL_COUNT} puzzles, every pack, and unlimited hints.</p></div>
         {archive.map((group) => (
           <div class="arch-group">
             <h3>{group.tier}</h3>

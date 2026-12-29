@@ -26,36 +26,36 @@ const qr = (ct: string) =>
 const qrPlay = await qr('web-play-qr');
 const qrClose = await qr('web-qr');
 
-// Fresh app captures (2026-11-07, current build). New filenames because
+// App captures from version 2.30 (2026-12-29). New filenames because
 // /assets is immutable at the edge: never overwrite a shot in place.
 const story = [
   {
-    img: 'shot-v2-today',
+    img: 'shot-v3-today',
     n: '01',
-    h: 'Open on a verse.',
-    p: "Today starts with the verse of the day, then today's puzzle and a two-minute Mini. One calm screen.",
-    alt: "The Today screen: the verse of the day, today's puzzle Parables of the Kingdom with a Start Puzzle button, and the Mini",
+    h: 'Start with today’s puzzle.',
+    p: 'The app opens on a new crossword, with a two-minute Mini right below it and the big weekly puzzle a tap away. One calm screen, nothing to dig through.',
+    alt: 'The Today screen: the daily puzzle, The Least of These, on a blue card with a Start Puzzle button, then the Mini and a row for three more games',
   },
   {
-    img: 'shot-v2-solve',
+    img: 'shot-v3-solve',
     n: '02',
     h: 'Solve clues from Scripture.',
-    p: 'Every clue comes from the Bible. Stuck? A hint checks or reveals one letter, never the whole answer.',
-    alt: 'The Shepherd’s Psalm mini part-solved, with PSALM filled in and the clue “Of the shadow of death” selected',
+    p: 'Every clue comes from the Bible, like “Of the shadow of death” (6). Stuck? A hint checks or reveals a letter without spoiling the rest.',
+    alt: 'The Shepherd’s Psalm Mini part-solved: PSALM and HARP are filled in, and the first three letters of the answer to “Of the shadow of death” are typed',
   },
   {
-    img: 'shot-v2-complete',
+    img: 'shot-v3-complete',
     n: '03',
     h: 'Finish on the verse.',
-    p: 'Each grid ends on the passage behind it, with your time. Read the chapter, or practise the verse from memory.',
-    alt: 'The solved screen: 1:33 and Psalm 23:1, “The LORD is my shepherd; I shall not want.”',
+    p: 'Each puzzle ends on the passage behind it, along with your time. Read the chapter, or practise the verse from memory.',
+    alt: 'The results screen: The Shepherd’s Psalm solved in 2:16 with no hints, then Psalm 23:1, “The LORD is my shepherd; I shall not want,” with buttons to listen, read and memorize',
   },
   {
-    img: 'shot-v2-puzzles',
+    img: 'shot-v3-puzzles',
     n: '04',
-    h: 'Walk the whole story.',
-    p: `Journeys through Genesis, David and the Gospels, with ${LIBRARY} crosswords in the library.`,
-    alt: 'The Puzzles tab: journeys through Genesis, 1 Samuel, Mark and Matthew, then Old Testament packs',
+    h: 'Walk through the whole story.',
+    p: `Journeys take you through Genesis, the life of David and the Gospels, one puzzle at a time, with ${LIBRARY} crosswords in the library.`,
+    alt: 'The Puzzles tab: Past Puzzles and All Puzzles, then the Beginnings journey with 2 of 5 puzzles done and a Play step 3 button',
   },
 ];
 
@@ -118,7 +118,7 @@ const decode = (s: string) => s.replace(/&ndash;/g, '–').replace(/&rsquo;/g, '
 const shelf = FEATURED.map((f) => ({ ...f, eyebrow: decode(f.eyebrow), glyph: glyph(f.name) }));
 
 const faqs = [
-  { q: 'Is Bible Crossword Challenge free?', a: `Yes. The app is free to download. Free in the app: a new Mini every day and the six before it, your first 7 full-size daily puzzles, this week’s Sunday Special, and the First Steps pack. Free on the web: today’s Mini on our home page and every printable PDF. Premium unlocks the whole library (${LIBRARY} puzzles), every pack and journey, and unlimited hints.` },
+  { q: 'Is Bible Crossword Challenge free?', a: `Yes. The app is free to download. Free in the app: a new Mini every day and the six before it, your first 7 full-size daily puzzles, the current weekly puzzle, and the First Steps pack. Free on the web: today’s Mini on our home page and every printable PDF. Premium unlocks the whole library (${LIBRARY} puzzles), every pack and journey, and unlimited hints.` },
   { q: 'What makes a good Bible crossword app?', a: `Look for puzzles written by hand around real passages, clues that send you back to Scripture, and no ads between you and the Word. Bible Crossword Challenge is built around exactly that: a new daily crossword and Mini, ${LIBRARY} themed puzzles, every one ending on its verse, the whole Bible built in, and no ad code at all.` },
   { q: 'Can I play a Bible crossword online?', a: "Yes. Today's Mini is at the top of this page, free, with no sign-up. A new one appears every day. For the full-size daily puzzle and the whole library, get the app." },
   { q: 'Is there a new Bible crossword puzzle every day?', a: `Yes. A fresh daily puzzle and a two-minute Mini arrive at midnight, and the library holds ${LIBRARY} hand-made crosswords across the whole Bible, from Noah's Ark to Easter morning.` },
