@@ -91,7 +91,7 @@ const decode = (s: string) => s.replace(/&ndash;/g, '–').replace(/&rsquo;/g, '
 const shelf = FEATURED.map((f) => ({ ...f, eyebrow: decode(f.eyebrow), glyph: glyph(f.name) }));
 
 const faqs = [
-  { q: 'Is Bible Crossword Challenge free?', a: `Yes. The app is free to download. Free in the app: a new Mini every day and the six before it, your first 7 full-size daily puzzles, this week’s Sunday Special, and the First Steps pack. Free on the web: today’s Mini on our home page and every printable PDF. Premium unlocks the whole library (${LIBRARY} puzzles), every pack and journey, and unlimited hints.` },
+  { q: 'Is Bible Crossword Challenge free?', a: `Yes. The app is free to download. Free in the app: a new Mini every day and the six before it, your first 7 full-size daily puzzles, the current weekly puzzle, and the First Steps pack. Free on the web: today’s Mini on our home page and every printable PDF. Premium unlocks the whole library (${LIBRARY} puzzles), every pack and journey, and unlimited hints.` },
   { q: 'Can I play a Bible crossword online?', a: "Yes. Today's Mini is at the top of this page, free, with no sign-up. A new one appears every day. For the full-size daily puzzle and the whole library, get the app." },
   { q: 'Is there a new Bible crossword puzzle every day?', a: `Yes. A fresh daily puzzle and a two-minute Mini arrive at midnight, and the library holds ${LIBRARY} hand-made crosswords across the whole Bible, from Noah's Ark to Easter morning.` },
   { q: 'How difficult are the puzzles?', a: 'They are made for everyone, lifelong believers and casual solvers alike. If a clue has you stuck, hints check or reveal a letter without giving the whole answer away.' },
