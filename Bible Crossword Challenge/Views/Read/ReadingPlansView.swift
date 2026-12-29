@@ -2,43 +2,34 @@
 //  ReadingPlansView.swift
 //  Bible Crossword Challenge
 //
-//  The chapter-a-day plan: the card that shows today's chapter (on the Read
-//  tab and, once a plan is running, on Today), and the list to pick one.
+//  The chapter-a-day plan: the row that shows today's chapter on Today once a
+//  plan is running, and the list to pick one.
 //
 
 import SwiftUI
 
 // MARK: - Card
 
-/// Today's chapter, or the invitation to pick a plan. `compact` is Today's
-/// version: one row, no blurb, no progress bar — the tab has room to explain,
-/// the feed has room to remind.
+/// Today's chapter as one row on Today; nothing until a plan is running.
 struct ReadingPlanCard: View {
-    var compact = false
-    /// The Read tab draws the running plan at the top and the invite at the
-    /// foot, so each placement asks for one half.
-    var showsActive = true
-    var showsInvite = true
-    /// Opens today's chapter. The card can't push the reader itself: on Today
-    /// and on Read it lands on different stacks.
+    /// Opens today's chapter. The card can't push the reader itself: it
+    /// belongs to the stack the card sits on.
     let onRead: () -> Void
 
     @Environment(\.readingPlans) private var plans
 
     var body: some View {
         if let plan = plans.activePlan, let progress = plans.progress {
-            if showsActive {
-                if plans.isComplete {
-                    completeCard(plan)
-                } else if let day = plans.nextDay {
-                    activeCard(plan, day: day, of: progress.chapterCount)
-                }
+            if plans.isComplete {
+                completeCard(plan)
+            } else if let day = plans.nextDay {
+                activeCard(plan, day: day, of: progress.chapterCount)
             }
-        } else if !compact && showsInvite {
-            inviteCard
         }
     }
 
+    /// A cover row like the rest of "Keep going", its bar the share of the
+    /// book read.
     private func activeCard(_ plan: ReadingPlan, day: Int, of total: Int) -> some View {
         let doneToday = plans.readToday
         // Once today's is read the card shows what was read, with the next
@@ -47,21 +38,15 @@ struct ReadingPlanCard: View {
         let shownDay = doneToday ? max(1, day - 1) : day
         let reference = "\(plan.book) \(shownDay)"
         return Button(action: onRead) {
-            if compact {
-                // Today's version is a cover row like the rest of "Keep
-                // going", its bar the share of the book read.
-                CoverRow(
-                    symbol: doneToday ? "checkmark" : "book.pages",
-                    tint: doneToday ? FeatureTint.solved : FeatureTint.readingPlan,
-                    title: reference,
-                    subtitle: doneToday
-                        ? "Read today · Next: \(plan.book) \(day)"
-                        : "Today's chapter · Day \(day) of \(total)",
-                    progress: Double(day - 1) / Double(max(total, 1))
-                )
-            } else {
-                fullActiveLabel(plan, day: day, total: total, doneToday: doneToday, reference: reference)
-            }
+            CoverRow(
+                symbol: doneToday ? "checkmark" : "book.pages",
+                tint: doneToday ? FeatureTint.solved : FeatureTint.readingPlan,
+                title: reference,
+                subtitle: doneToday
+                    ? "Read today · Next: \(plan.book) \(day)"
+                    : "Today's chapter · Day \(day) of \(total)",
+                progress: Double(day - 1) / Double(max(total, 1))
+            )
         }
         .buttonStyle(PressableCardStyle())
         .accessibilityElement(children: .ignore)
@@ -69,110 +54,20 @@ struct ReadingPlanCard: View {
         .accessibilityHint("Opens the chapter")
     }
 
-    /// The Read tab's version: a card with a kicker, a serif title and the
-    /// plan's progress bar.
-    private func fullActiveLabel(_ plan: ReadingPlan, day: Int, total: Int, doneToday: Bool, reference: String) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            HStack(spacing: Theme.Spacing.m) {
-                RowIcon(symbol: doneToday ? "checkmark" : "book.pages",
-                        tint: doneToday ? FeatureTint.solved : FeatureTint.readingPlan)
-                VStack(alignment: .leading, spacing: 2) {
-                    // The count sits in the subtitle: as a kicker
-                    // "TODAY'S CHAPTER · DAY 12 OF 21" wrapped on a phone.
-                    Label("Today's chapter", systemImage: "calendar")
-                        .kicker()
-                    Text(reference)
-                        .font(.scripture(.title3, weight: .semibold))
-                        .foregroundStyle(.primary)
-                    Text(doneToday
-                         ? "Read today · Next: \(plan.book) \(day)"
-                         : "\(plan.title) · Day \(day) of \(total)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.forward")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
-            ProgressView(value: Double(day - 1), total: Double(total))
-                .tint(Theme.progressBar)
-        }
-        .cardRowPadding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .elevatedCard()
-    }
-
     private func completeCard(_ plan: ReadingPlan) -> some View {
         NavigationLink {
             ReadingPlansView()
         } label: {
-            if compact {
-                CoverRow(
-                    symbol: "checkmark.seal.fill",
-                    tint: FeatureTint.solved,
-                    title: "You read all of \(plan.book)",
-                    subtitle: "Choose another book to read through"
-                )
-            } else {
-            HStack(spacing: Theme.Spacing.m) {
-                RowIcon(symbol: "checkmark.seal.fill", tint: FeatureTint.solved)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Plan complete").kicker()
-                    Text("You read all of \(plan.book)")
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    Text("Choose another book to read through")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.forward")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
-            .cardRowPadding()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .elevatedCard()
-            }
+            CoverRow(
+                symbol: "checkmark.seal.fill",
+                tint: FeatureTint.solved,
+                title: "You read all of \(plan.book)",
+                subtitle: "Choose another book to read through"
+            )
         }
         .buttonStyle(PressableCardStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Plan complete. You read all of \(plan.book). Choose another book.")
-    }
-
-    private var inviteCard: some View {
-        NavigationLink {
-            ReadingPlansView()
-        } label: {
-            HStack(spacing: Theme.Spacing.m) {
-                Image(systemName: "book.pages")
-                    .font(.title2)
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 44, height: 44)
-                    .background(Theme.accent.opacity(0.14), in: .circle)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("A chapter a day").kicker()
-                    Text("Read through a book")
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    Text("One chapter each day, with today's waiting here.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.forward")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(Theme.Spacing.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .elevatedCard()
-        }
-        .buttonStyle(PressableCardStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("A chapter a day. Read through a book, one chapter each day.")
-        .accessibilityHint("Opens the list of reading plans")
     }
 }
 
@@ -198,7 +93,7 @@ struct ReadingPlansView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                Text("One chapter a day, with today's waiting on the Verses tab.")
+                Text("One chapter a day. Today's waits for you on Today.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, Theme.Spacing.xs)
@@ -267,59 +162,64 @@ struct ReadingPlansView: View {
         let total = max(chapterCount(plan), 1)
         let done = plans.progress?.readDays.count ?? 0
         let next = plans.nextDay ?? min(done + 1, total)
-        return VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                Text("Reading now").kicker()
+        return VStack(spacing: Theme.Spacing.l) {
+            VStack(spacing: Theme.Spacing.s) {
+                Text(plans.readToday ? "Read today" : "Day \(min(done + 1, total)) of \(total)")
+                    .font(.footnote.weight(.semibold))
+                    .monospacedDigit()
                 Text(plan.title)
-                    .font(.scripture(.title2, weight: .semibold))
+                    .font(.scripture(.title, weight: .bold))
                 Text(plan.blurb)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                CountSquares(filled: (0..<total).map { $0 < done }, ink: .white, empty: .white.opacity(0.34))
+                    .padding(.top, Theme.Spacing.s)
             }
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                ProgressView(value: Double(done), total: Double(total))
-                    .tint(Theme.progressBar)
-                Text("Day \(min(done + 1, total)) of \(total)")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-            }
-            Button {
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .padding(.top, Theme.Spacing.s)
+            Button(plans.readToday ? "Read ahead: \(plan.book) \(next)" : "Read \(plan.book) \(next)") {
                 analytics.log(.scriptureOpened(reference: "\(plan.book) \(next)", source: "read_plan"))
                 readingDay = next
-            } label: {
-                Label(plans.readToday ? "Read ahead · \(plan.book) \(next)" : "Read \(plan.book) \(next)",
-                      systemImage: "book")
             }
-            .buttonStyle(.pillProminent)
+            .buttonStyle(.pillOnColor)
         }
-        .padding(Theme.Spacing.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .elevatedCard()
+        .padding(Theme.Spacing.m)
+        .heroCard()
     }
 
     private func planCard(_ plan: ReadingPlan) -> some View {
         Button {
             choose(plan)
         } label: {
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                Text(plan.title)
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-                    .multilineTextAlignment(.leading)
-                Text(plan.blurb)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                HStack(spacing: Theme.Spacing.m) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(plan.title)
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                        Text(plan.blurb)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: Theme.Spacing.s)
-                Text(meta(plan))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    PlayCapsule("Start")
+                }
+                VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                    CountSquares(
+                        filled: Array(repeating: false, count: chapterCount(plan)),
+                        ink: .primary, empty: Color(.systemFill)
+                    )
+                    Text(meta(plan))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
             }
-            .padding(Theme.Spacing.l)
-            .frame(maxWidth: .infinity, minHeight: 120, alignment: .topLeading)
+            .padding(Theme.Spacing.m)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
             .elevatedCard()
             .contentShape(.rect)
         }

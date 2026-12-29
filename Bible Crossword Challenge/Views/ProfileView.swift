@@ -9,8 +9,11 @@
 //  Rebuilt to the design canvas on 2026-10-24: cards on the paper, like
 //  Today, in place of an inset-grouped List. Scripture leads — the verse
 //  being learned, books explored, verses learned — and the game's records
-//  follow. On day one the stats give way to one card that starts them: a
-//  row of four zeros was a scoreboard for a game not yet begun.
+//  follow.
+//
+//  The lead card is the Bible as a crossword that fills in, since 2026-12-29:
+//  the page was a list of grey symbols beside two tabs drawn with real boards.
+//  On day one the same card is empty, and its button starts filling it.
 //
 //  Settings live behind the gear in the toolbar (`SettingsView`), not at the
 //  foot of this screen. This tab is visited for the progress and settings
@@ -35,12 +38,14 @@ struct ProfileView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.analytics) private var analytics
     @Environment(\.openURL) private var openURL
-    /// Books reached through a solved puzzle, and the Journey to show, worked
-    /// out when the tab appears. A one-off fetch rather than a standing
+    @Environment(\.challengeService) private var challengeService
+    /// Where every book stands, the one to open next, and the Journey to show,
+    /// worked out when the tab appears. A one-off fetch rather than a standing
     /// `@Query`: the numbers only move when a puzzle is solved elsewhere, and
     /// a live query over every record on a tab that's built at launch was one
     /// more observer on the synced store for nothing.
-    @State private var booksExplored = 0
+    @State private var books: [BibleJourney.BookProgress] = []
+    @State private var nextBook: BibleCanon.Book?
     @State private var journey: QuestLine?
     @State private var journeyProgress: QuestProgress?
     /// The puzzle day one's card opens: Today's lead for a new player.
@@ -64,28 +69,16 @@ struct ProfileView: View {
             // You on the left of a wide window, what you've done on the
             // right: Today's columns. One 640pt column here sat off on its
             // own beside every other tab (iPhone Duo open, 2026-11-16).
-            CardColumns(alignment: .leading, spacing: 20) {
-                identityRow
-                memoryVerseCard
-                if isDayOne {
-                    firstSolveCard
-                } else {
-                    ProfileStatsRow(
-                        booksExplored: booksExplored,
-                        totalBooks: BibleCanon.books.count,
-                        versesLearned: memoryVerses.entries.count(where: \.isMastered),
-                        currentStreak: profile.currentStreak
-                    )
+            CardColumns(alignment: .leading, spacing: 28) {
+                VStack(alignment: .leading, spacing: 20) {
+                    identityRow
+                    booksPoster
                 }
+                memoryVerseSection
             } more: {
-                CardGroup(dividerInset: Theme.Spacing.m + CoverRow.coverSide + Theme.Spacing.m) {
-                    journeyRow
-                    badgesRow
-                    bibleRow
-                    leaderboardRow
-                }
+                badgesSection
                 challengesSection
-                reviewRow
+                moreSection
             }
             .background(Theme.background)
             .navigationTitle("Profile")
@@ -133,12 +126,10 @@ struct ProfileView: View {
 
     // MARK: - Identity
 
-    /// The initial on an ink disc, the name, and how long they've been here —
-    /// on the paper, as the page's heading rather than a row in a card.
-    /// Without a name it says only that, at a row's size: as the title, a
-    /// date was the largest words on the page (2026-12-23). "Add name" waits
-    /// for the first solve; on day one it read as a chore. A tap edits it
-    /// either way.
+    /// The initial on an ink disc, the name, and what they've solved, on the
+    /// paper as the page's heading rather than a row in a card. A tap edits
+    /// the name; the button that says so waits for the first solve, since on
+    /// day one it read as a chore.
     private var identityRow: some View {
         Button {
             // Starts empty for a player who never chose one, so they type a
@@ -146,33 +137,77 @@ struct ProfileView: View {
             draftName = chosenName ?? ""
             showRename = true
         } label: {
-            HStack(spacing: Theme.Spacing.m) {
+            // The button under the words at accessibility sizes, where a row
+            // can't hold both.
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Spacing.s))
+                : AnyLayout(HStackLayout(spacing: Theme.Spacing.m))
+            layout {
                 if !dynamicTypeSize.isAccessibilitySize {
                     Avatar(name: chosenName ?? "")
                 }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(chosenName ?? membershipLine)
+                    Text(identity.title)
                         .font(chosenName == nil ? .headline : .title2.weight(.bold))
-                        .foregroundStyle(Color.primary)
-                    if chosenName != nil {
-                        Text(membershipLine)
+                        .foregroundStyle(.primary)
+                    if let detail = identity.detail {
+                        Text(detail)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                    } else if !isDayOne {
-                        Text("Add name")
-                            .font(.subheadline)
-                            .foregroundStyle(Theme.accent)
                     }
                 }
-                Spacer(minLength: 0)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if chosenName == nil, !isDayOne {
+                    PlayCapsule("Add name")
+                }
             }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(chosenName.map { "\($0). \(membershipLine)" } ?? membershipLine)
+        .accessibilityLabel([identity.title, identity.detail].compactMap(\.self).joined(separator: ". "))
         .accessibilityHint(chosenName == nil ? "Adds your name" : "Edits your name")
         .accessibilityAddTraits(.isButton)
+    }
+
+    /// The name with what they've done under it. Without one, what they've
+    /// done leads: a date was the largest thing the page said about them.
+    private var identity: (title: String, detail: String?) {
+        let month = profile.createdAt.formatted(.dateTime.month(.abbreviated).year())
+        let count = profile.totalPuzzlesCompleted
+        let solved = "\(count) puzzle\(count == 1 ? "" : "s") solved"
+        // "Joined today" on the first day, where a month and year read like a
+        // long time.
+        let joined = Calendar.current.isDateInToday(profile.createdAt) ? "Joined today" : "Joined \(month)"
+        if let chosenName {
+            let line = isDayOne ? joined : solved
+            return (chosenName, store.isPremium ? "Premium · \(line)" : line)
+        }
+        if isDayOne { return (joined, store.isPremium ? "Premium" : nil) }
+        return (solved, store.isPremium ? "Premium" : "Since \(month)")
+    }
+
+    // MARK: - Books
+
+    /// One button either way, white on the page's one solid card: the puzzle
+    /// Today leads with until the first solve, then the next book.
+    private var booksPoster: some View {
+        BooksPoster(rows: books) {
+            if isDayOne, let firstPuzzle {
+                NavigationLink(value: firstPuzzle) {
+                    Label("Play your first puzzle", systemImage: "play.fill")
+                }
+                .buttonStyle(.pillOnColor)
+                .accessibilityIdentifier("profileFirstPuzzle")
+            } else if let nextBook {
+                NavigationLink("Explore \(nextBook.displayName)") {
+                    JourneyBookView(book: nextBook)
+                }
+                .buttonStyle(.pillOnColor)
+                .accessibilityIdentifier("profileNextBook")
+            }
+        }
     }
 
     // MARK: - Memory verse
@@ -189,177 +224,175 @@ struct ProfileView: View {
             }
     }
 
+    private var versesLearned: Int { memoryVerses.entries.count(where: \.isMastered) }
+
+    private var memoryVerseSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionTitle("Memory verse") {
+                // Every verse, learned and learning: the card goes straight to
+                // practising one. Before there are any, the card opens the
+                // same list, and one way in is enough.
+                if !memoryVerses.entries.isEmpty {
+                    NavigationLink(value: MemoryRoute(source: "profile_stat")) {
+                        sectionLink(versesLearned > 0 ? "\(versesLearned) learned" : "See all")
+                    }
+                    .accessibilityLabel(versesLearned > 0 ? "\(versesLearned) verses learned" : "All memory verses")
+                    .accessibilityIdentifier("profileVersesLearned")
+                }
+            }
+            memoryVerseCard
+        }
+    }
+
     /// The verse being learned, in serif on its own card, with the way to
-    /// practise it — or, with none chosen yet, the invitation in grey.
+    /// practise it, or with none chosen yet the invitation.
     @ViewBuilder
     private var memoryVerseCard: some View {
         if let entry = learningNow {
             NavigationLink(value: MemoryPracticeRoute(referenceKey: entry.referenceKey, source: "profile")) {
-                verseCardBody(
-                    kicker: "Learning now",
-                    quote: entry.verseText,
-                    isInvitation: false,
-                    reference: entry.reference,
-                    action: memoryVerses.isDue(entry) ? "Practice now" : "Practice"
-                )
+                verseCardBody(quote: entry.verseText, action: "Practice") {
+                    Text(entry.reference)
+                        .font(.subheadline.weight(.semibold))
+                    MasteryDots(level: entry.level)
+                }
             }
             .buttonStyle(PressableCardStyle())
             .accessibilityHint("Practises this verse")
         } else {
             NavigationLink(value: MemoryRoute(source: "profile")) {
-                verseCardBody(
-                    kicker: "Memory verse",
-                    quote: "Choose a verse to carry with you this week.",
-                    isInvitation: true,
-                    reference: hasOwnVerses
-                        ? "From the puzzles you've solved" : "Start with a well-known verse",
-                    action: "Choose"
-                )
+                verseCardBody(quote: "Choose a verse to carry with you this week.", action: "Choose") {
+                    Text(hasOwnVerses ? "From the puzzles you've solved" : "Start with a well-known verse")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
             .buttonStyle(PressableCardStyle())
         }
     }
 
-    private func verseCardBody(
-        kicker: String, quote: String, isInvitation: Bool, reference: String, action: String
+    private func verseCardBody<Words: View>(
+        quote: String, action: String, @ViewBuilder words: () -> Words
     ) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(kicker)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
+        let isLarge = dynamicTypeSize.isAccessibilitySize
+        let foot = isLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(spacing: Theme.Spacing.m))
+        return VStack(alignment: .leading, spacing: Theme.Spacing.m) {
             Text(quote)
                 .font(.scripture(.title2))
                 .tracking(-0.2)
-                .foregroundStyle(isInvitation ? Color.secondary : Color.primary)
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 4)
+                .lineLimit(isLarge ? nil : 4)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
-                Text(reference)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Spacer(minLength: Theme.Spacing.s)
-                Text(action)
-                    .font(.body)
-                    .foregroundStyle(Theme.accent)
+            foot {
+                VStack(alignment: .leading, spacing: 6) { words() }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                PlayCapsule(action)
             }
         }
+        .foregroundStyle(.primary)
+        .multilineTextAlignment(.leading)
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .elevatedCard(cornerRadius: Theme.featureCornerRadius)
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: - Day one
+    // MARK: - Badges
 
-    /// In place of the stats until the first solve: what the numbers will
-    /// be, and the way to start them. The same puzzle Today leads with: this
-    /// opened the full-size daily while Today offered a small, easy one.
-    private var firstSolveCard: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: "flame.fill")
-                .font(.title2)
-                .foregroundStyle(FeatureTint.streak)
-                .frame(width: CoverRow.coverSide, height: CoverRow.coverSide)
-                .background(FeatureTint.streak.opacity(0.14), in: .rect(cornerRadius: 12, style: .continuous))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Your first solve starts your streak")
-                    .font(.headline)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("Books explored and verses learned add up from there.")
+    private var badgesSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionTitle("Badges") {
+                Text("\(unlockedCount) of \(Achievements.all.count)")
                     .font(.subheadline)
+                    .monospacedDigit()
                     .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let firstPuzzle {
-                    NavigationLink(value: firstPuzzle) {
-                        Text("Play your first puzzle")
-                            .font(.body)
-                            .foregroundStyle(Theme.accent)
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, Theme.Spacing.xs)
-                    .accessibilityIdentifier("profileFirstPuzzle")
-                }
+                    // The card says it, with the rest.
+                    .accessibilityHidden(true)
             }
-            Spacer(minLength: 0)
+            NavigationLink {
+                AchievementsView(profile: profile, source: "profile")
+            } label: {
+                BadgeStrip(profile: profile)
+            }
+            .buttonStyle(PressableCardStyle())
+            .accessibilityHint("Opens every badge and its progress")
+            .accessibilityIdentifier("profileBadges")
         }
-        .padding(Theme.Spacing.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .elevatedCard()
     }
 
-    // MARK: - Journey, badges, leaderboard
+    // MARK: - Section titles
 
-    /// The Journey the player is on, or the first to begin — the same one
-    /// Today shows (`BeginnerPath.currentJourney`).
+    private func sectionTitle<Trailing: View>(
+        _ title: String, @ViewBuilder trailing: () -> Trailing
+    ) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
+            Text(title).sectionHeader()
+            Spacer(minLength: 0)
+            trailing()
+        }
+    }
+
+    /// A section's own link, tall enough for a thumb without pushing its
+    /// title and card apart.
+    private func sectionLink(_ title: String) -> some View {
+        Text(title)
+            .font(.body)
+            .foregroundStyle(Theme.accentText)
+            .padding(.vertical, 12)
+            .contentShape(.rect)
+            .padding(.vertical, -12)
+    }
+
+    // MARK: - More
+
+    /// The other places to go, each its own button.
+    private var moreSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("More").sectionHeader()
+            CardStack {
+                journeyRow
+                bibleRow
+                leaderboardRow
+                reviewRow
+            }
+        }
+    }
+
+    /// The Journey the player is on, or the first to begin, the same one
+    /// Today shows (`BeginnerPath.currentJourney`), with the board of the step
+    /// they're at.
     @ViewBuilder
     private var journeyRow: some View {
         if let journey, let progress = journeyProgress {
+            let steps = puzzleProvider.puzzles(in: journey)
+            let index = progress.currentIndex ?? 0
             NavigationLink(value: QuestRoute(quest: journey, source: .profile)) {
-                CoverRow(
-                    symbol: journey.coverSymbol,
-                    tint: FeatureTint.journey,
+                GameRow(
                     title: progress.solved == 0 ? "Start a Journey" : journey.title,
-                    // No bar (2026-11-04), as on Today: the subtitle says
-                    // "3 of 7 done", and the bar was the one heavy mark here.
-                    subtitle: journeySubtitle(journey, progress: progress)
+                    detail: progress.solved == 0
+                        ? "\(journey.title) · \(progress.total) steps" : QuestProgress.countLine(progress),
+                    board: steps.indices.contains(index) ? steps[index].grid : BoardTile.pieceByPiece,
+                    accent: journey.accent,
+                    trailing: .page
                 )
-                .cardRowPadding()
             }
             .buttonStyle(PressableCardStyle())
         }
-    }
-
-    private func journeySubtitle(_ journey: QuestLine, progress: QuestProgress) -> String {
-        if progress.solved == 0 { return "\(journey.title) · \(progress.total) steps" }
-        return QuestProgress.countLine(progress)
-    }
-
-    /// The badges, gold once there's one earned; before then, grey, naming
-    /// the first one and what it takes.
-    private var badgesRow: some View {
-        NavigationLink {
-            AchievementsView(profile: profile, source: "profile")
-        } label: {
-            CoverRow(
-                symbol: "star.fill",
-                tint: unlockedCount > 0 ? Theme.badgeRim : Color.secondary,
-                title: "Badges",
-                subtitle: badgesSubtitle
-            )
-            .cardRowPadding()
-        }
-        .buttonStyle(PressableCardStyle())
-        .accessibilityHint("Opens every badge and its progress")
-    }
-
-    private var badgesSubtitle: String {
-        let next = Achievements.next(for: profile)
-        guard unlockedCount > 0 else {
-            return next.map { "\($0.title) · \($0.detail)" } ?? "Solve puzzles to earn your first badge"
-        }
-        let earned = "\(unlockedCount) of \(Achievements.all.count)"
-        return next.map { "\(earned) · \($0.nextLine(for: profile))" } ?? "\(earned) earned"
     }
 
     /// The Bible: search, reading, plans and the books map. The last row of
     /// Today's "Keep going" until 2026-12-22.
     private var bibleRow: some View {
         NavigationLink(value: VersesRoute()) {
-            CoverRow(
-                symbol: "book",
-                tint: .secondary,
-                title: "Your Bible",
-                subtitle: "Read, search and reading plans"
-            )
-            .cardRowPadding()
+            moreRow("book", "Your Bible", "Read, search and reading plans")
         }
         .buttonStyle(PressableCardStyle())
         .accessibilityHint("Opens search, reading and reading plans")
         .accessibilityIdentifier("profileBible")
     }
 
-    /// The standing way back to this week's Mini leaderboard — the only other
+    /// The standing way back to this week's Mini leaderboard: the only other
     /// entry point is the post-solve completion screen. Hidden when the player
     /// isn't signed in to Game Center.
     @ViewBuilder
@@ -368,20 +401,12 @@ struct ProfileView: View {
             Button {
                 gameCenter.showWeeklyMiniLeaderboard()
             } label: {
-                CoverRow(
-                    symbol: "list.number",
-                    tint: FeatureTint.mini,
-                    title: "Weekly leaderboard",
-                    subtitle: "This week's fastest Mini times"
-                )
-                .cardRowPadding()
+                moreRow("list.number", "Weekly leaderboard", "This week's fastest Mini times")
             }
             .buttonStyle(PressableCardStyle())
             .accessibilityHint("Opens Game Center")
         }
     }
-
-    // MARK: - Review
 
     /// A standing "Write a review" link, for players who have solved at
     /// least one puzzle. The system prompt after a solve only collects
@@ -391,23 +416,23 @@ struct ProfileView: View {
     @ViewBuilder
     private var reviewRow: some View {
         if !isDayOne {
-            CardGroup {
-                Button {
-                    analytics.log(.reviewLinkTapped(source: "profile"))
-                    openURL(AppLinks.review)
-                } label: {
-                    CoverRow(
-                        symbol: "square.and.pencil",
-                        tint: Color.secondary,
-                        title: "Write a review",
-                        subtitle: "Help others find the app"
-                    )
-                    .cardRowPadding()
-                }
-                .buttonStyle(PressableCardStyle())
-                .accessibilityHint("Opens the App Store")
+            Button {
+                analytics.log(.reviewLinkTapped(source: "profile"))
+                openURL(AppLinks.review)
+            } label: {
+                moreRow("square.and.pencil", "Write a review", "Help others find the app")
             }
+            .buttonStyle(PressableCardStyle())
+            .accessibilityHint("Opens the App Store")
         }
+    }
+
+    /// `GameRow`'s own padding, so the two kinds of row share their edges.
+    private func moreRow(_ symbol: String, _ title: String, _ detail: String) -> some View {
+        CoverRow(symbol: symbol, tint: .secondary, title: title, subtitle: detail)
+            .padding(.horizontal, Theme.Spacing.m)
+            .padding(.vertical, 12)
+            .elevatedCard()
     }
 
     // MARK: - Challenges
@@ -420,9 +445,16 @@ struct ProfileView: View {
     private var challengesSection: some View {
         let recent = Array(challengeHistory.entries.prefix(3))
         if !recent.isEmpty {
-            VStack(alignment: .leading, spacing: Theme.Spacing.s + Theme.Spacing.xs) {
-                Text("Challenges").sectionHeader()
-                CardGroup {
+            VStack(alignment: .leading, spacing: 12) {
+                sectionTitle("Challenges") {
+                    Button {
+                        showChallengeHistory = true
+                    } label: {
+                        sectionLink("See all")
+                    }
+                    .buttonStyle(.plain)
+                }
+                CardStack {
                     // Every row leads to the same place — the full list is
                     // where replay and rematch live.
                     ForEach(recent) { entry in
@@ -430,22 +462,10 @@ struct ProfileView: View {
                             showChallengeHistory = true
                         } label: {
                             ChallengeHistoryRow(entry: entry)
+                                .elevatedCard()
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressableCardStyle())
                     }
-                    Button {
-                        showChallengeHistory = true
-                    } label: {
-                        Text(challengeHistory.entries.count > recent.count
-                             ? "See all \(challengeHistory.entries.count)"
-                             : "See all")
-                            .font(.body)
-                            .foregroundStyle(Theme.accent)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .cardRowPadding()
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
                 }
             }
         }
@@ -453,14 +473,20 @@ struct ProfileView: View {
 
     // MARK: - Data
 
-    /// Books explored, and the Journey to show: the first one not yet walked.
+    /// Every book, the next one, and the Journey to show: the first not walked.
     private func refreshProgress() {
         let records = (try? modelContext.fetch(FetchDescriptor<PuzzleRecord>())) ?? []
         let solved = Set(records.filter(\.isCompleted).map(\.puzzleID))
-        booksExplored = BibleJourney.booksTouched(
-            completedPuzzleIDs: solved, puzzles: puzzleProvider.allPuzzles
-        ).count
         let recordsByID = records.byPuzzleID
+        books = BibleJourney.progress(completedPuzzleIDs: solved, puzzles: puzzleProvider.allPuzzles)
+        nextBook = BibleJourney.next(in: books, toPlay: BibleJourney.booksToPlay(
+            provider: puzzleProvider, recordsByID: recordsByID,
+            access: PuzzleAccess(
+                provider: puzzleProvider, challengedIDs: challengeService.pendingPuzzleIDs,
+                dailyLimit: .current(provider: puzzleProvider, recordsByID: recordsByID)
+            ),
+            isPremium: store.isPremium
+        ))
         journey = BeginnerPath.currentJourney(
             provider: puzzleProvider, recordsByID: recordsByID,
             totalCompleted: profile.totalPuzzlesCompleted
@@ -484,127 +510,12 @@ struct ProfileView: View {
         return trimmed
     }
 
-    /// Premium status when there is some, otherwise how long they've been
-    /// here — "Joined today" on the first day, where a month and year read
-    /// like a long time.
-    private var membershipLine: String {
-        if store.isPremium { return "Premium member" }
-        if Calendar.current.isDateInToday(profile.createdAt) { return "Joined today" }
-        return "Solving since \(profile.createdAt.formatted(.dateTime.month(.wide).year()))"
-    }
-
     private func commitRename() {
         let trimmed = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         // The challenge prompt's cap: the name rides in challenge links and on
         // family boards, and only this door let a longer one through.
         profile.username = String(trimmed.prefix(20))
-    }
-}
-
-// MARK: - Stats
-
-/// Three numbers about Scripture, on one card: books explored out of the 66,
-/// verses learned, and the day streak (2026-10-24, design canvas). "Solved"
-/// and "Best streak" left: Profile says how far into Scripture a player has
-/// come, and the completion screen keeps the game's records. Plain values
-/// only, so SwiftUI can skip it when unrelated state changes.
-private struct ProfileStatsRow: View {
-    let booksExplored: Int
-    let totalBooks: Int
-    let versesLearned: Int
-    let currentStreak: Int
-
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        // Rows at accessibility sizes: in thirds of the width the labels
-        // broke in two, a chevron fell onto a line of its own, and the three
-        // numbers no longer lined up. AnyLayout keeps identity across the swap.
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: Theme.Spacing.m))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
-        layout {
-            // The two numbers with somewhere to go, marked by a chevron. The
-            // map of books had one door, on the Read screen, and was opened 0
-            // times in the 30 days to 2026-11-24.
-            NavigationLink {
-                JourneyView(source: "profile")
-            } label: {
-                stat("\(booksExplored)", of: "/\(totalBooks)", "Books explored", opens: true)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Shows the books of the Bible you have solved in")
-            .accessibilityIdentifier("profileBooksExplored")
-            Divider()
-            // Every verse, learned and learning: once one is on the go, the
-            // card above goes straight to practising it (2026-12-23).
-            NavigationLink(value: MemoryRoute(source: "profile_stat")) {
-                stat("\(versesLearned)", "Verses learned", opens: true)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Shows all your memory verses")
-            .accessibilityIdentifier("profileVersesLearned")
-            Divider()
-            stat("\(currentStreak)", "Day streak")
-        }
-        .padding(.vertical, Theme.Spacing.m)
-        .frame(maxWidth: .infinity)
-        .elevatedCard()
-    }
-
-    private func stat(_ value: String, of total: String = "", _ label: String, opens: Bool = false) -> some View {
-        Group {
-            if typeSize.isAccessibilitySize {
-                HStack(spacing: Theme.Spacing.s) {
-                    Text(label)
-                        .font(.body)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: Theme.Spacing.s)
-                    number(value, of: total)
-                    // Kept, unseen, on the row that opens nothing, so the
-                    // numbers share one right edge.
-                    chevron
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .opacity(opens ? 1 : 0)
-                }
-                .padding(.horizontal, Theme.Spacing.m)
-            } else {
-                VStack(spacing: 2) {
-                    number(value, of: total)
-                    // A no-break space: a label that wraps takes its chevron
-                    // with it.
-                    (opens
-                        ? Text(label) + Text("\u{00A0}") + Text(chevron).fontWeight(.semibold).foregroundStyle(.tertiary)
-                        : Text(label))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, Theme.Spacing.xs)
-            }
-        }
-        .contentShape(.rect)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityValue(total.isEmpty ? value : "\(value) of \(total.dropFirst())")
-    }
-
-    private var chevron: Image { Image(systemName: "chevron.forward") }
-
-    private func number(_ value: String, of total: String) -> some View {
-        (Text(value)
-            + Text(total)
-                .font(.system(.headline, design: .rounded, weight: .semibold))
-                .foregroundStyle(.secondary))
-            .font(.system(.title, design: .rounded, weight: .bold))
-            .monospacedDigit()
-            .contentTransition(.numericText())
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
     }
 }
 

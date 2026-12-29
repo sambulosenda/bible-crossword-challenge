@@ -42,7 +42,7 @@ struct WidgetClueTests {
         }
     }
 
-    /// Solving shows the verse of the day, the one Today's header shows.
+    /// Solving shows the verse of the day.
     @Test func clueUnlocksTheVerseOfTheDay() throws {
         for offset in 0..<30 {
             let date = day(offset)
@@ -98,6 +98,25 @@ struct WidgetClueTests {
         #expect(!WidgetBridge.fitsWidget(clue("With 12 Down, a prophet", "ELIJAH")))
         #expect(!WidgetBridge.fitsWidget(clue("Two words", "RED SEA")))
         #expect(!WidgetBridge.fitsWidget(clue(String(repeating: "x", count: 71), "LAMB")))
+    }
+
+    /// The widget draws the day's board, so shared storage holds its shape
+    /// and never the answers.
+    @Test func publishedBoardsHoldNoLetters() throws {
+        #expect(WidgetBridge.boardShape([".....", "..AB.", "..C..", "....."]) == ["##", "#."])
+
+        let provider = PuzzleProvider.shared
+        let boards = WidgetBridge.boards(from: day(0), provider: provider, calendar: .current)
+        #expect(boards.count == WidgetBridge.verseDays)
+        let first = try #require(boards.first)
+        #expect(first["dailyTitle"] as? String == provider.dailyPuzzle(for: day(0))?.title)
+        for board in boards {
+            for key in ["dailyRows", "miniRows"] {
+                let rows = try #require(board[key] as? [String])
+                #expect(rows.joined().contains("#"))
+                #expect(rows.joined().allSatisfy { $0 == "#" || $0 == "." })
+            }
+        }
     }
 
     @Test func queuedWidgetEventsAreLoggedOnceWithTheirLateness() {

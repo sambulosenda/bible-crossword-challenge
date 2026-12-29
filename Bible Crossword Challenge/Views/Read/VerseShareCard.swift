@@ -2,10 +2,11 @@
 //  VerseShareCard.swift
 //  Bible Crossword Challenge
 //
-//  A verse as a shareable image, from the reader's long-press. The
-//  completion screen's `ShareCardView` is a scorecard — time, streak, grid —
-//  and none of that belongs on a verse someone wants to send to a friend.
-//  Same canvas and palette, so the two read as one app.
+//  A verse as a shareable image, from the reader's long-press. The brand blue
+//  and white of the app's own verse cards since 2026-12-29: it was a navy
+//  gradient with gold, which matched nothing the friend would find on
+//  installing. Fixed colours and sizes, so the picture is the same whatever
+//  the sender's settings.
 //
 
 import SwiftUI
@@ -14,55 +15,46 @@ struct VerseShareCard: View {
     let verse: String
     let reference: String
 
-    private static let size = CGSize(width: 340, height: 490)
-    private let ink = Color.white
-    private let gold = Color(red: 0.99, green: 0.82, blue: 0.36)
-    private let cream = Color(red: 0.94, green: 0.93, blue: 0.88)
+    private static let size = CGSize(width: 340, height: 425)
 
     var body: some View {
-        VStack(spacing: 24) {
-            Text("BIBLE CROSSWORD")
-                .font(.caption.weight(.bold))
-                .tracking(2)
-                .foregroundStyle(ink.opacity(0.85))
-
+        VStack(spacing: 0) {
             Spacer(minLength: 0)
 
-            VStack(spacing: 14) {
-                Text("“\(verse)”")
-                    .font(.system(size: 22, design: .serif))
-                    .foregroundStyle(cream)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(5)
-                    .lineLimit(10)
-                    .minimumScaleFactor(0.6)
+            VStack(spacing: 18) {
+                Text(verse)
+                    .font(.system(size: 30, weight: .semibold, design: .serif))
+                    .lineSpacing(6)
+                    .lineLimit(11)
+                    .minimumScaleFactor(0.5)
                 Text(reference)
-                    .font(.headline)
-                    .foregroundStyle(gold)
+                    .font(.system(size: 18, weight: .semibold))
             }
+            .multilineTextAlignment(.center)
 
-            Spacer(minLength: 0)
+            Spacer(minLength: 24)
 
-            VStack(spacing: 4) {
-                Text("Read the Bible, one clue at a time")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(ink.opacity(0.7))
-                Text(ShareConfig.siteName)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(gold.opacity(0.9))
+            HStack(spacing: 10) {
+                mark
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Bible Crossword")
+                        .font(.system(size: 14, weight: .semibold))
+                    Text(ShareConfig.siteName)
+                        .font(.system(size: 12, weight: .medium))
+                }
             }
         }
+        .foregroundStyle(.white)
         .padding(28)
         .frame(width: Self.size.width, height: Self.size.height)
-        .background(
-            LinearGradient(
-                colors: [
-                    Color(red: 0.11, green: 0.13, blue: 0.34),
-                    Color(red: 0.23, green: 0.27, blue: 0.60),
-                ],
-                startPoint: .top, endPoint: .bottom
-            )
-        )
+        .background(Color(red: 0x0A / 255, green: 0x6C / 255, blue: 0xD6 / 255))
+        .environment(\.dynamicTypeSize, .large)
+    }
+
+    /// A few squares of a board: what the app is, without a word for it.
+    private var mark: some View {
+        GridThumbnail(grid: ["..A..", "AAAAA", "..A.A", "..AAA", "....A"], tint: .white, gap: 1, cropsToContent: true)
+            .frame(width: 32, height: 32)
     }
 }
 

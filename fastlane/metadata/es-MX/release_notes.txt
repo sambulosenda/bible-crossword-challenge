@@ -1,8 +1,8 @@
 Thanks for playing Bible Crossword Challenge!
 
-• A calmer Today: watch your crossword fill in as you solve, see when your Daily and Mini are both done, and find the extra games on their own page
-• Easier to start: if you get stuck on your very first puzzle, we add a letter to help
-• Journeys go at your own pace, pick up where you left off, and the Life of David now follows his story in order
-• Profile shows how close you are to your next badge and opens the verses you've learned
-• A simpler Premium page
+• A new look: Today opens on a big board that shows your own letters, and packs and journeys open on boards of their own
+• Your Profile is now a crossword of all 66 books of the Bible, with a square filled for each book you solve a puzzle from
+• Clearer clues in 15 of our toughest puzzles, and almost every one of those clues now has a verse to help
+• No more streaks to keep up. Play when you like
+• Results, hints and settings are simpler too
 • Small fixes and polish

@@ -44,11 +44,14 @@ enum PaywallSource: String, CaseIterable, Hashable, Identifiable {
     case completionOffer = "completion_offer"
     /// The upgrade card on Today.
     case homeCard = "home_card"
+    /// Not opened since 2026-12-29, when the streak left Today; kept so old
+    /// events still have a name.
     /// The same card once the player has a streak of a week or more, when it
     /// speaks to the habit instead of the catalogue. Its own label so the
     /// streak copy can be judged against the plain card.
     case streakCard = "streak_card"
-    /// The line under the streak in the sheet the flame opens: Premium's
+    /// Not opened since 2026-12-29 either.
+    /// The line under the streak in the sheet the flame opened: Premium's
     /// weekly freeze, offered where the freezes are counted.
     case streakFreeze = "streak_freeze"
     /// The upsell card on the profile screen.
@@ -58,6 +61,9 @@ enum PaywallSource: String, CaseIterable, Hashable, Identifiable {
     /// A locked day, or the offer row, on the calendar of past puzzles.
     /// Its own label so the calendar reads apart from the Library list.
     case pastPuzzles = "past_puzzles"
+    /// The day's big crossword once the seven free ones are solved: on Today,
+    /// and named on the results screen. See `DailyLimit`.
+    case dailyLimit = "daily_limit"
     /// A premium collection the player opened but can't play.
     case packLocked = "pack_locked"
     /// Finishing a puzzle inside a pack whose remainder is locked.
@@ -77,12 +83,41 @@ enum PaywallSource: String, CaseIterable, Hashable, Identifiable {
     /// The one re-offer a player gets after backing out of Apple's sheet.
     /// See `TrialReoffer`.
     case trialAbandon = "trial_abandon"
-    /// Onboarding's own premium page. It never presents `PaywallView` — the
-    /// page builds `PremiumOfferView` itself and picks its own promise — but
+    /// The first run's own premium page (`FirstRunAsksView`). It never
+    /// presents `PaywallView` — the page builds `PremiumOfferView` itself and picks its own promise — but
     /// it shares the label so both surfaces land in one funnel.
     case onboarding
 
-    /// The promise this entry point opens with.
+    /// What this entry point is after, in words "free for 7 days" can follow.
+    /// With a trial to offer, the page's headline is this and the trial.
+    ///
+    /// Since 2026-12-29. Of 239 new players shown the page in 2.27–2.29, 11%
+    /// touched the button and the rest left after about five seconds, under a
+    /// headline that never said the first week is free. The two doors that did
+    /// say it were tapped by 9 of 29. Each fits a 375pt phone's line at
+    /// `.largeTitle` with its comma; check any rewrite on screen.
+    ///
+    /// Exhaustive for the reason `headline` is.
+    var offer: String {
+        switch self {
+        case .hintLimit, .hintLimitCard, .hintSheet: "Unlimited hints"
+        // The card they tapped is headed "Next puzzle", or "Next Journey".
+        case .completionOffer: "Your next puzzle"
+        case .pathGraduation: "Your next Journey"
+        case .pastPuzzles, .archive: "Every past puzzle"
+        case .dailyLimit: "Every daily puzzle"
+        case .packLocked, .packCompletion: "The whole pack"
+        case .questLocked: "The whole Journey"
+        case .weeklyDrop: "Every new puzzle"
+        case .print: "Print any puzzle"
+        // No wall behind them, or one that is the whole catalogue.
+        case .homeCard, .streakCard, .streakFreeze, .profile, .journey, .trialAbandon, .onboarding:
+            "Every Bible puzzle"
+        }
+    }
+
+    /// The promise this entry point opens with when there is no trial to name:
+    /// one already used, or a plan without one.
     ///
     /// Someone who just hit a hint wall and someone browsing from their profile
     /// are asking different questions, and `source` is already threaded through
@@ -94,10 +129,8 @@ enum PaywallSource: String, CaseIterable, Hashable, Identifiable {
     /// chosen rather than inherited: as a fallback it silently absorbed four
     /// entry points that each had something specific to say.
     ///
-    /// Two of these are refined at the point of use, where the screen knows
-    /// something this type can't — the season a pack is leaving in, and the
-    /// length of the trial a player walked away from. See
-    /// `PaywallView.headlineText`.
+    /// Refined where the screen knows something this type can't: the season a
+    /// pack is leaving in. See `PaywallSheetCopy.headline(for:)`.
     var headline: String {
         switch self {
         case .hintLimit, .hintLimitCard, .hintSheet:
@@ -114,17 +147,18 @@ enum PaywallSource: String, CaseIterable, Hashable, Identifiable {
             // surface that sells the weekly freeze.
             return "You've made it a habit.\nHere's the rest of it."
         case .streakFreeze:
-            // The perk, as what it does for them. True as of 2026-11-24:
-            // Premium adds a freeze each week (`Streaks.refillPremiumFreeze`).
-            return "Miss a day.\nKeep your streak."
+            // No longer opened. Same promise as Today's Premium row.
+            return "Make it part of the morning."
         case .archive:
             return PremiumCopy.archive
         case .pastPuzzles:
             // The wall is a day they can see and can't open.
             return "Every day's puzzle\nis still here."
+        case .dailyLimit:
+            return "The full puzzle,\nevery day."
         case .packLocked:
             // The evergreen line. A seasonal pack states its own constraint —
-            // see `PaywallView.headlineText`.
+            // see `PaywallSheetCopy.headline(for:)`.
             return "The packs are waiting."
         case .packCompletion:
             return "The rest of the pack is waiting."

@@ -266,6 +266,10 @@ final class StoreService {
             }
             #endif
             products = ordered
+            #if DEBUG
+            // The page when the App Store can't be reached.
+            if ProcessInfo.processInfo.arguments.contains("-uiNoProducts") { products = [] }
+            #endif
             productsLoadFailed = products.isEmpty
         } catch {
             // Keep any previously loaded products; only flag failure when the
@@ -326,10 +330,7 @@ final class StoreService {
                 // minutes. Other instant cancels are only logged until the
                 // data names their cause.
                 if !canPay && elapsedMs < Self.instantCancelMs {
-                    purchaseNotice = PurchaseNotice(
-                        title: "Purchases Are Turned Off",
-                        message: "This device isn't allowed to make purchases. You can change this in Settings › Screen Time › Content & Privacy Restrictions."
-                    )
+                    purchaseNotice = .purchasesOff
                 }
                 if offersTrial { recordTrialAbandon(product.id, source: source) }
                 return .cancelled
@@ -346,9 +347,10 @@ final class StoreService {
             // `isPremium` can still be false if the entitlement didn't land
             // (a revoked or superseded transaction), so report the failure
             // rather than claiming a sale.
-            return isPremium
-                ? .purchased(isTrial: isTrial)
-                : .failed(reason: "entitlement_not_granted")
+            guard isPremium else {
+                return failed(product, source: source, reason: "entitlement_not_granted", detail: "none", startedAt: startedAt)
+            }
+            return .purchased(isTrial: isTrial)
         } catch ErrorCode.paymentPendingError {
             // Ask to Buy / deferred payment — without this the player sees
             // the button reset and assumes the purchase silently failed.
@@ -361,15 +363,33 @@ final class StoreService {
             return .pending
         } catch {
             pendingSource = nil
-            purchaseNotice = PurchaseNotice(
-                title: "Purchase Failed",
-                message: "The purchase didn't go through — you haven't been charged. Please try again.\n\n\(error.localizedDescription)"
-            )
             #if DEBUG
             print("⚠️ RevenueCat: purchase failed — \(error)")
             #endif
-            return .failed(reason: Self.failureSlug(for: error))
+            let reason = Self.failureSlug(for: error)
+            purchaseNotice = PurchaseFailure.notice(reason: reason)
+            return failed(product, source: source, reason: reason, detail: PurchaseFailure.detail(for: error), startedAt: startedAt)
         }
+    }
+
+    /// Logs the failure here, as cancels are, so every screen that can buy
+    /// reports it the same way, and keeps the trial on offer when it was the
+    /// store that failed rather than the player who changed their mind.
+    private func failed(
+        _ product: Product, source: String, reason: String, detail: String, startedAt: Date
+    ) -> PurchaseOutcome {
+        analytics.log(.purchaseFailed(
+            plan: Self.planName(for: product.id),
+            source: source,
+            reason: reason,
+            detail: detail,
+            elapsedMs: Int(Date().timeIntervalSince(startedAt) * 1000),
+            canMakePayments: AppStore.canMakePayments
+        ))
+        if introOffer(for: product) != nil, PurchaseFailure.keepsTrialOffer(reason: reason) {
+            keepTrialOffer(product.id)
+        }
+        return .failed(reason: reason)
     }
 
     /// A stable, low-cardinality label for a purchase failure. Never the raw
@@ -492,6 +512,12 @@ final class StoreService {
     /// second "no", and it is final until intent shows up somewhere else.
     private func recordTrialAbandon(_ productID: String, source: String) {
         guard source != TrialReoffer.source.rawValue else { return }
+        keepTrialOffer(productID)
+    }
+
+    /// A store error, unlike a cancel, is kept even when it came from the
+    /// re-offer: the player said yes and the store didn't answer.
+    private func keepTrialOffer(_ productID: String) {
         let defaults = UserDefaults.standard
         defaults.set(Date().timeIntervalSinceReferenceDate, forKey: Self.trialAbandonedAtKey)
         defaults.set(productID, forKey: Self.trialAbandonedPlanKey)

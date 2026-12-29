@@ -1384,89 +1384,107 @@
     "id": "daily-027",
     "title": "The Walls of Jericho",
     "theme": "Joshua and the fall of Jericho",
-    "difficulty": "easy",
+    "difficulty": "medium",
     "verse": "So when the rams’ horns sounded, the people shouted. When they heard the blast of the horn, the people gave a great shout, and the wall collapsed. Then all the people charged straight into the city and captured it.",
     "reference": "Joshua 6:20",
     "words": [
       {
         "answer": "JERICHO",
-        "clue": "Walled city captured by Israel"
+        "clue": "The first place Israel conquered in Canaan",
+        "reference": "Joshua 6:2"
       },
       {
         "answer": "JOSHUA",
-        "clue": "Leader who succeeded Moses"
+        "clue": "He led Israel after Moses died",
+        "reference": "Joshua 1:1"
       },
       {
         "answer": "WALL",
-        "clue": "Barrier that fell down flat"
+        "clue": "Stone barrier around a town; this one collapsed",
+        "reference": "Joshua 6:20"
       },
       {
         "answer": "TRUMPET",
-        "clue": "Horn the priests blew before the city"
+        "clue": "Loud brass instrument, like a bugle"
       },
       {
         "answer": "SHOUT",
-        "clue": "Great cry that brought the walls down"
+        "clue": "Yell as loudly as you can",
+        "reference": "Joshua 6:20"
       },
       {
         "answer": "PRIESTS",
-        "clue": "They carried the ark and blew the horns"
+        "clue": "Aaron and his sons were the first of these",
+        "reference": "Joshua 6:4"
       },
       {
         "answer": "ARK",
-        "clue": "Sacred chest carried around the city"
+        "clue": "Gold chest that held the Ten Commandments",
+        "reference": "Joshua 6:6"
       },
       {
         "answer": "SEVEN",
-        "clue": "Number of times they marched on the last day"
+        "clue": "How many times they went around on the last day",
+        "reference": "Joshua 6:15"
       },
       {
         "answer": "RAHAB",
-        "clue": "Woman who hid the spies and was spared"
+        "clue": "Woman who hid two men on her roof",
+        "reference": "Joshua 2:6"
       },
       {
         "answer": "SPIES",
-        "clue": "Two men sent to view the land"
+        "clue": "Two men sent to look over the land in secret",
+        "reference": "Joshua 2:1"
       },
       {
         "answer": "MARCH",
-        "clue": "To walk around the city once each day"
+        "clue": "Walk in step, like soldiers",
+        "reference": "Joshua 6:3"
       },
       {
         "answer": "CITY",
-        "clue": "The fortified town that was taken"
+        "clue": "A very large town",
+        "reference": "Joshua 6:3"
       },
       {
         "answer": "HORN",
-        "clue": "Ram's instrument sounded by the priests"
+        "clue": "One of two on a bull's head",
+        "reference": "Joshua 6:5"
       },
       {
         "answer": "CORD",
-        "clue": "Scarlet line hung from Rahab's window"
+        "clue": "A thin rope; this one hung from a window",
+        "reference": "Joshua 2:18"
       },
       {
         "answer": "FELL",
-        "clue": "What the great barrier did at the shout"
+        "clue": "Dropped to the ground",
+        "reference": "Hebrews 11:30"
       },
       {
         "answer": "RAM",
-        "clue": "Animal whose horn made the trumpets"
+        "clue": "A male sheep",
+        "reference": "Joshua 6:5"
       },
       {
         "answer": "SCARLET",
-        "clue": "Color of the thread that saved a household"
+        "clue": "A bright red color",
+        "reference": "Joshua 2:18"
       },
       {
         "answer": "CIRCLE",
-        "clue": "To go around the city, what they did each day"
+        "clue": "To go all the way around something",
+        "reference": "Joshua 6:3"
       },
       {
         "answer": "DAYS",
-        "clue": "Six of these they marched once each around the city"
+        "clue": "Monday and Tuesday are two of them",
+        "reference": "Joshua 6:3"
       },
       {
         "answer": "FLAT",
-        "clue": "How the wall lay after it came down"
+        "clue": "As level as a pancake"
       }
     ],
     "keep": true,
@@ -2853,19 +2871,23 @@
     "words": [
       {
         "answer": "ESTHER",
-        "clue": "Jewish queen who saved her people"
+        "clue": "Orphan girl this Bible book is named after",
+        "reference": "Esther 2:7"
       },
       {
         "answer": "MORDECAI",
-        "clue": "Cousin who raised the orphaned heroine"
+        "clue": "Cousin who raised the orphan girl as his daughter",
+        "reference": "Esther 2:7"
       },
       {
         "answer": "HAMAN",
-        "clue": "Wicked official who plotted genocide"
+        "clue": "The villain who plotted to kill God's people",
+        "reference": "Esther 7:6"
       },
       {
         "answer": "QUEEN",
-        "clue": "Royal title bestowed on the heroine"
+        "clue": "The wife of a king",
+        "reference": "Esther 2:17"
       },
       {
         "answer": "KING",
@@ -2873,63 +2895,77 @@
       },
       {
         "answer": "PERSIA",
-        "clue": "Empire over which Ahasuerus reigned"
+        "clue": "The king's empire, now called Iran",
+        "reference": "Esther 1:19"
       },
       {
         "answer": "SHUSHAN",
-        "clue": "Palace city of the king"
+        "clue": "The king's city, called Susa in newer Bibles",
+        "reference": "Esther 1:2"
       },
       {
         "answer": "VASHTI",
-        "clue": "Queen deposed before the heroine's rise"
+        "clue": "The king's first wife, sent away for refusing him",
+        "reference": "Esther 1:12"
       },
       {
         "answer": "BANQUET",
-        "clue": "Feast the heroine prepared for the king and Haman"
+        "clue": "A grand dinner, given for the king and the villain",
+        "reference": "Esther 5:4"
       },
       {
         "answer": "FAST",
-        "clue": "Three-day abstaining the heroine called for"
+        "clue": "Go without food; here, for three days",
+        "reference": "Esther 4:16"
       },
       {
         "answer": "GALLOWS",
-        "clue": "High structure Haman built, then died upon"
+        "clue": "Tall wooden frame for a hanging",
+        "reference": "Esther 5:14"
       },
       {
         "answer": "SCEPTRE",
-        "clue": "Golden rod the king extended to spare her"
+        "clue": "The king's gold rod, in British spelling",
+        "reference": "Esther 5:2"
       },
       {
         "answer": "LOT",
-        "clue": "Pur, cast to choose the day of slaughter"
+        "clue": "Something cast, like dice, to choose the day",
+        "reference": "Esther 3:7"
       },
       {
         "answer": "PURIM",
-        "clue": "Feast remembering the deliverance"
+        "clue": "Feast that celebrates this story every year",
+        "reference": "Esther 9:26"
       },
       {
         "answer": "DECREE",
-        "clue": "Royal edict against the Jews"
+        "clue": "An official order from a king",
+        "reference": "Esther 4:8"
       },
       {
         "answer": "RING",
-        "clue": "Signet given to seal the laws"
+        "clue": "Jewelry the king used to seal his orders",
+        "reference": "Esther 8:8"
       },
       {
         "answer": "JEWS",
-        "clue": "People marked for destruction yet saved"
+        "clue": "God's people, marked for death in this story",
+        "reference": "Esther 3:13"
       },
       {
         "answer": "RESCUE",
-        "clue": "What the heroine accomplished for her nation"
+        "clue": "To save from danger"
       },
       {
         "answer": "PETITION",
-        "clue": "Request made to the king for her people"
+        "clue": "A formal request made to a ruler",
+        "reference": "Esther 5:6"
       },
       {
         "answer": "HONOR",
-        "clue": "What the king wished to bestow on Mordecai"
+        "clue": "Great respect, shown with a robe and the king's horse",
+        "reference": "Esther 6:11"
       }
     ],
     "keep": true,
@@ -2947,94 +2983,97 @@
     "words": [
       {
         "answer": "NEHEMIAH",
-        "clue": "Cupbearer who led the rebuilding of the wall",
+        "clue": "The man this Bible book is named after",
         "reference": "Nehemiah 1:1"
       },
       {
         "answer": "WALL",
-        "clue": "Defensive barrier around the holy city",
-        "reference": "Nehemiah 2:13"
+        "clue": "It took fifty-two days to rebuild around Jerusalem",
+        "reference": "Nehemiah 6:15"
       },
       {
         "answer": "GATE",
-        "clue": "Entryway set into the rampart, hung with doors",
+        "clue": "A door in a fence",
         "reference": "Nehemiah 2:13"
       },
       {
         "answer": "RUIN",
-        "clue": "Broken-down state of the city before repair",
+        "clue": "What is left when a building falls to pieces",
         "reference": "Nehemiah 2:17"
       },
       {
         "answer": "PERSIA",
-        "clue": "Empire ruling Judah in Nehemiah's day",
-        "reference": "Nehemiah 12:22"
+        "clue": "Empire now called Iran",
+        "reference": "Ezra 1:1"
       },
       {
         "answer": "SHUSHAN",
-        "clue": "Palace city where Nehemiah first heard the news"
+        "clue": "The king's city, called Susa in newer Bibles",
+        "reference": "Nehemiah 1:1"
       },
       {
         "answer": "CUPBEARER",
-        "clue": "Nehemiah's royal office, tasting the king's drink",
+        "clue": "Servant who served the king his wine",
         "reference": "Nehemiah 1:11"
       },
       {
         "answer": "MORTAR",
-        "clue": "Paste binding bricks and stones together",
-        "reference": "Genesis 11:3"
+        "clue": "The paste between bricks",
+        "reference": "Exodus 1:14"
       },
       {
         "answer": "TIMBER",
-        "clue": "Wood requested for the gates and beams",
+        "clue": "Wood cut for building",
         "reference": "Nehemiah 2:8"
       },
       {
         "answer": "RUBBISH",
-        "clue": "Heaps of debris that hindered the builders"
+        "clue": "Trash; the King James word for the broken stones in the way",
+        "reference": "Nehemiah 4:10"
       },
       {
         "answer": "ENEMIES",
-        "clue": "Foes who mocked and opposed the work",
+        "clue": "The opposite of friends",
         "reference": "Nehemiah 4:11"
       },
       {
         "answer": "SANBALLAT",
-        "clue": "Horonite adversary who scorned the project",
-        "reference": "Nehemiah 2:19"
+        "clue": "Chief troublemaker, furious about the building work",
+        "reference": "Nehemiah 4:1"
       },
       {
         "answer": "TOBIAH",
-        "clue": "Ammonite official allied against the builders",
-        "reference": "Nehemiah 2:19"
+        "clue": "He joked that a fox could knock the stones down",
+        "reference": "Nehemiah 4:3"
       },
       {
         "answer": "PRAYER",
-        "clue": "Nehemiah's frequent turning to God in petition",
+        "clue": "Words spoken to God",
         "reference": "Nehemiah 1:6"
       },
       {
         "answer": "TROWEL",
-        "clue": "Mason's hand tool for spreading mortar"
+        "clue": "Small hand tool for spreading cement"
       },
       {
         "answer": "SWORD",
-        "clue": "Weapon builders kept girded while they worked",
+        "clue": "Long blade each builder wore while working",
         "reference": "Nehemiah 4:18"
       },
       {
         "answer": "EZRA",
-        "clue": "Scribe who read the law to the people",
-        "reference": "Nehemiah 8:3"
+        "clue": "Scribe whose Bible book comes just before this one",
+        "reference": "Nehemiah 8:1"
       },
       {
         "answer": "JUDAH",
-        "clue": "Southern kingdom whose capital was restored",
-        "reference": "Nehemiah 1:2"
+        "clue": "Jerusalem's land; also David's tribe",
+        "reference": "Nehemiah 2:5"
       },
       {
         "answer": "TEARS",
-        "clue": "Nehemiah's weeping response to Jerusalem's plight"
+        "clue": "They fall when you cry",
+        "reference": "Nehemiah 1:4"
       }
     ]
   },
@@ -5808,83 +5847,103 @@
     "words": [
       {
         "answer": "HEAVEN",
-        "clue": "Where He was received above"
+        "clue": "God's home, where Jesus went",
+        "reference": "Acts 1:11"
       },
       {
         "answer": "CLOUD",
-        "clue": "It received Him out of their sight"
+        "clue": "Rain falls from one; this one hid Jesus from sight",
+        "reference": "Acts 1:9"
       },
       {
         "answer": "OLIVET",
-        "clue": "Mount from which He was taken up"
+        "clue": "King James name for the hill where Jesus went up",
+        "reference": "Acts 1:12"
       },
       {
         "answer": "BLESS",
-        "clue": "What He did to them with lifted hands"
+        "clue": "\"God ___ you,\" people say after a sneeze",
+        "reference": "Luke 24:50"
       },
       {
         "answer": "HANDS",
-        "clue": "Lifted up as He blessed the disciples"
+        "clue": "You clap with these; Jesus lifted His",
+        "reference": "Luke 24:50"
       },
       {
         "answer": "WHITE",
-        "clue": "Color of the two men's apparel"
+        "clue": "The color of snow, and of the two men's clothes",
+        "reference": "Acts 1:10"
       },
       {
         "answer": "ANGELS",
-        "clue": "Two messengers who stood by them"
+        "clue": "God's messengers, often pictured with wings",
+        "reference": "John 20:12"
       },
       {
         "answer": "GAZE",
-        "clue": "To look steadfastly upward"
+        "clue": "To look at something long and steadily",
+        "reference": "Acts 1:10"
       },
       {
         "answer": "RETURN",
-        "clue": "He shall come again in like manner"
+        "clue": "To come back again, as Jesus promised",
+        "reference": "Acts 1:11"
       },
       {
         "answer": "PROMISE",
-        "clue": "The Father's pledge of the Spirit"
+        "clue": "Something you give your word to do",
+        "reference": "Luke 24:49"
       },
       {
         "answer": "POWER",
-        "clue": "What they would receive from on high"
+        "clue": "Great strength, given from on high",
+        "reference": "Luke 24:49"
       },
       {
         "answer": "WITNESS",
-        "clue": "Role they were to fulfill in all the earth"
+        "clue": "A person who tells a court what they saw",
+        "reference": "Acts 1:8"
       },
       {
         "answer": "SPIRIT",
-        "clue": "Holy Comforter to come upon them"
+        "clue": "\"Holy ___,\" sent to help the disciples",
+        "reference": "Acts 1:8"
       },
       {
         "answer": "GALILEE",
-        "clue": "'Men of ___,' said the two in white"
+        "clue": "Region that Jesus and most of His disciples came from",
+        "reference": "Acts 1:11"
       },
       {
         "answer": "EARTH",
-        "clue": "Uttermost parts where they would testify"
+        "clue": "The planet we live on",
+        "reference": "Acts 1:8"
       },
       {
         "answer": "WORSHIP",
-        "clue": "What the disciples did as He rose"
+        "clue": "To praise and honor God",
+        "reference": "Luke 24:52"
       },
       {
         "answer": "JOY",
-        "clue": "With this they returned to the city"
+        "clue": "Great happiness",
+        "reference": "Luke 24:52"
       },
       {
         "answer": "TAKEN",
-        "clue": "How He was lifted from among them"
+        "clue": "\"They watched as He was ___ up\"",
+        "reference": "Acts 1:9"
       },
       {
         "answer": "WAIT",
-        "clue": "What He told them to do in the city"
+        "clue": "\"Do not leave Jerusalem, but ___ for the gift\"",
+        "reference": "Acts 1:4"
       },
       {
         "answer": "GLORY",
-        "clue": "Splendor into which He ascended"
+        "clue": "\"___ to God in the highest\"",
+        "reference": "Luke 2:14"
       }
     ],
     "keep": true,
@@ -6116,83 +6175,102 @@
     "words": [
       {
         "answer": "SAUL",
-        "clue": "His name before he became the apostle Paul"
+        "clue": "The apostle Paul's other name",
+        "reference": "Acts 13:9"
       },
       {
         "answer": "LIGHT",
-        "clue": "Sudden brightness from heaven that shone around him"
+        "clue": "It flashed from heaven, brighter than the sun",
+        "reference": "Acts 9:3"
       },
       {
         "answer": "VOICE",
-        "clue": "What spoke to him from the brightness"
+        "clue": "Saul heard one ask, \"Why do you persecute Me?\"",
+        "reference": "Acts 9:4"
       },
       {
         "answer": "BLIND",
-        "clue": "Condition he was left in for three days"
+        "clue": "Unable to see, as Saul was for three days",
+        "reference": "Acts 9:9"
       },
       {
         "answer": "ANANIAS",
-        "clue": "Disciple sent to lay hands on him and restore sight"
+        "clue": "Disciple sent to lay hands on Saul and heal him",
+        "reference": "Acts 9:17"
       },
       {
         "answer": "SCALES",
-        "clue": "What fell from his eyes when he could see again"
+        "clue": "Fish have them; something like them fell from Saul's eyes",
+        "reference": "Acts 9:18"
       },
       {
         "answer": "DAMASCUS",
-        "clue": "City he was traveling toward"
+        "clue": "City Saul was traveling to",
+        "reference": "Acts 9:3"
       },
       {
         "answer": "EARTH",
-        "clue": "What he fell to when struck down"
+        "clue": "Another word for the ground, where Saul fell",
+        "reference": "Acts 9:4"
       },
       {
         "answer": "STREET",
-        "clue": "The one called Straight, where he lodged"
+        "clue": "Saul stayed on one called Straight",
+        "reference": "Acts 9:11"
       },
       {
         "answer": "BAPTIZE",
-        "clue": "What was done to Saul after he regained sight"
+        "clue": "Do what John did to people in the Jordan River",
+        "reference": "Matthew 3:13"
       },
       {
         "answer": "VESSEL",
-        "clue": "A chosen ___, said the Lord of Saul"
+        "clue": "A container: Saul is God's \"chosen ___\" in the King James",
+        "reference": "Acts 9:15"
       },
       {
         "answer": "LETTERS",
-        "clue": "Documents he carried to arrest believers"
+        "clue": "Saul carried these, giving him power to arrest believers",
+        "reference": "Acts 9:2"
       },
       {
         "answer": "PRAYER",
-        "clue": "Behold, he is at this, the Lord told Ananias"
+        "clue": "Words spoken to God",
+        "reference": "Acts 9:11"
       },
       {
         "answer": "PREACH",
-        "clue": "What he immediately began to do in the synagogues"
+        "clue": "Give a sermon, as Saul soon did in the synagogues",
+        "reference": "Acts 9:20"
       },
       {
         "answer": "FAST",
-        "clue": "Three days he neither ate nor drank, doing this"
+        "clue": "Go without food, as Saul did for three days",
+        "reference": "Acts 9:9"
       },
       {
         "answer": "ARISE",
-        "clue": "Command given: ___ and go into the city"
+        "clue": "\"Get up,\" in old Bible English",
+        "reference": "Acts 9:6"
       },
       {
         "answer": "TREMBLE",
-        "clue": "What Saul did, astonished, before the Lord"
+        "clue": "To shake with fear"
       },
       {
         "answer": "GENTILE",
-        "clue": "Whom Saul was chosen to bear Christ's name before"
+        "clue": "A person who is not Jewish",
+        "reference": "Acts 9:15"
       },
       {
         "answer": "SIGHT",
-        "clue": "What Ananias was sent to restore to Saul"
+        "clue": "The power to see, given back to Saul",
+        "reference": "Acts 9:18"
       },
       {
         "answer": "SON",
-        "clue": "He preached Christ as the ___ of God"
+        "clue": "Saul preached that Jesus is the ___ of God",
+        "reference": "Acts 9:20"
       }
     ],
     "keep": true,
@@ -7003,102 +7081,102 @@
     "words": [
       {
         "answer": "SOLOMON",
-        "clue": "Wise builder of the first temple, son of David",
-        "reference": "1 Kings 5:7"
+        "clue": "Wise king who built the temple",
+        "reference": "1 Kings 6:14"
       },
       {
         "answer": "REHOBOAM",
-        "clue": "Son of Solomon under whom the kingdom split",
-        "reference": "1 Kings 11:43"
+        "clue": "First king of Judah after the kingdom split",
+        "reference": "1 Kings 14:21"
       },
       {
         "answer": "JEROBOAM",
-        "clue": "First ruler of the northern kingdom after the split",
+        "clue": "First king of the northern kingdom",
         "reference": "1 Kings 12:20"
       },
       {
         "answer": "AHAB",
-        "clue": "Northern king who married Jezebel",
+        "clue": "King who married Jezebel",
         "reference": "1 Kings 21:25"
       },
       {
         "answer": "JEHU",
-        "clue": "Driver who overthrew the house of Ahab",
-        "reference": "2 Kings 9:20"
+        "clue": "King who had Jezebel thrown from a window",
+        "reference": "2 Kings 9:33"
       },
       {
         "answer": "OMRI",
-        "clue": "Northern king who built Samaria",
+        "clue": "King who built the city of Samaria",
         "reference": "1 Kings 16:28"
       },
       {
         "answer": "ASA",
-        "clue": "Reforming king of Judah, son of Abijam",
-        "reference": "1 Kings 15:8"
+        "clue": "Good king whose name reads the same backward",
+        "reference": "1 Kings 15:11"
       },
       {
         "answer": "JOASH",
-        "clue": "Boy king of Judah hidden from Athaliah",
-        "reference": "2 Kings 11:2"
+        "clue": "Boy king who was hidden in the temple for six years",
+        "reference": "2 Kings 11:3"
       },
       {
         "answer": "UZZIAH",
-        "clue": "Judah's king struck with leprosy for pride",
+        "clue": "King struck with leprosy for burning incense in the temple",
         "reference": "2 Chronicles 26:19"
       },
       {
         "answer": "HEZEKIAH",
-        "clue": "Judah's king who trusted God against Assyria",
-        "reference": "2 Kings 18:5"
+        "clue": "King who dug a tunnel to bring water into Jerusalem",
+        "reference": "2 Kings 20:20"
       },
       {
         "answer": "JOSIAH",
-        "clue": "Young king who found the book of the law",
+        "clue": "King when the lost book of the law was found",
         "reference": "2 Kings 23:24"
       },
       {
         "answer": "MANASSEH",
-        "clue": "Long-reigning wicked king of Judah who later repented",
-        "reference": "2 Chronicles 33:13"
+        "clue": "Wicked king who ruled for fifty-five years",
+        "reference": "2 Kings 21:1"
       },
       {
         "answer": "NADAB",
-        "clue": "Son of Jeroboam, briefly king of Israel",
+        "clue": "King who shares his name with Aaron's oldest son",
         "reference": "1 Kings 15:25"
       },
       {
         "answer": "ELAH",
-        "clue": "Son of Baasha slain by Zimri",
-        "reference": "1 Kings 16:9"
+        "clue": "King who shares his name with David and Goliath's valley",
+        "reference": "1 Kings 16:8"
       },
       {
         "answer": "AMON",
-        "clue": "Short-reigning son of Manasseh",
-        "reference": "2 Kings 21:19"
+        "clue": "King for two years, killed by his own servants",
+        "reference": "2 Kings 21:23"
       },
       {
         "answer": "JOTHAM",
-        "clue": "Son of Uzziah who reigned over Judah",
-        "reference": "2 Kings 15:32"
+        "clue": "He ruled for his father, who had leprosy",
+        "reference": "2 Kings 15:5"
       },
       {
         "answer": "AHAZ",
-        "clue": "Idolatrous king of Judah, father of Hezekiah",
-        "reference": "2 Kings 16:2"
+        "clue": "King who was promised a sign: a baby called Immanuel",
+        "reference": "Isaiah 7:12"
       },
       {
         "answer": "ABIJAM",
-        "clue": "Son of Rehoboam, king of Judah",
-        "reference": "1 Kings 14:31"
+        "clue": "King for three years, whose name begins with \"Abi\"",
+        "reference": "1 Kings 15:1"
       },
       {
         "answer": "ZIMRI",
-        "clue": "King of Israel who reigned only seven days",
+        "clue": "King for only seven days",
         "reference": "1 Kings 16:15"
       },
       {
         "answer": "PEKAH",
-        "clue": "Israel's king slain by Hoshea",
+        "clue": "King killed by Hoshea, the last king of Israel",
         "reference": "2 Kings 15:30"
       }
     ]
@@ -7428,17 +7506,19 @@
     "id": "daily-039",
     "title": "Places in the Holy Land",
     "theme": "Bethlehem, Nazareth, Jericho, Galilee",
-    "difficulty": "medium",
+    "difficulty": "hard",
     "verse": "But you, Bethlehem Ephrathah, who are small among the clans of Judah, out of you will come forth for Me One to be ruler over Israel—One whose origins are of old, from the days of eternity.",
     "reference": "Micah 5:2",
     "words": [
       {
         "answer": "BETHLEHEM",
-        "clue": "Town in Judah where the Savior was born"
+        "clue": "Town where Jesus was born",
+        "reference": "Matthew 2:1"
       },
       {
         "answer": "NAZARETH",
-        "clue": "Galilean town where Jesus grew up"
+        "clue": "Town where Jesus grew up",
+        "reference": "Luke 4:16"
       },
       {
         "answer": "JERICHO",
@@ -7446,71 +7526,88 @@
       },
       {
         "answer": "GALILEE",
-        "clue": "Northern region and great inland sea"
+        "clue": "\"Sea of ___,\" where Peter fished",
+        "reference": "Matthew 4:18"
       },
       {
         "answer": "JORDAN",
-        "clue": "River where Jesus was baptized"
+        "clue": "River where Jesus was baptized",
+        "reference": "Mark 1:9"
       },
       {
         "answer": "JUDAH",
-        "clue": "Southern kingdom and tribe of David"
+        "clue": "David's tribe, and the southern kingdom",
+        "reference": "1 Kings 12:20"
       },
       {
         "answer": "ZION",
-        "clue": "Hill that is poetic name for Jerusalem"
+        "clue": "\"Mount ___,\" God's holy hill in the Psalms",
+        "reference": "Psalm 125:1"
       },
       {
         "answer": "CANA",
-        "clue": "Place of the first miracle, turning water to wine"
+        "clue": "Jesus turned water into wine at a wedding here",
+        "reference": "John 2:1"
       },
       {
         "answer": "JOPPA",
-        "clue": "Coastal port where Peter saw a vision on a rooftop"
+        "clue": "Port where Jonah caught a ship to run from God",
+        "reference": "Jonah 1:3"
       },
       {
         "answer": "SINAI",
-        "clue": "Mountain where Moses received the law"
+        "clue": "Mount where Moses received the Ten Commandments",
+        "reference": "Exodus 31:18"
       },
       {
         "answer": "HEBRON",
-        "clue": "Ancient city where the patriarchs were buried"
+        "clue": "Where Abraham buried his wife Sarah",
+        "reference": "Genesis 23:19"
       },
       {
         "answer": "SAMARIA",
-        "clue": "Central region whose people the Jews avoided"
+        "clue": "Where Jesus met the woman at the well",
+        "reference": "John 4:4"
       },
       {
         "answer": "JUDEA",
-        "clue": "Roman province surrounding Jerusalem"
+        "clue": "Region that Pontius Pilate governed",
+        "reference": "Luke 3:1"
       },
       {
         "answer": "BETHANY",
-        "clue": "Village home of Mary, Martha, and Lazarus"
+        "clue": "Village of Mary, Martha, and Lazarus",
+        "reference": "John 11:1"
       },
       {
         "answer": "TABOR",
-        "clue": "Mount traditionally linked with the Transfiguration"
+        "clue": "Mount where Deborah sent Barak to fight",
+        "reference": "Judges 4:6"
       },
       {
         "answer": "GAZA",
-        "clue": "Philistine city by the southern coast"
+        "clue": "Philistine city where Samson was put in prison",
+        "reference": "Judges 16:21"
       },
       {
         "answer": "EMMAUS",
-        "clue": "Village where the risen Lord was made known in bread"
+        "clue": "Two disciples met the risen Jesus on the road here",
+        "reference": "Luke 24:13"
       },
       {
         "answer": "DAMASCUS",
-        "clue": "City near Saul's blinding conversion"
+        "clue": "Saul met Jesus on the road to this city",
+        "reference": "Acts 9:3"
       },
       {
         "answer": "CARMEL",
-        "clue": "Mount where Elijah challenged the prophets of Baal"
+        "clue": "Mount where Elijah faced the prophets of Baal",
+        "reference": "1 Kings 18:20"
       },
       {
         "answer": "JERUSALEM",
-        "clue": "Holy city of the temple and the King"
+        "clue": "Holy city where Solomon built the temple",
+        "reference": "2 Chronicles 3:1"
       }
     ],
     "keep": true,
@@ -11092,11 +11189,13 @@
     "words": [
       {
         "answer": "BALAAM",
-        "clue": "Prophet whose beast rebuked him"
+        "clue": "Prophet whose donkey talked back to him",
+        "reference": "Numbers 22:28"
       },
       {
         "answer": "ASS",
-        "clue": "Animal whose mouth the LORD opened"
+        "clue": "King James Bible word for a donkey",
+        "reference": "Numbers 22:28"
       },
       {
         "answer": "ANGEL",
@@ -11108,11 +11207,13 @@
       },
       {
         "answer": "MOAB",
-        "clue": "Land whose king sent for the prophet"
+        "clue": "Ruth's home country, east of the Dead Sea",
+        "reference": "Ruth 1:4"
       },
       {
         "answer": "BALAK",
-        "clue": "King who sought a curse on Israel"
+        "clue": "King who sent for a prophet to curse Israel",
+        "reference": "Numbers 22:5"
       },
       {
         "answer": "THREE",
@@ -11120,7 +11221,8 @@
       },
       {
         "answer": "SPEAK",
-        "clue": "What the ass was given to do"
+        "clue": "Talk, as this animal suddenly could",
+        "reference": "Numbers 22:28"
       },
       {
         "answer": "BLESS",
@@ -11128,7 +11230,8 @@
       },
       {
         "answer": "PATH",
-        "clue": "Narrow way between the walls of the vineyards"
+        "clue": "A narrow way to walk along",
+        "reference": "Numbers 22:23"
       }
     ]
   },
@@ -12417,27 +12520,33 @@
       },
       {
         "answer": "HANDS",
-        "clue": "He was bidden to behold them"
+        "clue": "\"Look at My ___,\" Jesus told Thomas",
+        "reference": "John 20:27"
       },
       {
         "answer": "SIDE",
-        "clue": "He was told to thrust his hand into it"
+        "clue": "Where a soldier's spear pierced Jesus",
+        "reference": "John 19:34"
       },
       {
         "answer": "NAILS",
-        "clue": "He sought the print of them"
+        "clue": "They held Jesus to the cross",
+        "reference": "John 20:25"
       },
       {
         "answer": "PEACE",
-        "clue": "Word spoken as Jesus stood in the midst"
+        "clue": "\"___ be with you,\" said the risen Jesus",
+        "reference": "John 20:26"
       },
       {
         "answer": "BELIEVE",
-        "clue": "What the blessed do without seeing"
+        "clue": "\"Stop doubting and ___,\" Jesus told Thomas",
+        "reference": "John 20:27"
       },
       {
         "answer": "UPPER",
-        "clue": "Kind of room where the doors were shut"
+        "clue": "The Last Supper was in an \"___ room\"",
+        "reference": "Mark 14:15"
       },
       {
         "answer": "EIGHT",
@@ -13897,89 +14006,108 @@
     "pack": "advent",
     "title": "Unto Us a Child Is Born",
     "theme": "Isaiah 9 — the promise of the coming King",
-    "difficulty": "easy",
+    "difficulty": "medium",
     "verse": "For unto us a child is born, unto us a son is given, and the government will be upon His shoulders. And He will be called Wonderful Counselor, Mighty God, Everlasting Father, Prince of Peace.",
     "reference": "Isaiah 9:6",
     "words": [
       {
         "answer": "CHILD",
-        "clue": "The one born to us, in the prophet's promise"
+        "clue": "A young boy or girl",
+        "reference": "Isaiah 9:6"
       },
       {
         "answer": "SON",
-        "clue": "Given to us, says Isaiah"
+        "clue": "A boy, to his parents",
+        "reference": "Isaiah 9:6"
       },
       {
         "answer": "GIVEN",
-        "clue": "What the son was, to us"
+        "clue": "Handed over as a gift",
+        "reference": "Isaiah 9:6"
       },
       {
         "answer": "BORN",
-        "clue": "What the child is, to us"
+        "clue": "Brought into the world as a baby",
+        "reference": "Isaiah 9:6"
       },
       {
         "answer": "NAME",
-        "clue": "What shall be called Wonderful, and Prince of Peace"
+        "clue": "What people call you by"
       },
       {
         "answer": "WONDERFUL",
-        "clue": "The first of the titles the prophet gives Him"
+        "clue": "\"___ Counselor,\" the Messiah's first title here",
+        "reference": "Isaiah 9:6"
       },
       {
         "answer": "MIGHTY",
-        "clue": "The God of the prophecy, and the everlasting Father"
+        "clue": "Very strong: \"___ God\"",
+        "reference": "Isaiah 9:6"
       },
       {
         "answer": "PRINCE",
-        "clue": "Of Peace, the last title in the verse"
+        "clue": "Royal title, one step below king",
+        "reference": "Isaiah 9:6"
       },
       {
         "answer": "PEACE",
-        "clue": "What the Prince brings, and of its increase no end"
+        "clue": "The opposite of war",
+        "reference": "Isaiah 9:7"
       },
       {
         "answer": "FATHER",
-        "clue": "Everlasting, in the roll of His names"
+        "clue": "\"Everlasting ___,\" one of the Messiah's titles",
+        "reference": "Isaiah 9:6"
       },
       {
         "answer": "SHOULDER",
-        "clue": "Where the government shall rest"
+        "clue": "Body part between the neck and the arm",
+        "reference": "Isaiah 9:6"
       },
       {
         "answer": "GOVERN",
-        "clue": "What He shall do, the rule being upon His shoulder"
+        "clue": "To rule a country",
+        "reference": "Isaiah 9:6"
       },
       {
         "answer": "LIGHT",
-        "clue": "What the people walking in darkness have seen"
+        "clue": "What a lamp gives; a great one has dawned",
+        "reference": "Isaiah 9:2"
       },
       {
         "answer": "DARKNESS",
-        "clue": "What the people walked in, before the great light"
+        "clue": "What you walk in at night without a lamp",
+        "reference": "Isaiah 9:2"
       },
       {
         "answer": "JOY",
-        "clue": "What is increased, as in harvest time"
+        "clue": "Great happiness, like people feel at harvest",
+        "reference": "Isaiah 9:3"
       },
       {
         "answer": "YOKE",
-        "clue": "Of his burden, which You have broken"
+        "clue": "Wooden bar across the necks of oxen",
+        "reference": "Isaiah 9:4"
       },
       {
         "answer": "BURDEN",
-        "clue": "Whose yoke is broken, as in the day of Midian"
+        "clue": "A heavy load to carry",
+        "reference": "Isaiah 9:4"
       },
       {
         "answer": "ZEAL",
-        "clue": "Of the LORD of hosts, which shall perform this"
+        "clue": "Eager passion: \"the ___ of the LORD of Hosts\"",
+        "reference": "Isaiah 9:7"
       },
       {
         "answer": "THRONE",
-        "clue": "Of David, which He shall order and establish"
+        "clue": "The seat a king rules from",
+        "reference": "Isaiah 9:7"
       },
       {
         "answer": "DAVID",
-        "clue": "Whose throne He will uphold with judgment"
+        "clue": "Shepherd king whose kingdom will last forever",
+        "reference": "Isaiah 9:7"
       }
     ]
   },
@@ -16348,102 +16476,102 @@
     "words": [
       {
         "answer": "MOSES",
-        "clue": "The lawgiver who rehearsed the law before Israel",
+        "clue": "He led God's people out of Egypt",
         "reference": "Deuteronomy 1:1"
       },
       {
         "answer": "HEART",
-        "clue": "Love the LORD your God with all of it",
+        "clue": "It beats in your chest; love God with all of it",
         "reference": "Deuteronomy 6:5"
       },
       {
         "answer": "SOUL",
-        "clue": "With heart and might, the whole of a person commanded to love",
+        "clue": "Your spirit, or inner self",
         "reference": "Deuteronomy 6:5"
       },
       {
         "answer": "MIGHT",
-        "clue": "The third measure of love commanded, with heart and soul",
+        "clue": "Great strength or power",
         "reference": "Deuteronomy 6:5"
       },
       {
         "answer": "ISRAEL",
-        "clue": "Hear, O nation: the LORD our God is one LORD",
+        "clue": "\"Hear, O ___: The LORD our God, the LORD is One\"",
         "reference": "Deuteronomy 6:4"
       },
       {
         "answer": "MANNA",
-        "clue": "What God fed them, that man live not by bread alone",
+        "clue": "Bread from heaven, eaten in the desert",
         "reference": "Deuteronomy 8:3"
       },
       {
         "answer": "JORDAN",
-        "clue": "The river to be crossed to possess the land",
+        "clue": "River crossed to enter the promised land",
         "reference": "Deuteronomy 9:1"
       },
       {
         "answer": "CANAAN",
-        "clue": "The land flowing with milk and honey, promised to the fathers",
-        "reference": "Deuteronomy 6:3"
+        "clue": "The land God promised to Abraham",
+        "reference": "Deuteronomy 32:49"
       },
       {
         "answer": "BLESSING",
-        "clue": "Set before them this day, together with a curse",
+        "clue": "A good gift from God, or a prayer before a meal",
         "reference": "Deuteronomy 11:26"
       },
       {
         "answer": "CURSE",
-        "clue": "The alternative set before them, if they will not obey",
+        "clue": "Words that wish harm on someone",
         "reference": "Deuteronomy 11:28"
       },
       {
         "answer": "OBEY",
-        "clue": "To carefully heed the voice of the LORD",
+        "clue": "Do as you are told",
         "reference": "Deuteronomy 28:1"
       },
       {
         "answer": "STATUTE",
-        "clue": "A decree of the LORD, to be taught to the children",
+        "clue": "A written law",
         "reference": "Deuteronomy 6:1"
       },
       {
         "answer": "TABLES",
-        "clue": "Of stone, whereon the commandments were written",
+        "clue": "You eat at these; in the King James, the law is written on them",
         "reference": "Deuteronomy 9:10"
       },
       {
         "answer": "STONE",
-        "clue": "The material of the two tables carried down the mount",
+        "clue": "What the Ten Commandments were written on",
         "reference": "Deuteronomy 9:10"
       },
       {
         "answer": "HOREB",
-        "clue": "The mount where the LORD spoke out of the midst of the fire",
-        "reference": "Deuteronomy 4:15"
+        "clue": "Another name for Mount Sinai",
+        "reference": "Deuteronomy 5:2"
       },
       {
         "answer": "NEBO",
-        "clue": "The height from which the land was viewed but not entered",
+        "clue": "Mountain with a view of the promised land",
         "reference": "Deuteronomy 34:1"
       },
       {
         "answer": "JOSHUA",
-        "clue": "The one charged to bring the people into the land",
+        "clue": "Leader who fought the battle of Jericho",
         "reference": "Deuteronomy 31:7"
       },
       {
         "answer": "REMEMBER",
-        "clue": "What they must do of the way the LORD led them forty years",
+        "clue": "The opposite of forget",
         "reference": "Deuteronomy 8:2"
       },
       {
         "answer": "TEACH",
-        "clue": "Do this diligently to your children, talking of God's words at home",
+        "clue": "Do this in a classroom; here, for your children",
         "reference": "Deuteronomy 6:7"
       },
       {
         "answer": "FORTY",
-        "clue": "The number of years in the wilderness, humbling them",
+        "clue": "How many years they spent in the desert",
         "reference": "Deuteronomy 8:2"
       }
     ]
@@ -18757,7 +18885,7 @@
     "words": [
       {
         "answer": "STILLSMALLVOICE",
-        "clue": "How the LORD spoke on Horeb, after wind, quake and fire",
+        "clue": "\"And after the fire came a ___\" (3 words)",
         "reference": "1 Kings 19:12"
       },
       {
@@ -18767,53 +18895,53 @@
       },
       {
         "answer": "SENNACHERIB",
-        "clue": "Assyrian invader whose army an angel struck by night",
-        "reference": "2 Kings 19:35"
+        "clue": "King who lost 185,000 soldiers in one night",
+        "reference": "2 Kings 19:36"
       },
       {
         "answer": "WHIRLWIND",
-        "clue": "Elijah went up to heaven by one",
+        "clue": "Spinning storm, like a tornado",
         "reference": "2 Kings 2:11"
       },
       {
         "answer": "HEZEKIAH",
-        "clue": "King whose life was lengthened fifteen years",
-        "reference": "2 Kings 20:6"
+        "clue": "Dying king who was given fifteen more years to live",
+        "reference": "2 Kings 20:5"
       },
       {
         "answer": "REHOBOAM",
-        "clue": "Solomon's son who answered roughly and lost ten tribes",
-        "reference": "1 Kings 12:14"
+        "clue": "King whose harsh answer split the kingdom",
+        "reference": "1 Kings 12:21"
       },
       {
         "answer": "JEROBOAM",
-        "clue": "He set golden calves at Bethel and Dan",
-        "reference": "1 Kings 12:29"
+        "clue": "King who set up two golden calves",
+        "reference": "1 Kings 12:32"
       },
       {
         "answer": "ATHALIAH",
-        "clue": "Usurping queen mother who destroyed the royal seed",
+        "clue": "Queen who killed the royal family to rule Judah",
         "reference": "2 Kings 11:1"
       },
       {
         "answer": "SOLOMON",
-        "clue": "He asked for an understanding heart, not riches",
-        "reference": "1 Kings 3:9"
+        "clue": "Wise king, the son of David and Bathsheba",
+        "reference": "1 Kings 4:29"
       },
       {
         "answer": "CHARIOT",
-        "clue": "One of fire parted Elijah from Elisha",
+        "clue": "Two-wheeled cart pulled by horses",
         "reference": "2 Kings 2:11"
       },
       {
         "answer": "JEZEBEL",
-        "clue": "Sidonian queen who hunted the prophets of the LORD",
-        "reference": "1 Kings 18:4"
+        "clue": "Wicked queen who was thrown from a window",
+        "reference": "2 Kings 9:30"
       },
       {
         "answer": "LEPROSY",
-        "clue": "Naaman's affliction, washed away in the Jordan",
-        "reference": "2 Kings 5:14"
+        "clue": "Skin disease, healed by seven dips in a river",
+        "reference": "2 Kings 5:3"
       },
       {
         "answer": "AXEHEAD",
@@ -18822,73 +18950,73 @@
       },
       {
         "answer": "DROUGHT",
-        "clue": "Three rainless years shut up by Elijah's prayer",
-        "reference": "1 Kings 17:1"
+        "clue": "A long time with no rain",
+        "reference": "1 Kings 18:1"
       },
       {
         "answer": "SAMARIA",
-        "clue": "Omri's hilltop capital of the northern kingdom",
+        "clue": "Northern kingdom's capital, built on a hill",
         "reference": "1 Kings 16:24"
       },
       {
         "answer": "ASSYRIA",
-        "clue": "The empire that carried the ten tribes away",
-        "reference": "2 Kings 17:6"
+        "clue": "Empire whose capital was Nineveh",
+        "reference": "2 Kings 19:36"
       },
       {
         "answer": "BABYLON",
-        "clue": "Judah's exile lasted seventy years there",
-        "reference": "Jeremiah 29:10"
+        "clue": "King Nebuchadnezzar's city",
+        "reference": "2 Kings 25:1"
       },
       {
         "answer": "WISDOM",
-        "clue": "Solomon's famous gift, proved with a sword and a child",
+        "clue": "Good judgment, shown when two women claimed one baby",
         "reference": "1 Kings 3:28"
       },
       {
         "answer": "TEMPLE",
-        "clue": "Seven years in building, no hammer heard on site",
-        "reference": "1 Kings 6:7"
+        "clue": "God's house in Jerusalem, built in seven years",
+        "reference": "1 Kings 6:38"
       },
       {
         "answer": "SHEBA",
-        "clue": "Her queen came with hard questions and left breathless",
+        "clue": "Its queen came with spices, gold, and hard questions",
         "reference": "1 Kings 10:1"
       },
       {
         "answer": "AHAB",
-        "clue": "He sold himself to work evil, urged on by his wife",
-        "reference": "1 Kings 21:25"
+        "clue": "King who wanted Naboth's vineyard",
+        "reference": "1 Kings 21:1"
       },
       {
         "answer": "ELIJAH",
-        "clue": "The Tishbite who challenged Baal on Carmel",
-        "reference": "1 Kings 18:21"
+        "clue": "Prophet taken up to heaven without dying",
+        "reference": "2 Kings 2:11"
       },
       {
         "answer": "CARMEL",
-        "clue": "The mountain where fire fell on a drenched altar",
-        "reference": "1 Kings 18:38"
+        "clue": "Mount where fire from heaven burned up a wet altar",
+        "reference": "1 Kings 18:20"
       },
       {
         "answer": "BAAL",
-        "clue": "The god who did not answer from morning till noon",
+        "clue": "False god whose prophets begged him for fire",
         "reference": "1 Kings 18:26"
       },
       {
         "answer": "RAVENS",
-        "clue": "They brought bread and flesh by a brook",
+        "clue": "Big black birds that fed a prophet by a brook",
         "reference": "1 Kings 17:6"
       },
       {
         "answer": "WIDOW",
-        "clue": "Her barrel of meal at Zarephath did not waste",
-        "reference": "1 Kings 17:16"
+        "clue": "A woman whose husband has died",
+        "reference": "1 Kings 17:9"
       },
       {
         "answer": "ELISHA",
-        "clue": "He asked for a double portion of his master's spirit",
-        "reference": "2 Kings 2:9"
+        "clue": "Prophet whom boys teased for being bald",
+        "reference": "2 Kings 2:23"
       },
       {
         "answer": "MANTLE",
@@ -18897,53 +19025,53 @@
       },
       {
         "answer": "NAAMAN",
-        "clue": "Syrian captain, great with his master, but a leper",
+        "clue": "Army commander healed of a skin disease",
         "reference": "2 Kings 5:1"
       },
       {
         "answer": "JORDAN",
-        "clue": "Dip seven times in this river, said the prophet",
-        "reference": "2 Kings 5:10"
+        "clue": "River where Jesus was later baptized",
+        "reference": "Matthew 3:13"
       },
       {
         "answer": "GEHAZI",
-        "clue": "The servant whose greed earned Naaman's disease",
+        "clue": "A prophet's greedy servant, struck with a skin disease",
         "reference": "2 Kings 5:27"
       },
       {
         "answer": "ISAIAH",
-        "clue": "The prophet who brought Hezekiah word of added years",
-        "reference": "2 Kings 20:5"
+        "clue": "Prophet who said, \"Here am I. Send me!\"",
+        "reference": "2 Kings 20:1"
       },
       {
         "answer": "JOSIAH",
-        "clue": "The boy king who tore his robes at the found book",
-        "reference": "2 Kings 22:11"
+        "clue": "He became king at eight years old",
+        "reference": "2 Kings 22:1"
       },
       {
         "answer": "HULDAH",
-        "clue": "The prophetess consulted about the book of the law",
+        "clue": "Prophetess who was asked about the lost book of the law",
         "reference": "2 Kings 22:14"
       },
       {
         "answer": "JEHU",
-        "clue": "He drove furiously and ended Ahab's house",
+        "clue": "King who drove like a madman",
         "reference": "2 Kings 9:20"
       },
       {
         "answer": "JOASH",
-        "clue": "Hidden in the temple six years, then crowned",
-        "reference": "2 Kings 11:3"
+        "clue": "He became king at seven years old",
+        "reference": "2 Kings 11:21"
       },
       {
         "answer": "EXILE",
-        "clue": "The far-off end of centuries of warned-against sin",
+        "clue": "Being forced to live far from your own country",
         "reference": "2 Kings 25:21"
       },
       {
         "answer": "BETHEL",
-        "clue": "One of two shrines where a golden calf stood",
-        "reference": "1 Kings 12:29"
+        "clue": "Where Jacob dreamed of a ladder to heaven",
+        "reference": "Genesis 28:19"
       }
     ]
   },
@@ -20002,77 +20130,77 @@
     "words": [
       {
         "answer": "THREEHUNDRED",
-        "clue": "The men who lapped water, kept for the battle",
+        "clue": "How many men Gideon took into battle (2 words)",
         "reference": "Judges 7:7"
       },
       {
         "answer": "MIDIANITES",
-        "clue": "Gideon's enemies, as thick as locusts",
+        "clue": "Gideon's enemies, who came like a swarm of locusts",
         "reference": "Judges 6:5"
       },
       {
         "answer": "ABIMELECH",
-        "clue": "Gideon's son, killed by a millstone dropped from a tower",
+        "clue": "Gideon's son, killed by a stone a woman dropped",
         "reference": "Judges 9:53"
       },
       {
         "answer": "JEPHTHAH",
-        "clue": "His rash vow cost him his only daughter",
+        "clue": "Judge whose rash vow cost him his only daughter",
         "reference": "Judges 11:30"
       },
       {
         "answer": "NAZIRITE",
-        "clue": "Samson's vow, from birth",
+        "clue": "Someone who vows not to cut his hair, like Samson",
         "reference": "Judges 13:5"
       },
       {
         "answer": "HORNS",
-        "clue": "Seven priests carried rams’ ones before the ark",
+        "clue": "Priests blew these, made from rams",
         "reference": "Joshua 6:4"
       },
       {
         "answer": "OTHNIEL",
-        "clue": "The first judge, Caleb's nephew",
+        "clue": "Israel's first judge, Caleb's nephew",
         "reference": "Judges 3:9"
       },
       {
         "answer": "DEBORAH",
-        "clue": "The prophetess who judged Israel under a palm tree",
-        "reference": "Judges 4:5"
+        "clue": "The one woman among Israel's judges",
+        "reference": "Judges 4:4"
       },
       {
         "answer": "JAWBONE",
-        "clue": "Of a donkey: a thousand men struck down with it",
+        "clue": "Part of a donkey's skull that Samson fought with",
         "reference": "Judges 15:15"
       },
       {
         "answer": "DELILAH",
-        "clue": "She had the seven braids cut",
-        "reference": "Judges 16:19"
+        "clue": "She found out the secret of Samson's strength",
+        "reference": "Judges 16:18"
       },
       {
         "answer": "SCARLET",
-        "clue": "The cord tied in Rahab's window",
+        "clue": "Bright red, like the cord in Rahab's window",
         "reference": "Joshua 2:18"
       },
       {
         "answer": "SHECHEM",
-        "clue": "\"Choose for yourselves this day whom you will serve\"",
-        "reference": "Joshua 24:15"
+        "clue": "Where Joshua told Israel to choose whom they would serve",
+        "reference": "Joshua 24:1"
       },
       {
         "answer": "TORCHES",
-        "clue": "Hidden in jars, with trumpets in the other hand",
-        "reference": "Judges 7:16"
+        "clue": "Flaming sticks that Gideon's men hid in jars",
+        "reference": "Judges 7:20"
       },
       {
         "answer": "JERICHO",
-        "clue": "Its wall collapsed on the seventh day",
-        "reference": "Joshua 6:20"
+        "clue": "City whose walls fell after a great shout",
+        "reference": "Joshua 6:2"
       },
       {
         "answer": "GIDEON",
-        "clue": "Found threshing wheat in a winepress",
+        "clue": "An angel found him threshing wheat in a winepress",
         "reference": "Judges 6:11"
       },
       {
@@ -20082,47 +20210,47 @@
       },
       {
         "answer": "SISERA",
-        "clue": "Canaanite commander with nine hundred iron chariots",
-        "reference": "Judges 4:3"
+        "clue": "Enemy general who had nine hundred iron chariots",
+        "reference": "Judges 4:7"
       },
       {
         "answer": "FLEECE",
-        "clue": "Wet then dry, to be sure of the sign",
+        "clue": "A sheep's wool, which Gideon left out overnight",
         "reference": "Judges 6:37"
       },
       {
         "answer": "JOSHUA",
-        "clue": "Moses' successor, who led Israel over the Jordan",
+        "clue": "Leader after Moses; this Bible book has his name",
         "reference": "Joshua 1:1"
       },
       {
         "answer": "JORDAN",
-        "clue": "Its waters stood in a heap while Israel crossed",
+        "clue": "River that stopped flowing so Israel could cross",
         "reference": "Joshua 3:17"
       },
       {
         "answer": "TWELVE",
-        "clue": "Stones set up at Gilgal, one per tribe",
+        "clue": "Number of Israel's tribes, and of stones set up",
         "reference": "Joshua 4:20"
       },
       {
         "answer": "GILGAL",
-        "clue": "Israel's first camp west of the Jordan",
+        "clue": "Israel's first camp after crossing the river",
         "reference": "Joshua 4:19"
       },
       {
         "answer": "GIBEON",
         "clue": "Its people tricked Israel with moldy bread",
-        "reference": "Joshua 9:5"
+        "reference": "Joshua 9:3"
       },
       {
         "answer": "HEBRON",
-        "clue": "Caleb's inheritance in the hill country",
+        "clue": "Hill town that Caleb was given",
         "reference": "Joshua 14:13"
       },
       {
         "answer": "SHILOH",
-        "clue": "Where the tent of meeting was set up",
+        "clue": "Town where Israel set up the tabernacle",
         "reference": "Joshua 18:1"
       },
       {
@@ -20132,47 +20260,47 @@
       },
       {
         "answer": "RIDDLE",
-        "clue": "Samson's, posed at his wedding feast",
+        "clue": "A tricky word puzzle; Samson asked one at his wedding",
         "reference": "Judges 14:12"
       },
       {
         "answer": "CANAAN",
-        "clue": "The land divided by lot among the tribes",
+        "clue": "The promised land, before Israel took it",
         "reference": "Joshua 14:1"
       },
       {
         "answer": "RAHAB",
-        "clue": "She hid the spies under stalks of flax",
+        "clue": "She hid two spies on her roof",
         "reference": "Joshua 2:6"
       },
       {
         "answer": "ACHAN",
-        "clue": "He took the devoted things and was stoned",
-        "reference": "Joshua 7:24"
+        "clue": "He hid stolen treasure under his tent",
+        "reference": "Joshua 7:20"
       },
       {
         "answer": "CALEB",
-        "clue": "At eighty-five, he asked for the hill country",
-        "reference": "Joshua 14:10"
+        "clue": "At eighty-five, this faithful spy asked for hill country",
+        "reference": "Joshua 14:13"
       },
       {
         "answer": "BARAK",
-        "clue": "He would not go to battle without Deborah",
+        "clue": "General who would not go to battle without Deborah",
         "reference": "Judges 4:8"
       },
       {
         "answer": "DAGON",
-        "clue": "The Philistine god whose temple Samson brought down",
+        "clue": "Philistine god whose temple Samson pulled down",
         "reference": "Judges 16:23"
       },
       {
         "answer": "HONEY",
-        "clue": "Found in the carcass of a lion",
+        "clue": "Bees make it; Samson found some in a dead lion",
         "reference": "Judges 14:8"
       },
       {
         "answer": "FOXES",
-        "clue": "Three hundred, with torches tied to their tails",
+        "clue": "Samson tied burning sticks to their tails",
         "reference": "Judges 15:4"
       },
       {
@@ -20182,18 +20310,18 @@
       },
       {
         "answer": "JAEL",
-        "clue": "She drove a tent peg through Sisera's temple",
+        "clue": "She killed a sleeping general with a tent peg",
         "reference": "Judges 4:21"
       },
       {
         "answer": "EHUD",
-        "clue": "The left-handed judge with a hidden sword",
+        "clue": "Left-handed judge who hid a sword under his clothes",
         "reference": "Judges 3:15"
       },
       {
         "answer": "SUN",
-        "clue": "It stood still over Gibeon",
-        "reference": "Joshua 10:12"
+        "clue": "It stood still in the sky for Joshua",
+        "reference": "Joshua 10:13"
       }
     ],
     "id": "sunday-012"
@@ -20202,13 +20330,13 @@
     "kind": "sunday",
     "title": "Queens and Kinsmen",
     "theme": "Ruth and Esther",
-    "difficulty": "medium",
+    "difficulty": "hard",
     "verse": "Your people will be my people, and your God will be my God.",
     "reference": "Ruth 1:16",
     "words": [
       {
         "answer": "SUCHATIMEASTHIS",
-        "clue": "Mordecai's words: perhaps you came to the kingdom for ___",
+        "clue": "\"You have come to the kingdom for ___\" (5 words)",
         "reference": "Esther 4:14"
       },
       {
@@ -20218,7 +20346,7 @@
       },
       {
         "answer": "CHRONICLES",
-        "clue": "The record read to the sleepless king",
+        "clue": "Royal records; also the name of two Bible books",
         "reference": "Esther 6:1"
       },
       {
@@ -20228,13 +20356,13 @@
       },
       {
         "answer": "BETHLEHEM",
-        "clue": "Naomi's home, reached at the barley harvest",
+        "clue": "Naomi's hometown, where Jesus was later born",
         "reference": "Ruth 1:22"
       },
       {
         "answer": "MORDECAI",
-        "clue": "He sat at the king's gate and would not bow",
-        "reference": "Esther 3:2"
+        "clue": "Cousin who raised Esther as his daughter",
+        "reference": "Esther 2:7"
       },
       {
         "answer": "HADASSAH",
@@ -20243,67 +20371,67 @@
       },
       {
         "answer": "REDEEMER",
-        "clue": "Kinsman-___: what Boaz was to Naomi's family",
-        "reference": "Ruth 2:20"
+        "clue": "\"I know that my ___ lives,\" said Job",
+        "reference": "Job 19:25"
       },
       {
         "answer": "BENJAMIN",
-        "clue": "Mordecai's tribe",
+        "clue": "Jacob's youngest son; Mordecai was from his tribe",
         "reference": "Esther 2:5"
       },
       {
         "answer": "AGAGITE",
-        "clue": "Haman's people",
+        "clue": "\"Haman son of Hammedatha, the ___\"",
         "reference": "Esther 3:1"
       },
       {
         "answer": "SCEPTER",
-        "clue": "Held out, and Esther's life was spared",
+        "clue": "The king's gold rod, held out to spare Esther",
         "reference": "Esther 5:2"
       },
       {
         "answer": "GALLOWS",
-        "clue": "Fifty cubits high, built for Mordecai",
+        "clue": "Tall wooden frame Haman built for a hanging",
         "reference": "Esther 5:14"
       },
       {
         "answer": "BANQUET",
-        "clue": "Esther's, for the king and Haman",
+        "clue": "A grand dinner, given by Esther for the king",
         "reference": "Esther 5:4"
       },
       {
         "answer": "FASTING",
-        "clue": "Three days of it before Esther went in",
+        "clue": "Going without food, as Esther did for three days",
         "reference": "Esther 4:16"
       },
       {
         "answer": "KINSMAN",
-        "clue": "A close relative with the right to redeem",
+        "clue": "A male relative",
         "reference": "Ruth 2:20"
       },
       {
         "answer": "SANDAL",
-        "clue": "Removed to seal a deal at the gate",
+        "clue": "An open shoe, taken off to seal a deal",
         "reference": "Ruth 4:7"
       },
       {
         "answer": "BARLEY",
-        "clue": "The harvest Ruth gleaned first",
-        "reference": "Ruth 2:23"
+        "clue": "Grain often used in soup; Ruth gathered it",
+        "reference": "Ruth 2:17"
       },
       {
         "answer": "SIGNET",
-        "clue": "The ring given to Haman, then to Mordecai",
+        "clue": "A ring used to press a seal into wax",
         "reference": "Esther 8:2"
       },
       {
         "answer": "VASHTI",
-        "clue": "The queen who refused to come when summoned",
+        "clue": "The queen who refused to come when the king called",
         "reference": "Esther 1:12"
       },
       {
         "answer": "XERXES",
-        "clue": "The king who ruled from India to Cush",
+        "clue": "Persian king who married Esther",
         "reference": "Esther 1:1"
       },
       {
@@ -20313,87 +20441,87 @@
       },
       {
         "answer": "PURIM",
-        "clue": "The feast named for the lot",
+        "clue": "Jewish feast that celebrates Esther's story",
         "reference": "Esther 9:26"
       },
       {
         "answer": "NAOMI",
-        "clue": "She went out full and came back empty",
-        "reference": "Ruth 1:21"
+        "clue": "Ruth's mother-in-law",
+        "reference": "Ruth 1:22"
       },
       {
         "answer": "ORPAH",
-        "clue": "The daughter-in-law who turned back",
+        "clue": "Ruth's sister-in-law, who went back home",
         "reference": "Ruth 1:14"
       },
       {
         "answer": "HAMAN",
-        "clue": "The enemy of the Jews, hanged on his own gallows",
+        "clue": "The villain, hanged on what he built for another man",
         "reference": "Esther 7:10"
       },
       {
         "answer": "ROBE",
-        "clue": "Royal, worn by the king himself, for the man he delights to honor",
-        "reference": "Esther 6:8"
+        "clue": "Long royal garment Mordecai was given to wear",
+        "reference": "Esther 6:11"
       },
       {
         "answer": "HORSE",
-        "clue": "The king's own, led through the square by Haman",
+        "clue": "Mordecai rode one belonging to the king",
         "reference": "Esther 6:11"
       },
       {
         "answer": "WINGS",
-        "clue": "\"Under whose ___ you have taken refuge\"",
+        "clue": "Birds fly with them; Ruth took refuge under God's",
         "reference": "Ruth 2:12"
       },
       {
         "answer": "GLEAN",
-        "clue": "To gather what the reapers left",
+        "clue": "Pick up the grain that harvesters leave behind",
         "reference": "Ruth 2:3"
       },
       {
         "answer": "EDICT",
-        "clue": "Written in the king's name, it could not be revoked",
-        "reference": "Esther 8:8"
+        "clue": "An official order from a king",
+        "reference": "Esther 3:14"
       },
       {
         "answer": "RUTH",
-        "clue": "The Moabite who would not leave her mother-in-law",
-        "reference": "Ruth 1:16"
+        "clue": "She would not leave her mother-in-law, Naomi",
+        "reference": "Ruth 1:14"
       },
       {
         "answer": "BOAZ",
-        "clue": "The man of standing in whose field Ruth gleaned",
-        "reference": "Ruth 2:1"
+        "clue": "The farm owner who married Ruth",
+        "reference": "Ruth 4:13"
       },
       {
         "answer": "OBED",
-        "clue": "Ruth's son, grandfather of David",
+        "clue": "Ruth's baby, who became David's grandfather",
         "reference": "Ruth 4:17"
       },
       {
         "answer": "MARA",
-        "clue": "\"Bitter\": the name Naomi asked for",
+        "clue": "\"Bitter\": the new name Naomi asked for",
         "reference": "Ruth 1:20"
       },
       {
         "answer": "MOAB",
-        "clue": "Where Naomi's family went in the famine",
-        "reference": "Ruth 1:1"
+        "clue": "Ruth's home country, east of the Dead Sea",
+        "reference": "Ruth 1:4"
       },
       {
         "answer": "GATE",
-        "clue": "Where Boaz settled the matter before ten elders",
+        "clue": "Way in through a town's wall, where Boaz met the elders",
         "reference": "Ruth 4:1"
       },
       {
         "answer": "SUSA",
-        "clue": "The citadel where the story of Esther unfolds",
+        "clue": "Persian city where Esther lived",
         "reference": "Esther 1:2"
       },
       {
         "answer": "PUR",
-        "clue": "The lot cast before Haman",
+        "clue": "Lot cast to choose a day; it gave a feast its name",
         "reference": "Esther 3:7"
       }
     ],
@@ -26186,102 +26314,102 @@
     "words": [
       {
         "answer": "MOABITES",
-        "clue": "They and the Ammonites came to make war",
+        "clue": "Ruth's people, who marched against Judah",
         "reference": "2 Chronicles 20:1"
       },
       {
         "answer": "ENGEDI",
-        "clue": "Hazazon-tamar's other name",
-        "reference": "2 Chronicles 20:2"
+        "clue": "Desert oasis where David hid from Saul",
+        "reference": "1 Samuel 24:1"
       },
       {
         "answer": "FAST",
-        "clue": "Jehoshaphat proclaimed one throughout Judah",
+        "clue": "Go without food in order to pray",
         "reference": "2 Chronicles 20:3"
       },
       {
         "answer": "FRIEND",
-        "clue": "Abraham was called God's ___",
+        "clue": "What God called Abraham",
         "reference": "2 Chronicles 20:7"
       },
       {
         "answer": "SEIR",
-        "clue": "Mount ___, home of the third invader",
+        "clue": "\"Mount ___,\" where Esau settled",
         "reference": "2 Chronicles 20:10"
       },
       {
         "answer": "EYES",
-        "clue": "\"Our ___ are upon You\"",
+        "clue": "\"We do not know what to do, but our ___ are upon You\"",
         "reference": "2 Chronicles 20:12"
       },
       {
         "answer": "JAHAZIEL",
-        "clue": "Levite upon whom the Spirit came",
+        "clue": "Levite who said the battle belongs to God",
         "reference": "2 Chronicles 20:14"
       },
       {
         "answer": "ASAPH",
-        "clue": "Jahaziel's ancestor",
+        "clue": "Temple singer who wrote twelve of the psalms",
         "reference": "2 Chronicles 20:14"
       },
       {
         "answer": "ZIZ",
-        "clue": "The Ascent of ___",
+        "clue": "\"Ascent of ___,\" a hill pass whose name begins and ends with Z",
         "reference": "2 Chronicles 20:16"
       },
       {
         "answer": "JERUEL",
-        "clue": "Wilderness at the end of the valley",
+        "clue": "Desert where Judah was told to meet the enemy",
         "reference": "2 Chronicles 20:16"
       },
       {
         "answer": "KORAHITES",
-        "clue": "Levites who stood with the Kohathites to praise",
+        "clue": "Levite singers whose ancestor rebelled against Moses",
         "reference": "2 Chronicles 20:19"
       },
       {
         "answer": "TEKOA",
-        "clue": "Wilderness they set out for early in the morning",
-        "reference": "2 Chronicles 20:20"
+        "clue": "Hometown of the prophet Amos",
+        "reference": "Amos 1:1"
       },
       {
         "answer": "SING",
-        "clue": "Those appointed to ___ went out before the army",
+        "clue": "What a choir does; here, in front of an army",
         "reference": "2 Chronicles 20:21"
       },
       {
         "answer": "AMBUSHES",
-        "clue": "The LORD set them when the praises began",
+        "clue": "Surprise attacks from hiding",
         "reference": "2 Chronicles 20:22"
       },
       {
         "answer": "PLUNDER",
-        "clue": "They gathered it for three days",
+        "clue": "Goods taken from a beaten enemy",
         "reference": "2 Chronicles 20:25"
       },
       {
         "answer": "FOURTH",
-        "clue": "Day they assembled to bless the LORD",
+        "clue": "The day after the third",
         "reference": "2 Chronicles 20:26"
       },
       {
         "answer": "BERACAH",
-        "clue": "Valley where they blessed the LORD",
+        "clue": "Valley whose name means \"blessing\"",
         "reference": "2 Chronicles 20:26"
       },
       {
         "answer": "HARPS",
-        "clue": "Played with lyres as they entered the house of the LORD",
+        "clue": "Stringed instruments like the one David played",
         "reference": "2 Chronicles 20:28"
       },
       {
         "answer": "TRUMPETS",
-        "clue": "Sounded with harps and lyres in Jerusalem",
+        "clue": "Loud brass instruments",
         "reference": "2 Chronicles 20:28"
       },
       {
         "answer": "REST",
-        "clue": "God gave Jehoshaphat ___ on every side",
+        "clue": "Peace and quiet after the war",
         "reference": "2 Chronicles 20:30"
       }
     ]

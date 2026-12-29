@@ -32,7 +32,7 @@ struct NotificationPreviewCard: View {
     /// The day-2 sheet's words by default; onboarding passes the reminder it
     /// is about to schedule.
     var title = "Bible Crossword"
-    var message = "Today’s puzzle is ready — keep your streak alive."
+    var message = "A fresh Bible crossword is waiting for you."
     var fill: Color = Theme.surface
 
     /// The app's own icon, as iOS draws it on the real thing. Read from the
@@ -87,52 +87,95 @@ struct DailyReminderPrompt: View {
     @Environment(\.notifications) private var notifications
     @AppStorage("remindersEnabled") private var remindersEnabled = false
     @AppStorage("reminderMinutes") private var reminderMinutes = ReminderTime.defaultMinutes
+    @Environment(\.today) private var today
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     @State private var working = false
+    /// Morning, afternoon and evening, one of them the hour they play at.
+    @State private var choices: [Int] = []
 
     private var reminderTimeText: String {
         ReminderTime.date(fromMinutes: reminderMinutes)
             .formatted(date: .omitted, time: .shortened)
     }
 
-    private var reminderTime: Binding<Date> {
-        Binding(
-            get: { ReminderTime.date(fromMinutes: reminderMinutes) },
-            set: { reminderMinutes = ReminderTime.minutes(from: $0) }
-        )
+    /// The first-run page's own picture and choices (2026-12-29): the
+    /// reminder on a Lock Screen, and three times to tap. This sheet showed a
+    /// bare notification over a system time picker.
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                question
+                    .padding(.horizontal, Theme.Spacing.l)
+                    .padding(.top, Theme.Spacing.xl)
+                    .padding(.bottom, Theme.Spacing.m)
+                    .frame(maxWidth: 520)
+                    .frame(maxWidth: .infinity)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .defaultScrollAnchor(.center, for: .alignment)
+            buttons
+                .padding(.horizontal, Theme.Spacing.l)
+                .padding(.bottom, Theme.Spacing.m)
+                .frame(maxWidth: 520)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.background)
+        .interactiveDismissDisabled(working)
+        // This sheet appears right after a solve, so "now" is the play hour
+        // worth reminding them at — see `seedSuggestionIfUnset`. The times are
+        // fixed once, so tapping Morning can't lose the player's own hour.
+        .onAppear {
+            ReminderTime.seedSuggestionIfUnset()
+            if choices.isEmpty {
+                choices = ReminderTime.choices(around: UserDefaults.standard.integer(forKey: "reminderMinutes"))
+            }
+        }
     }
 
-    var body: some View {
-        VStack(spacing: Theme.Spacing.l) {
-            Spacer(minLength: 0)
+    private var question: some View {
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: today) ?? today
+        // The reminder a yes schedules for tomorrow, word for word.
+        let reminder = NotificationService.reminderCopy(
+            dayOffset: 1, projectedLapse: nil,
+            verse: NotificationService.verseLine(on: tomorrow, calendar: .current)
+        )
+        return VStack(spacing: Theme.Spacing.l) {
+            if !typeSize.isAccessibilitySize {
+                Group {
+                    if verticalSizeClass == .compact {
+                        NotificationPreviewCard(title: reminder.title, message: reminder.body)
+                    } else {
+                        ReminderLockScreen(minutes: reminderMinutes, day: tomorrow, title: reminder.title, message: reminder.body)
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Example reminder: \(reminder.title). \(reminder.body)")
+            }
 
-            VStack(spacing: Theme.Spacing.m) {
+            VStack(spacing: Theme.Spacing.s) {
                 Text("You came back and solved it")
-                    .kicker()
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
                 // Names what they already did rather than what the app wants:
                 // they returned of their own accord and finished — the
                 // reminder is for repeating that, not for starting it.
                 Text("Same time\ntomorrow?")
                     .font(.scripture(.largeTitle, weight: .semibold))
-                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
             }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
 
-            NotificationPreviewCard()
+            ReminderTimeChoices(
+                choices: choices.isEmpty ? ReminderTime.choices(around: reminderMinutes) : choices,
+                minutes: $reminderMinutes
+            )
+        }
+    }
 
-            HStack {
-                Text("Every day at")
-                    .font(.body)
-                Spacer()
-                DatePicker("Reminder time", selection: reminderTime,
-                           displayedComponents: .hourAndMinute)
-                    .labelsHidden()
-            }
-            .padding(.horizontal, Theme.Spacing.m)
-            .padding(.vertical, Theme.Spacing.s)
-            .elevatedCard()
-
-            Spacer(minLength: 0)
-
+    private var buttons: some View {
             VStack(spacing: Theme.Spacing.s) {
                 Button {
                     enable()
@@ -163,16 +206,6 @@ struct DailyReminderPrompt: View {
                 .padding(.top, Theme.Spacing.xs)
                 .disabled(working)
             }
-        }
-        .padding(.horizontal, Theme.Spacing.l)
-        .padding(.vertical, Theme.Spacing.xl)
-        .frame(maxWidth: 520)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.background)
-        .interactiveDismissDisabled(working)
-        // This sheet appears right after a solve, so "now" is the play hour
-        // worth reminding them at — see `seedSuggestionIfUnset`.
-        .onAppear { ReminderTime.seedSuggestionIfUnset() }
     }
 
     private func enable() {
@@ -262,9 +295,7 @@ struct ReminderAskRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text("Remind me at \(reminderTimeText)")
                     .font(.subheadline.weight(.semibold))
-                // Not "one a day": a player with a streak also gets the 9 PM
-                // last call, so the line says so.
-                Text("Plus a last call for your streak")
+                Text("Once a day. Change it in Settings.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

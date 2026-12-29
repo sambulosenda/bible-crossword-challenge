@@ -33,6 +33,8 @@ struct Bible_Crossword_ChallengeApp: App {
         FirebaseApp.configure()
         FirebaseAnalyticsService.configure()
         PostHogAnalyticsService.configure()
+        // Whether this copy came with the free Dailies counted.
+        Task { await DailyLimitInstall.resolve() }
         // After the analytics backends exist: MetricKit hands over last
         // session's crash and hang diagnostics early in launch.
         CrashReporter.shared.start()
@@ -81,6 +83,7 @@ struct Bible_Crossword_ChallengeApp: App {
         WindowGroup {
             ZStack {
                 RootView()
+                    .environment(\.splashIsUp, showSplash)
                     .environment(store)
                     .preferredColorScheme(appTheme.colorScheme)
                 if showSplash {

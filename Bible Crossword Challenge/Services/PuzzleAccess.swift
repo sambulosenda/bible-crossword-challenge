@@ -21,6 +21,9 @@
 //  it, which is a worse experience than never offering it — a soft gate that
 //  takes something back is not softer than a hard one.
 //
+//  For copies installed since the free Dailies are counted, rule 1 stops
+//  covering the Daily once seven are solved — see `DailyLimit`.
+//
 //  Neither rule needs new persisted state: the window is arithmetic on the
 //  rotation, and "started" is the `PuzzleRecord` the game already writes. That
 //  matters beyond tidiness — a new synced field on `PlayerProfile` would mean a
@@ -52,7 +55,8 @@ struct PuzzleAccess {
         date: Date = RotationClock.now,
         calendar: Calendar = .current,
         windowLength: Int = PuzzleAccess.windowLength,
-        challengedIDs: Set<String> = []
+        challengedIDs: Set<String> = [],
+        dailyLimit: DailyLimit = .none
     ) {
         self.challengedIDs = challengedIDs
         self.beginnerIDs = Set(provider.quest(id: BeginnerPath.questID)?.puzzleIDs ?? [])
@@ -69,7 +73,8 @@ struct PuzzleAccess {
         // free for everyone (it lingers Sunday through Saturday), the back
         // catalogue is Premium's shelf.
         let sunday = provider.sundaySpecial(for: date, calendar: calendar)
-        self.windowIDs = Set(dailies.map(\.id))
+        let freeDailies = dailies.map(\.id).filter { !dailyLimit.isReached || !dailyLimit.counts($0) }
+        self.windowIDs = Set(freeDailies)
             .union(minis.map(\.id))
             .union(sunday.map { [$0.id] } ?? [])
     }

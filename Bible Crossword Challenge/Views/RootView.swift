@@ -62,6 +62,13 @@ struct RootView: View {
     /// pushing the first puzzle — past the swap's default animation. See
     /// `openFirstPuzzle`.
     private static let handoffDelay: Duration = .milliseconds(500)
+    /// The puzzle named on the title card now over the tabs, while they settle
+    /// and it is pushed under it — see `FirstPuzzleIntro`.
+    @State private var firstPuzzleIntro: Puzzle?
+    /// The reminder and Premium pages a new player is still owed, and the run
+    /// of them now over the tabs — see `FirstRunAsks`.
+    @AppStorage(FirstRunAsks.pendingKey) private var firstRunPending = false
+    @State private var firstRunPlan: FirstRunAsks.Plan?
     /// Navigation stack for the Puzzles tab, held here for the same reason as
     /// `todayPath`: a season-opening notification deep-links into a pack.
     @State private var puzzlesPath = NavigationPath()
@@ -72,6 +79,7 @@ struct RootView: View {
     @AppStorage("remindersEnabled") private var remindersEnabled = false
     @AppStorage("reminderMinutes") private var reminderMinutes = ReminderTime.defaultMinutes
     @AppStorage("packNewsEnabled") private var packNewsEnabled = false
+    @AppStorage("reminderAskLastDay") private var reminderAskLastDay = 0.0
     /// Set the first time the day-2 reminder prompt is shown, whatever the
     /// answer. One second ask is a nudge; a recurring one is nagging.
     /// Start-of-day stamp of the last reminder ask on any surface (this sheet,
@@ -89,12 +97,13 @@ struct RootView: View {
         Group {
             if let profile = profiles.first {
                 if !hasOnboarded {
-                    OnboardingView(profile: profile) {
+                    OnboardingView {
                         context.saveLogged("onboarding finish")
-                        withAnimation { hasOnboarded = true }
+                        firstRunPending = true
                         // A challenge or board link that arrived mid-onboarding
                         // was stashed; now that the tabs exist, jump into it.
                         if let id = pendingNavPuzzleID {
+                            withAnimation { hasOnboarded = true }
                             pendingNavPuzzleID = nil
                             openPuzzle(id: id)
                         } else if pasteboardMayHoldChallenge {
@@ -104,6 +113,7 @@ struct RootView: View {
                             // permission, and the answer arrives asynchronously
                             // — "Don't Allow", or anything that isn't a
                             // challenge link, is simply the Mini path.
+                            withAnimation { hasOnboarded = true }
                             pasteboardMayHoldChallenge = false
                             Task {
                                 if let url = await DeferredChallenge.claimPastedLink() {
@@ -123,9 +133,18 @@ struct RootView: View {
                 ProgressView()
             }
         }
+        .overlay {
+            if let puzzle = firstPuzzleIntro {
+                FirstPuzzleIntro(puzzle: puzzle)
+                    .transition(.opacity)
+            }
+        }
         .task {
+            // A launch that starts on the tabs. One that starts in onboarding
+            // may finish it while this task is still running.
+            let openedOnTabs = hasOnboarded
             // Early, so the Premium offer's rating line is ready by the time
-            // onboarding reaches it (cached for a day after the first fetch).
+            // a new player reaches it (cached for a day after the first fetch).
             Task { await AppStoreRating.shared.refreshIfStale() }
             mergeSyncDuplicates()
             let profile = ensureProfile()
@@ -171,6 +190,15 @@ struct RootView: View {
             // this view exists, so the change never lands on `onChange` —
             // whatever is already waiting has to be drained by hand.
             drainPendingNotificationURL()
+            // A player who closed the app before the first-run asks. After
+            // the splash, which a cover would otherwise slide in over.
+            if openedOnTabs { showFirstRunAsks(after: .milliseconds(1500)) }
+        }
+        // Back on Today with the asks still owed: the first puzzle was left
+        // unsolved, or its results were closed by a link to somewhere else.
+        // Past the pop, and past the results cover on its way down.
+        .onChange(of: isAtTodayRoot) { _, atRoot in
+            if atRoot { showFirstRunAsks(after: .milliseconds(700)) }
         }
         .onChange(of: scenePhase) { _, phase in
             // Going to the background ends the sitting: the per-session ask
@@ -217,12 +245,15 @@ struct RootView: View {
         // The entitlement resolving after launch, or a purchase just made:
         // the first weekly freeze arrives with Premium, not a launch later.
         .onChange(of: store.isPremium) { _, premium in
-            guard premium, let profile = profiles.first else { return }
+            guard let profile = profiles.first else { return }
+            // Either way: the widget offers the Mini while the Daily is
+            // Premium's (`DailyLimit`).
+            defer { WidgetBridge.publish(profile, context: context) }
+            guard premium else { return }
             let before = profile.streakFreezes
             refillPremiumFreeze(profile)
             guard profile.streakFreezes != before else { return }
             context.saveLogged("premium freeze")
-            WidgetBridge.publish(profile, context: context)
         }
         .task {
             // Fresh installs only. The classification is prompt-free; the
@@ -415,10 +446,13 @@ struct RootView: View {
         let widget = query.first { $0.name == "w" }?.value ?? "unknown"
 
         selectedTab = .today
-        if url.host() == "play-daily", let daily = puzzleProvider.dailyPuzzle() {
+        // A Daily behind Premium for this player: straight into the Mini, or
+        // Today when that is done too. No offer in the way of a reminder.
+        let locked = url.host() == "play-daily" ? lockedDaily() : nil
+        if url.host() == "play-daily", locked == nil, let daily = puzzleProvider.dailyPuzzle() {
             todayPath = NavigationPath([daily])
             if fromWidget { analytics.log(.widgetOpened(destination: "daily", widget: widget)) }
-        } else if url.host() == "play-mini", let mini = puzzleProvider.dailyMini() {
+        } else if url.host() == "play-mini" || locked?.miniIsOpen == true, let mini = puzzleProvider.dailyMini() {
             // The widget offers the Mini once the daily is done. A missing
             // mini pool falls through to Home rather than a dead tap.
             todayPath = NavigationPath([mini])
@@ -426,6 +460,48 @@ struct RootView: View {
         } else {
             todayPath = NavigationPath()
             if fromWidget { analytics.log(.widgetOpened(destination: "today", widget: widget)) }
+        }
+    }
+
+    /// Nil while today's Daily is the player's to open. Otherwise whether the
+    /// Mini is still there to play in its place.
+    private func lockedDaily() -> (miniIsOpen: Bool, daily: Puzzle)? {
+        guard DailyLimitInstall.applies, let daily = puzzleProvider.dailyPuzzle() else { return nil }
+        let byID = ((try? context.fetch(FetchDescriptor<PuzzleRecord>())) ?? []).byPuzzleID
+        guard DailyLimit.current(provider: puzzleProvider, recordsByID: byID).locks(
+            daily, hasProgress: byID[daily.id] != nil,
+            isPremium: store.isPremium || StoreService.lastKnownPremium,
+            challengedIDs: challengeService.pendingPuzzleIDs
+        ) else { return nil }
+        let mini = puzzleProvider.dailyMini()
+        return (mini.map { !DailyPresentation.of(record: byID[$0.id], on: Date()).isSolvedToday } ?? false, daily)
+    }
+
+    private var isAtTodayRoot: Bool {
+        selectedTab == .today && todayPath.isEmpty && readerRouter.target == nil && !showSettings
+    }
+
+    /// The asks over Today, for a player who didn't meet them on the
+    /// completion screen. The delay is for whatever is still closing; if the
+    /// player has gone somewhere by the end of it, they keep until next time.
+    private func showFirstRunAsks(after delay: Duration) {
+        guard firstRunPending else { return }
+        Task {
+            try? await Task.sleep(for: delay)
+            guard hasOnboarded, firstRunPending, firstRunPlan == nil, isAtTodayRoot,
+                  let profile = profiles.first else { return }
+            firstRunPlan = FirstRunAsks.plan(
+                isPremium: store.isPremium || StoreService.lastKnownPremium,
+                reminderDue: ReminderAsk.decide(.onboarding, ReminderAsk.State(
+                    remindersEnabled: remindersEnabled,
+                    permissionUndetermined: notifications.authorizationStatus == .notDetermined,
+                    totalCompleted: profile.totalPuzzlesCompleted,
+                    completionAsksShown: 0,
+                    lastAskDay: reminderAskLastDay == 0 ? nil : Date(timeIntervalSinceReferenceDate: reminderAskLastDay),
+                    askedThisSession: ReminderAskSession.asked
+                ))
+            )
+            if firstRunPlan == nil { firstRunPending = false }
         }
     }
 
@@ -459,24 +535,48 @@ struct RootView: View {
     ///
     /// Pushed a beat after the tabs arrive, not in the same transaction
     /// (2026-11): 13 new players in 45 days lost this screen 0.3–1.9 s after
-    /// onboarding ended, 11 of them having closed the offer with its ✕, and
-    /// 11 of the 13 never finished a puzzle. Pushed inside the animated swap
-    /// from onboarding, the stack could drop it (the memory link in
-    /// `handleDeepLink` met the same beat); pushed at once, a second tap on the ✕ landed on the back
-    /// button in the same corner. The delay settles the first; the game holds
-    /// its back button for its opening beat (`holdsBackForOpening`) for the
-    /// second. Not if anything else was pushed in the meantime.
+    /// onboarding ended, and 11 of the 13 never finished a puzzle. Pushed
+    /// inside the animated swap from onboarding, the stack could drop it (the
+    /// memory link in `handleDeepLink` met the same beat). Not if anything
+    /// else was pushed in the meantime. `FirstPuzzleIntro` covers the beat.
     private func openFirstPuzzle() {
         let records = (try? context.fetch(FetchDescriptor<PuzzleRecord>())) ?? []
         if let step = BeginnerPath.next(provider: puzzleProvider, recordsByID: records.byPuzzleID) {
-            selectedTab = .today
+            // The card first, over the blue onboarding leaves, and only then
+            // the tabs: building them holds the screen still for most of a
+            // second, and a card put up with them was fading out by the time
+            // it could be drawn.
+            withAnimation(.easeOut(duration: 0.25)) { firstPuzzleIntro = step }
             Task {
+                // Whatever happens below, the card can't be left up.
+                defer { withAnimation(.easeOut(duration: 0.35)) { firstPuzzleIntro = nil } }
+                // Until the card is fully in: the tabs stop it where it is.
+                try? await Task.sleep(for: .milliseconds(400))
+                hasOnboarded = true
+                selectedTab = .today
+                // A link opened during the card was put aside as if
+                // onboarding were still up. It wins, as it does there.
+                if let id = pendingNavPuzzleID {
+                    pendingNavPuzzleID = nil
+                    openPuzzle(id: id)
+                    return
+                }
                 try? await Task.sleep(for: Self.handoffDelay)
                 guard todayPath.isEmpty, selectedTab == .today else { return }
-                todayPath = NavigationPath([BeginnerPuzzleRoute(puzzle: step, fromOnboarding: true)])
+                // No slide: it runs under the card, and the end of it showed
+                // through as the card faded.
+                var push = Transaction()
+                push.disablesAnimations = true
+                withTransaction(push) {
+                    todayPath = NavigationPath([BeginnerPuzzleRoute(puzzle: step, fromOnboarding: true)])
+                }
+                // Until the board is drawn. The starter word waits 900 ms
+                // from here, so it isn't missed.
+                try? await Task.sleep(for: .milliseconds(450))
             }
             return
         }
+        withAnimation { hasOnboarded = true }
         guard let mini = puzzleProvider.dailyMini() else { return }
         openPuzzle(id: mini.id)
     }
@@ -586,6 +686,12 @@ struct RootView: View {
         .fullScreenCover(item: $router.target) { target in
             ReaderModal(target: target)
         }
+        .fullScreenCover(item: $firstRunPlan) { plan in
+            // A stack for its bar, as the completion screen gives it.
+            NavigationStack {
+                FirstRunAsksView(profile: profile, pages: plan.pages) { firstRunPlan = nil }
+            }
+        }
         // One day for every tab — see `TodayClock`.
         .tracksToday()
     }
@@ -603,20 +709,19 @@ struct RootView: View {
             guard pack.isAvailable() else { return false }
             if pack.canPlay(puzzle.id, isPremium: premium) { return true }
         }
-        let id = puzzle.id
-        let records = (try? context.fetch(FetchDescriptor<PuzzleRecord>(
-            predicate: #Predicate { $0.puzzleID == id }
-        ))) ?? []
-        return PuzzleAccess(provider: puzzleProvider, challengedIDs: challengeService.pendingPuzzleIDs)
-            .canPlay(puzzle, isPremium: premium, hasProgress: !records.isEmpty)
+        let byID = ((try? context.fetch(FetchDescriptor<PuzzleRecord>())) ?? []).byPuzzleID
+        return PuzzleAccess(
+            provider: puzzleProvider, challengedIDs: challengeService.pendingPuzzleIDs,
+            dailyLimit: .current(provider: puzzleProvider, recordsByID: byID)
+        ).canPlay(puzzle, isPremium: premium, hasProgress: byID[puzzle.id] != nil)
     }
 
     /// The streak pass, on launch and on every return to the foreground.
     ///
     /// A break is announced once, by the pass that causes it — see
     /// `Streaks.Outcome` — so running it on each resume can't re-announce
-    /// one. A freeze save needs nothing here: the streak survived, and
-    /// StreakCard already carries its own reassurance. The Premium top-up
+    /// one. A freeze save needs nothing here: the streak survived.
+    /// The Premium top-up
     /// goes first, so a top-up that is due covers a missed day.
     private func normalizeStreak(_ profile: PlayerProfile) {
         let premium = store.isPremium || StoreService.lastKnownPremium

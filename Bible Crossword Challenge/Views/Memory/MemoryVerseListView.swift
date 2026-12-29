@@ -260,53 +260,200 @@ struct MemoryVerseListView: View {
         }
     }
 
+    /// The verse to work on now: the most overdue, then one never practised,
+    /// then one whose next level is open, then whatever is in progress.
+    private var lead: MemoryVerseStore.Entry? {
+        if let first = due.sorted(by: { dueSort($0, $1) }).first { return first }
+        let open = learning.sorted { canonSort($0.reference, $1.reference) }
+        return open.first { $0.lastPracticedAt == nil }
+            ?? open.first { memoryVerses.levelUpAvailableAt($0) == nil }
+            ?? open.first
+    }
+
+    /// With nothing held yet, the first verse on offer leads instead.
+    private var leadCandidate: (verse: MemoryVerseStore.Candidate, source: String)? {
+        guard memoryVerses.entries.isEmpty else { return nil }
+        if let first = candidates.sorted(by: { canonSort($0.reference, $1.reference) }).first { return (first, "list") }
+        return unheldStarters.first.map { ($0, "starter") }
+    }
+
     private var verseList: some View {
-        List {
-            if !due.isEmpty {
-                Section("Due for review") {
-                    ForEach(due.sorted { dueSort($0, $1) }) { entryRow($0, isDue: true) }
+        let lead = lead
+        let leadCandidate = leadCandidate
+        let waiting = due.filter { $0.id != lead?.id }
+        let inProgress = learning.filter { $0.id != lead?.id }
+        let offered = candidates.filter { $0.id != leadCandidate?.verse.id }
+        let starting = unheldStarters.filter { $0.id != leadCandidate?.verse.id }
+        return List {
+            Group {
+                if let lead {
+                    leadCard(lead)
+                } else if let leadCandidate {
+                    startCard(leadCandidate.verse, source: leadCandidate.source)
+                }
+                if !waiting.isEmpty {
+                    Section {
+                        ForEach(waiting.sorted { dueSort($0, $1) }) { entryRow($0, isDue: true) }
+                    } header: {
+                        header("Due for review")
+                    }
+                }
+                if !inProgress.isEmpty {
+                    Section {
+                        ForEach(inProgress.sorted { canonSort($0.reference, $1.reference) }) { entryRow($0, isDue: false) }
+                    } header: {
+                        header("Learning")
+                    }
+                }
+                if !mastered.isEmpty {
+                    Section {
+                        ForEach(mastered.sorted { canonSort($0.reference, $1.reference) }) { entryRow($0, isDue: false) }
+                    } header: {
+                        header("Known by heart")
+                    }
+                }
+                if !offered.isEmpty {
+                    Section {
+                        ForEach(offered.sorted { canonSort($0.reference, $1.reference) }) { candidateRow($0) }
+                    } header: {
+                        // Under the title, not in the footer: a list this long
+                        // hides the footer below the rows it explains.
+                        header("From your solved puzzles", note: shelfFull ? shelfFullNote : nil)
+                    } footer: {
+                        Text("Every puzzle you solve adds its verse here.")
+                    }
+                }
+                // Only while the puzzles have offered nothing to start: once they
+                // have, those verses are the point of the list.
+                if candidates.isEmpty && !starting.isEmpty {
+                    Section {
+                        ForEach(starting) { candidateRow($0, source: "starter") }
+                    } header: {
+                        header("Verses to start with", note: shelfFull ? shelfFullNote : nil)
+                    } footer: {
+                        Text("Every puzzle you solve adds its verse here too.")
+                    }
                 }
             }
-            if !learning.isEmpty {
-                Section("Learning") {
-                    ForEach(learning.sorted { canonSort($0.reference, $1.reference) }) { entryRow($0, isDue: false) }
-                }
-            }
-            if !mastered.isEmpty {
-                Section("Mastered") {
-                    ForEach(mastered.sorted { canonSort($0.reference, $1.reference) }) { entryRow($0, isDue: false) }
-                }
-            }
-            if !candidates.isEmpty {
-                Section {
-                    // First in the section, not the footer: the footer sits
-                    // under every candidate, and a list this long hides it
-                    // below the rows it explains.
-                    if shelfFull { shelfFullNote }
-                    ForEach(candidates.sorted { canonSort($0.reference, $1.reference) }) { candidateRow($0) }
-                } header: {
-                    Text("From your solved puzzles")
-                } footer: {
-                    Text("Every puzzle you solve adds its verse here.")
-                }
-            }
-            // Only while the puzzles have offered nothing to start: once they
-            // have, those verses are the point of the list.
-            if candidates.isEmpty && !unheldStarters.isEmpty {
-                Section {
-                    if shelfFull { shelfFullNote }
-                    ForEach(unheldStarters) { candidateRow($0, source: "starter") }
-                } header: {
-                    Text("Verses to start with")
-                } footer: {
-                    Text("Every puzzle you solve adds its verse here too.")
-                }
-            }
+            .listRowSeparator(.hidden)
         }
+        // Each verse on a card of its own, as rows are everywhere else.
+        .listRowSpacing(Theme.Spacing.s + Theme.Spacing.xs)
         .scrollContentBackground(.hidden)
         // Readable column on iPad, matching LibraryView's lists.
         .frame(maxWidth: 640)
         .frame(maxWidth: .infinity)
+    }
+
+    private func header(_ title: String, note: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+            // A list header turns the hierarchical `.primary` grey.
+            Text(title).font(.title3.weight(.bold))
+                .foregroundStyle(Color.primary)
+                .accessibilityAddTraits(.isHeader)
+            if let note {
+                Text(note)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .textCase(nil)
+        .fixedSize(horizontal: false, vertical: true)
+        .listRowInsets(EdgeInsets(top: Theme.Spacing.s, leading: Theme.Spacing.xs, bottom: Theme.Spacing.s, trailing: Theme.Spacing.xs))
+    }
+
+    // MARK: - Lead card
+
+    /// The one to practise now, as its round will ask it.
+    private func leadCard(_ entry: MemoryVerseStore.Entry) -> some View {
+        poster(kicker: leadKicker(entry), reference: entry.reference) {
+            VerseWithGaps(reference: entry.reference, verseText: entry.verseText, level: entry.playLevel)
+        } footer: {
+            MasteryDots(level: entry.level, isOnColor: true)
+        } action: {
+            Button {
+                startedKey = entry.referenceKey
+            } label: {
+                Label("Practice", systemImage: "play.fill")
+            }
+            .buttonStyle(.pillOnColor)
+            .accessibilityLabel("Practice \(entry.reference)")
+        }
+        // Its row used to swipe away; a card has no swipe.
+        .contextMenu {
+            Button("Remove", systemImage: "trash", role: .destructive) {
+                memoryVerses.remove(referenceKey: entry.referenceKey)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            Menu {
+                Button("Remove", systemImage: "trash", role: .destructive) {
+                    memoryVerses.remove(referenceKey: entry.referenceKey)
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .padding(Theme.Spacing.xs)
+            .accessibilityLabel("Options for \(entry.reference)")
+        }
+    }
+
+    private func leadKicker(_ entry: MemoryVerseStore.Entry) -> String {
+        if memoryVerses.isDue(entry) { return "Due for review" }
+        if let at = memoryVerses.levelUpAvailableAt(entry) {
+            // The anti-grind wait, said out loud: a flawless round inside it
+            // practices but doesn't level.
+            return "Level up in \(TimeFormat.countdown(at.timeIntervalSinceNow))"
+        }
+        return "Learning"
+    }
+
+    private func startCard(_ candidate: MemoryVerseStore.Candidate, source: String) -> some View {
+        poster(kicker: "Learn it by heart", reference: candidate.reference) {
+            Text(candidate.verseText)
+                .font(.scripture(.title3))
+                .lineSpacing(5)
+        } footer: {
+            EmptyView()
+        } action: {
+            Button("Start") { startCandidate(candidate, source: source) }
+                .buttonStyle(.pillOnColor)
+                .accessibilityLabel("Start memorizing \(candidate.reference)")
+        }
+    }
+
+    private func poster(
+        kicker: String, reference: String,
+        @ViewBuilder verse: () -> some View,
+        @ViewBuilder footer: () -> some View,
+        @ViewBuilder action: () -> some View
+    ) -> some View {
+        VStack(spacing: Theme.Spacing.l) {
+            VStack(spacing: Theme.Spacing.m) {
+                Text(kicker)
+                    .font(.footnote.weight(.semibold))
+                verse()
+                VStack(spacing: Theme.Spacing.s) {
+                    Text(reference)
+                        .font(.subheadline.weight(.semibold))
+                    footer()
+                }
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .padding(.top, Theme.Spacing.s)
+            action()
+        }
+        .padding(Theme.Spacing.m)
+        .heroCard()
+        .listRowInsets(EdgeInsets())
+        .listRowBackground(Color.clear)
     }
 
     // MARK: - Rows
@@ -317,33 +464,14 @@ struct MemoryVerseListView: View {
                 HStack(spacing: Theme.Spacing.s) {
                     Text(entry.reference)
                         .font(.headline)
-                    if isDue {
-                        // Ink on grey like the level-up chip: a status. The
-                        // row itself is the action.
-                        Text("Review")
-                            .font(.caption2.weight(.bold))
-                            .padding(.horizontal, Theme.Spacing.s)
-                            .padding(.vertical, 2)
-                            .background(Color.primary.opacity(0.08), in: .capsule)
-                            .foregroundStyle(.primary)
-                    } else if entry.isMastered {
-                        Image(systemName: "medal.fill")
-                            .font(.caption)
-                            .foregroundStyle(.yellow)
-                    } else if let at = memoryVerses.levelUpAvailableAt(entry) {
-                        // The anti-grind wait, said out loud: a flawless round
-                        // inside it practices but doesn't level.
-                        Text("Level up in \(TimeFormat.countdown(at.timeIntervalSinceNow))")
-                            .font(.caption2.weight(.bold))
-                            .lineLimit(1)
-                            .fixedSize()
-                            .padding(.horizontal, Theme.Spacing.s)
-                            .padding(.vertical, 2)
-                            .background(Color.primary.opacity(0.08), in: .capsule)
-                            .foregroundStyle(.secondary)
-                    }
                     Spacer(minLength: 0)
-                    MasteryDots(level: entry.level)
+                    if entry.isMastered, !isDue {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(FeatureTint.solved)
+                    } else {
+                        MasteryDots(level: entry.level)
+                    }
                 }
                 Text(entry.verseText)
                     .font(.scripture(.subheadline))
@@ -351,6 +479,12 @@ struct MemoryVerseListView: View {
                     // Two lines, as Mail and Messages preview: at one, iPhone
                     // Duo closed showed about 20 characters of the verse.
                     .lineLimit(2)
+                if !isDue, let at = memoryVerses.levelUpAvailableAt(entry), !entry.isMastered {
+                    Text("Level up in \(TimeFormat.countdown(at.timeIntervalSinceNow))")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 2)
+                }
             }
             .padding(.vertical, Theme.Spacing.xs)
         }
@@ -385,12 +519,8 @@ struct MemoryVerseListView: View {
                 // The App Store's "Get": blue on a grey capsule. Five solid
                 // black pills down the list were the heaviest marks on the
                 // screen (2026-11-04); a repeated row action should be quiet.
-                Text("Start")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(shelfFull ? AnyShapeStyle(.tertiary) : AnyShapeStyle(Theme.accent))
-                    .padding(.horizontal, Theme.Spacing.m)
-                    .padding(.vertical, 6)
-                    .background(Color(.tertiarySystemFill), in: .capsule)
+                PlayCapsule("Start")
+                    .opacity(shelfFull ? 0.4 : 1)
             }
             .padding(.vertical, Theme.Spacing.xs)
         }
@@ -403,14 +533,8 @@ struct MemoryVerseListView: View {
         .accessibilityLabel("Start memorizing \(candidate.reference). \(candidate.verseText)")
     }
 
-    private var shelfFullNote: some View {
-        Label(
-            "You can learn \(MemoryVerseStore.freeVerseLimit) verses at a time. Master one to make room for the next.",
-            systemImage: "brain"
-        )
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
-        .padding(.vertical, Theme.Spacing.xs)
+    private var shelfFullNote: String {
+        "You can learn \(MemoryVerseStore.freeVerseLimit) verses at a time. Master one to make room for the next."
     }
 
     /// Starters the player hasn't already begun.

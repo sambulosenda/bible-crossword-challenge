@@ -39,6 +39,10 @@ struct ClueListView: View {
     /// The standing list's edges with more rows beyond them.
     @State private var listOverflow: Edge.Set = []
 
+    /// The clue being worked on: the card's white under the board's own word
+    /// tint. The bare tint let the page's grey through and read as dimmed.
+    private var activeRow: some View { Theme.surface.overlay(Theme.accent.opacity(0.14)) }
+
     /// Width of the clue-number gutter. Shared so the reference line below a
     /// clue starts under the clue text rather than under its number.
     private let numberColumn: CGFloat = 24
@@ -68,8 +72,11 @@ struct ClueListView: View {
     private var sheetList: some View {
         ScrollViewReader { proxy in
             List {
-                section(title: "Across", slots: vm.acrossSlots)
-                section(title: "Down", slots: vm.downSlots)
+                Group {
+                    section(title: "Across", slots: vm.acrossSlots)
+                    section(title: "Down", slots: vm.downSlots)
+                }
+                .listRowSeparator(.hidden)
             }
             .onAppear {
                 // Land on the clue you were working — the list can be long.
@@ -122,10 +129,6 @@ struct ClueListView: View {
                 centreActive(proxy, animated: true)
             }
         }
-        // Beside the grid, the game's own ground: on paper the panel met the
-        // board's system grey at the seam and read as a second screen (open
-        // iPhone Duo, 2026-10-25). The sheet keeps the paper.
-        .background(embedded ? Theme.gameCanvas : Theme.background)
     }
 
     private func centreActive(_ proxy: ScrollViewProxy, animated: Bool) {
@@ -147,7 +150,7 @@ struct ClueListView: View {
                 .padding(.leading, Theme.Spacing.m)
                 .padding(.top, Theme.Spacing.m)
                 .accessibilityAddTraits(.isHeader)
-            CardGroup(dividerInset: Theme.Spacing.m + numberColumn + Theme.Spacing.s) {
+            CardGroup {
                 ForEach(slots) { slot in
                     let isActive = slot.id == vm.activeSlot?.id
                     row(slot)
@@ -169,11 +172,18 @@ struct ClueListView: View {
                 let isActive = slot.id == vm.activeSlot?.id
                 row(slot)
                     .id(slot.id)
-                    .listRowBackground(isActive ? Theme.accent.opacity(0.12) : nil)
+                    .listRowBackground(isActive ? activeRow : nil)
                     .accessibilityAddTraits(isActive ? [.isSelected] : [])
             }
         } header: {
-            Text(title)
+            HStack {
+                Text(title)
+                Spacer()
+                Text("\(slots.filter(isSolved).count) of \(slots.count)")
+                    .fontWeight(.regular)
+                    .monospacedDigit()
+                    .accessibilityLabel("\(slots.filter(isSolved).count) of \(slots.count) solved")
+            }
         }
     }
 
@@ -190,11 +200,23 @@ struct ClueListView: View {
                 HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
                     Text("\(slot.number)")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.accent)
+                        // Grey: blue is for what can be tapped, and the number
+                        // was the only blue in the row it isn't.
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
                         .frame(minWidth: numberColumn, alignment: .trailing)
-                    Text(slot.clue)
-                        .font(.body)
-                        .foregroundStyle(.primary)
+                    VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                        Text(slot.clue)
+                            .font(.body)
+                            .foregroundStyle(solved ? .secondary : .primary)
+                        // The sheet covers the board, so each clue shows its
+                        // own squares: which ones the crossings have started
+                        // is how a player picks the next. The standing list
+                        // has the board beside it.
+                        if !embedded {
+                            AnswerSquares(letters: vm.letters(in: slot), isSolved: solved, side: 22, isOnCard: true)
+                        }
+                    }
                     Spacer(minLength: 0)
                     if solved {
                         Image(systemName: "checkmark.circle.fill")

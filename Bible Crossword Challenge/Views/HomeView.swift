@@ -2,17 +2,15 @@
 //  HomeView.swift
 //  Bible Crossword Challenge
 //
-//  The "Today" tab. The screen opens like a page rather than a dashboard: the
-//  day's verse set in serif on the bare paper, and only then the daily puzzle
-//  — the one card that carries a tint and the one pill, so the hero is
-//  unmistakable among the white cards below it: the day's other puzzles, the
-//  streak, "Keep going" (plan, Journey, memory verses, next badge), the
+//  The "Today" tab. The screen opens on the day's puzzle — the one card that carries a tint and the one pill, so the hero is
+//  unmistakable among the white cards below it: the day's other puzzles,
+//  "Keep going" (plan, Journey, memory verses, next badge), the
 //  Bible link, the Premium row, then the packs shelf when there's a shelf. Uppercase labels are section headers
 //  only; cards name themselves.
 //
 //  Each card is its own `View` type with narrow VALUE inputs so SwiftUI can
-//  skip re-evaluating cards whose inputs didn't change (e.g. the verse card
-//  stays put when only the streak updates).
+//  skip re-evaluating cards whose inputs didn't change (e.g. the lead
+//  card stays put when only a row below it updates).
 //
 
 import SwiftUI
@@ -31,6 +29,7 @@ struct HomeView: View {
     @Environment(\.puzzleProvider) private var puzzleProvider
     @Environment(StoreService.self) private var store
     @Environment(\.analytics) private var analytics
+    @Environment(\.challengeService) private var challengeService
     @Environment(\.memoryVerses) private var memoryVerses
     @Environment(\.readingPlans) private var readingPlans
     @Environment(\.adaptiveDifficulty) private var adaptive
@@ -46,6 +45,10 @@ struct HomeView: View {
     /// reset a guard it owned.
     @State private var upgradeRowVisible = false
     @State private var didLogUpgradeRow = false
+    /// The locked Daily is on screen, and its impression has been logged.
+    @State private var dailyLockVisible = false
+    @State private var leadCardVisible = false
+    @State private var didLogDailyLock = false
     /// The weekly set's row (`WeeklySetRow`) is on screen. Held here for the
     /// same reason as the Premium row's: the row sits in an `if` that a
     /// purchase or a new week changes.
@@ -58,22 +61,6 @@ struct HomeView: View {
     /// read is an exposure event, and `body` runs on every redraw.
     @State private var premiumRowUp = false
 
-    /// Written by RootView when a launch breaks the streak; cleared here on
-    /// dismiss, and on the solve that starts the next run.
-    @AppStorage("pendingStreakBreak") private var pendingStreakBreak = 0
-    /// The streak sheet's Premium line was tapped; the paywall follows the
-    /// sheet down.
-    @State private var streakPaywallPending = false
-    /// Where the comeback solve came from, read once by the completion that
-    /// logs it. Carried through UserDefaults because the puzzle is opened by
-    /// navigation — there's no call chain between the tap and the solve.
-    @AppStorage("comebackSource") private var comebackSource = ""
-
-    /// The streak's detail — week row, best, freezes — opened from the flame
-    /// in the bar. See `streakButton`.
-    @State private var showStreak = false
-    /// The streak sheet's height, measured from its card.
-    @State private var streakSheetHeight: CGFloat = 320
     /// Every paywall Today opens: the trial re-offer (see `TrialReoffer`,
     /// opening on the plan the player backed out of) and the upgrade card.
     /// Presented here rather than by the card: a purchase removes the card,
@@ -222,13 +209,12 @@ struct HomeView: View {
     /// The row's impression: once while Today is alive (it outlives pops
     /// back and tab switches, as `didLogHeroNext` does), only while the row
     /// is actually on screen and nothing covers it, so its open rate is opens
-    /// over players who saw it. Same source as the open (`home_card` or
-    /// `streak_card`).
+    /// over players who saw it. Same source as the open (`home_card`).
     private func logUpgradeRowIfSeen() {
         guard upgradeRowVisible, !didLogUpgradeRow, !store.isPremium,
-              paywall == nil, !showStreak else { return }
+              paywall == nil else { return }
         didLogUpgradeRow = true
-        analytics.log(.upsellShown(source: UpgradeRow.source(currentStreak: profile.currentStreak).rawValue))
+        analytics.log(.upsellShown(source: PaywallSource.homeCard.rawValue))
     }
 
     /// The weekly set's impression: once per set while Today is alive, only
@@ -237,10 +223,20 @@ struct HomeView: View {
     /// anything. The denominator for `paywall_opened` source `weekly_drop`.
     private func logWeeklyRowIfSeen(_ pack: PuzzlePack) {
         guard weeklyRowVisible, loggedWeeklySetID != pack.id, pack.isPremium, !store.isPremium,
-              paywall == nil, !showStreak else { return }
+              paywall == nil else { return }
         loggedWeeklySetID = pack.id
         analytics.log(.upsellShown(source: PaywallSource.weeklyDrop.rawValue))
     }
+
+    /// The locked Daily's impression, as the hero or as a row: once while
+    /// Today is alive, for the reasons `logUpgradeRowIfSeen` gives.
+    private func logDailyLockIfSeen() {
+        guard dailyLockVisible, !didLogDailyLock, !store.isPremium, paywall == nil else { return }
+        didLogDailyLock = true
+        analytics.log(.upsellShown(source: PaywallSource.dailyLimit.rawValue))
+    }
+
+    private func openDailyLimit() { paywall = PaywallRequest(source: .dailyLimit) }
 
     #if DEBUG
     private static var didDebugOpenPieces = false
@@ -270,7 +266,6 @@ struct HomeView: View {
         if !store.isPremium {
             CardGroup {
                 UpgradeRow(
-                    currentStreak: profile.currentStreak,
                     hasLiveWeekly: PuzzlePack.hasOpenedWeeklySet(
                         in: puzzleProvider.packs, on: currentDay, calendar: calendar
                     ),
@@ -296,150 +291,26 @@ struct HomeView: View {
             paywall = PaywallRequest(source: TrialReoffer.source, planID: StoreService.yearlyID)
             return
         }
+        // Any entry point's page, without walking to it:
+        // `-uiShowPaywall quest_locked -uiPaywallQuest life-of-david`.
+        let defaults = UserDefaults.standard
+        if let source = defaults.string(forKey: "uiShowPaywall").flatMap(PaywallSource.init(rawValue:)),
+           !TrialReofferSession.forced {
+            TrialReofferSession.forced = true
+            paywall = PaywallRequest(
+                source: source, packID: defaults.string(forKey: "uiPaywallPack"),
+                questID: defaults.string(forKey: "uiPaywallQuest")
+            )
+            return
+        }
         #endif
         guard let planID = store.trialReofferPlanID else { return }
         store.markTrialReofferShown()
         paywall = PaywallRequest(source: TrialReoffer.source, planID: planID)
     }
 
-    // MARK: - Comeback
-
-    /// The mini restarts a streak as well as the daily does and asks far less of
-    /// someone who just lost one, so it leads when there is one.
-    private var comebackPuzzle: Puzzle? { dailyMini ?? dailyPuzzle }
-
-    private var comebackPlayLabel: String {
-        dailyMini != nil ? "Play today's Mini" : "Play today's puzzle"
-    }
-
-    /// The comeback card's play action, or nil when the hero card already
-    /// plays the same puzzle.
-    private func comebackAction(heroPuzzleID: String?) -> (() -> Void)? {
-        guard let puzzle = comebackPuzzle, puzzle.id != heroPuzzleID else { return nil }
-        return { startComeback() }
-    }
-
-    /// Opens the comeback puzzle and marks where the attempt came from. The card
-    /// stays until something is actually solved — clearing it on the tap would
-    /// lose the offer for anyone who opens the puzzle and backs out.
-    private func startComeback() {
-        guard let puzzle = comebackPuzzle else { return }
-        comebackSource = "home_card"
-        path.append(puzzle)
-    }
-
-    private var streakCard: some View {
-        StreakCard(
-            current: profile.currentStreak,
-            best: profile.bestStreak,
-            freezes: profile.streakFreezes,
-            savedRecently: freezeSavedToday,
-            completedWeekdays: completedWeekdaysThisWeek,
-            frozenWeekdays: frozenWeekdaysThisWeek,
-            endedRun: pendingStreakBreak > 0 ? pendingStreakBreak : nil,
-            weeklyRefill: store.isPremium
-        )
-    }
-
-    /// Premium's weekly freeze, offered under the streak in its sheet: where
-    /// the freezes are counted, to a player with a run to protect. Never under
-    /// a run that just ended — an offer there reads as blame, the same reason
-    /// the reminder ask stays off comeback days.
-    private var showsFreezeOffer: Bool {
-        !store.isPremium && pendingStreakBreak == 0 && profile.currentStreak >= 2
-    }
-
-    private var freezeOffer: some View {
-        Button {
-            // The paywall goes up once this sheet is down: two sheets can't
-            // swap in one beat.
-            streakPaywallPending = true
-            showStreak = false
-        } label: {
-            HStack(spacing: Theme.Spacing.s) {
-                Image(systemName: "crown.fill")
-                    .foregroundStyle(Theme.badgeRim)
-                Text("Premium adds a freeze every week")
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-            }
-            .font(.subheadline)
-            .padding(.horizontal, Theme.Spacing.l)
-            .padding(.vertical, Theme.Spacing.s)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint("Opens Premium options")
-        .accessibilityIdentifier("streakFreezeOffer")
-    }
-
-    /// Flame and day count beside the title — where streak apps keep it.
-    /// Outline and grey while a broken streak waits for its comeback, the
-    /// same treatment as `ComebackCard`'s icon.
-    private var streakButton: some View {
-        let paused = pendingStreakBreak > 0
-        // Orange means there is a streak. A paused one at 0 takes the grey
-        // outline, as Fitness draws an empty ring, rather than celebrating
-        // nothing.
-        let idle = paused || profile.currentStreak == 0
-        return Button {
-            showStreak = true
-        } label: {
-            // An HStack, not a Label: the bar draws a toolbar Label icon-only,
-            // which dropped the count — the one thing this is for. Tried
-            // again 2026-10-23 with `.labelStyle(.titleAndIcon)`: the bar
-            // still drew the flame alone, and in ink rather than orange. The
-            // cost is iPhone Duo's vertical bar, which only takes Labels.
-            HStack(spacing: Theme.Spacing.xs) {
-                Image(systemName: idle ? "flame" : "flame.fill")
-                Text("\(profile.currentStreak)")
-            }
-                .font(.headline)
-                .monospacedDigit()
-                .foregroundStyle(idle ? Color.secondary : FeatureTint.streak)
-        }
-        .accessibilityLabel(paused ? "Streak paused" : "\(profile.currentStreak) day streak")
-        .accessibilityHint("Shows this week and your best streak")
-    }
-
-    /// True when a streak freeze was spent today, so the streak card can show a
-    /// one-time reassurance instead of the idle freeze count.
-    private var freezeSavedToday: Bool {
-        guard let used = profile.lastFreezeUsedDate else { return false }
-        return calendar.isDate(used, inSameDayAs: currentDay)
-    }
-
-    /// The day the last freeze covered, if it falls in this week: the day
-    /// before it was spent (`Streaks.normalize` spends it the morning after
-    /// the miss). Only the latest is stored, which covers this week's row
-    /// unless two were spent in it.
-    private var frozenWeekdaysThisWeek: Set<Int> {
-        guard let used = profile.lastFreezeUsedDate,
-              let missed = calendar.date(byAdding: .day, value: -1, to: used),
-              let week = calendar.dateInterval(of: .weekOfYear, for: currentDay),
-              week.contains(missed) else { return [] }
-        return [calendar.component(.weekday, from: missed)]
-    }
-
-    /// Weekdays with a completed puzzle in the current week, for the streak
-    /// card's week row. Off `currentDay`, not `Date()`, so the row turns over
-    /// with the rest of Today at midnight.
-    private var completedWeekdaysThisWeek: Set<Int> {
-        guard let week = calendar.dateInterval(of: .weekOfYear, for: currentDay) else { return [] }
-        return Set(records.compactMap { record in
-            guard record.isCompleted, let date = record.completedDate, week.contains(date) else { return nil }
-            return calendar.component(.weekday, from: date)
-        })
-    }
-
     var body: some View {
-        // Resolve the daily puzzle + its record once per body pass; the verse
-        // card derives from the puzzle so it never spoils today's answer.
+        // Resolve the daily puzzle + its record once per body pass.
         // One index for every lookup in the pass (`byPuzzleID`, the project's
         // duplicate-safe lookup), instead of a linear scan per puzzle.
         let byID = recordsByID
@@ -471,6 +342,15 @@ struct HomeView: View {
             if case .play = miniState { return true }
             return false
         }()
+        // A new player's free Dailies are counted (`DailyLimit`). The last
+        // known entitlement too, so a subscriber's Daily isn't drawn locked
+        // while RevenueCat answers.
+        let limit = DailyLimit.current(provider: puzzleProvider, recordsByID: byID)
+        let dailyLocked = daily.map {
+            limit.locks($0, hasProgress: record != nil,
+                        isPremium: store.isPremium || StoreService.lastKnownPremium,
+                        challengedIDs: challengeService.pendingPuzzleIDs)
+        } ?? false
         // Adaptive first-week steering: keep the 7×7 Mini leading (and hold
         // back the 21×21 Sunday Special) while the player is still building
         // confidence or recovering from consecutive full-grid abandons.
@@ -485,6 +365,8 @@ struct HomeView: View {
             return false
         }()
         let lead: TodayLead = {
+            // What they can play first, then the offer.
+            if dailyLocked { return mini == nil || miniState.isSolvedToday ? .daily : .mini }
             if mini != nil && (profile.isStillLearning || (gentleLead && miniIsNew) || (dailyIsRepeat && miniIsNew)) {
                 return .mini
             }
@@ -508,30 +390,25 @@ struct HomeView: View {
         let today = TodayPuzzles(
             daily: daily, dailyRecord: record, dailyPresentation: dailyState,
             mini: mini, miniRecord: miniRecord, miniPresentation: miniState,
-            sunday: sunday, sundayRecord: sundayRecord, sundayPresentation: sundayState
+            sunday: sunday, sundayRecord: sundayRecord, sundayPresentation: sundayState,
+            dailyLocked: dailyLocked,
+            dailyNotice: store.isPremium || StoreService.lastKnownPremium ? nil : limit.notice
         )
 
         let ritual = dailyRitual()
 
         return NavigationStack(path: $path) {
             CardColumns {
-                Group { leadColumn(today, lead: lead, recordsByID: byID, ritual: ritual) }
-                    .environment(\.coverRowsCompact, true)
+                leadColumn(today, lead: lead, recordsByID: byID, ritual: ritual)
             } more: {
-                Group {
-                    moreColumn(byID, heroPuzzleID: today.puzzle(lead)?.puzzle.id,
-                               heroNextQuestID: heroNextQuestID(today, lead: lead, recordsByID: byID))
-                }
-                .environment(\.coverRowsCompact, true)
+                moreColumn(byID, heroNextQuestID: heroNextQuestID(today, lead: lead, recordsByID: byID))
             }
             .environment(\.puzzleZoom, puzzleZoom)
             .background(Theme.background)
             // One ask per sitting, in order of how much the player has already
             // told us. The trial re-offer answers intent they actually showed
-            // (they read the price and pressed the button), and the streak card
-            // asks for something free — and it retries on the next appear anyway.
-            // The proactive premium ask that sat between them was removed on
-            // 2026-10-03: 75 players saw it in 30 days and none tapped.
+            // (they read the price and pressed the button). The proactive premium
+            // ask that followed it was removed on 2026-10-03: 75 players saw it in 30 days and none tapped.
             .onAppear {
                 #if DEBUG
                 // `-uiOpenPieceByPiece`: straight to the game, to look at
@@ -555,52 +432,27 @@ struct HomeView: View {
                 logRitualCompletedIfNeeded(ritual)
             }
             .onChange(of: ritual?.isComplete) { logRitualCompletedIfNeeded(ritual) }
-            // A row already in view under the re-offer or the streak sheet
+            // A row already in view under the re-offer
             // counts once the sheet goes.
-            .onChange(of: paywall == nil) { logUpgradeRowIfSeen() }
-            .onChange(of: showStreak) { logUpgradeRowIfSeen() }
+            .onChange(of: paywall == nil) {
+                logUpgradeRowIfSeen()
+                logDailyLockIfSeen()
+            }
             .sheet(item: $paywall) { request in
-                PaywallView(source: request.source, initialPlanID: request.planID)
+                PaywallView(
+                    source: request.source, contextPackID: request.packID,
+                    contextQuestID: request.questID, initialPlanID: request.planID
+                )
             }
-            // Large, but in the bar's own row beside the streak (2026-12-22).
-            // On a row of its own it left the streak alone above it and put
-            // Start Puzzle 60% of the way down the screen.
+            // Named for the back button on pushed pages, with no bar of its
+            // own (2026-12-29): the tab already says Today, and the title
+            // stood over the puzzle. The date is on the lead card.
             .navigationTitle("Today")
-            .modifier(TodayDateSubtitle(day: currentDay))
-            .toolbarTitleDisplayMode(.inlineLarge)
-            .toolbar {
-                // From day two, when there is a run to lose; a 1 said
-                // nothing and took the bar's one slot (2026-10-25). A
-                // broken run keeps it, greyed, while its comeback waits.
-                if profile.currentStreak >= 2 || pendingStreakBreak > 0 {
-                    ToolbarItem(placement: .topBarTrailing) { streakButton }
-                }
-            }
-            .sheet(isPresented: $showStreak, onDismiss: {
-                guard streakPaywallPending else { return }
-                streakPaywallPending = false
-                paywall = PaywallRequest(source: .streakFreeze)
-            }) {
-                // Sized to the card: at `.medium` half the sheet was empty
-                // paper under it.
-                VStack(spacing: Theme.Spacing.s) {
-                    streakCard
-                    if showsFreezeOffer { freezeOffer }
-                }
-                    .padding(Theme.Spacing.m)
-                    .padding(.top, Theme.Spacing.m)
-                    // Plus the bottom safe area: a height detent counts the
-                    // home-indicator strip, and without it the card's last
-                    // line sat under the edge of the sheet.
-                    .onGeometryChange(for: CGFloat.self) {
-                        $0.size.height + $0.safeAreaInsets.bottom
-                    } action: {
-                        streakSheetHeight = $0
-                    }
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .background(Theme.background)
-                    .presentationDetents([.height(streakSheetHeight)])
-                    .presentationDragIndicator(.visible)
+            .toolbarVisibility(.hidden, for: .navigationBar)
+            // The page's grey behind the clock, solid: with no bar the blue
+            // card would scroll up under it.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                Color.clear.frame(height: 0).background(Theme.background)
             }
             .navigationDestination(for: BeginnerPuzzleRoute.self) { route in
                 // Onboarding's hand-off didn't come from a card.
@@ -661,7 +513,43 @@ struct HomeView: View {
 
     // MARK: - Empty state (only reachable if the bundled puzzle set is missing)
 
-    /// Today's puzzles: the verse, the lead card and the ones under it.
+    private func leadCard(_ hero: CompanionPuzzle, today: TodayPuzzles, letters: [String: String]) -> some View {
+        let next = heroNextJourney(hero.presentation)
+        let onLocked: (() -> Void)? = hero.isLocked ? { openDailyLimit() } : nil
+        return LeadPuzzleCard(
+            puzzle: hero.puzzle,
+            billing: hero.billing,
+            presentation: hero.presentation,
+            letters: letters,
+            // From the first one done: "0 of 2" told a player who had
+            // just arrived nothing (2026-12-22).
+            day: profile.isStillLearning ? nil : today.dayProgress.flatMap { $0.done > 0 ? $0 : nil },
+            next: next,
+            nextLocked: next.map { $0.isPremium && !store.isPremium } ?? false,
+            onNextSeen: logHeroNextIfLocked,
+            limitNotice: hero.limitNotice,
+            onLocked: onLocked
+        )
+        .onScrollVisibilityChange(threshold: 0.6) {
+            leadCardVisible = $0
+            dailyLockSeen($0, isLocked: hero.isLocked)
+        }
+        // The Mini solved, the Daily takes its place in the same card, which
+        // was on screen all along.
+        .onChange(of: hero.isLocked) { dailyLockSeen(leadCardVisible, isLocked: hero.isLocked) }
+    }
+
+    private func dailyLockSeen(_ visible: Bool, isLocked: Bool) {
+        guard isLocked else { return }
+        dailyLockVisible = visible
+        logDailyLockIfSeen()
+    }
+
+    /// Today's puzzles: the lead card and the ones under it.
+    ///
+    /// The page opened on a verse of the day until 2026-12-29. 37 of 461
+    /// players tapped it in 30 days, and it held the puzzle down the page. The
+    /// verse lives on after a solve, in the widget and in the reminders.
     @ViewBuilder
     private func leadColumn(_ today: TodayPuzzles, lead: TodayLead, recordsByID: [String: PuzzleRecord],
                             ritual: DailyRitual?) -> some View {
@@ -673,8 +561,6 @@ struct HomeView: View {
             BeginnerPath.shouldFeature(totalCompleted: profile.totalPuzzlesCompleted, progress: progress)
                 ? BeginnerPath.next(provider: puzzleProvider, recordsByID: recordsByID) : nil
         }
-        TodayHeader(verse: verseOfTheDay(excluding: beginner ?? today.daily))
-
         // A player still inside their first three finishes leads
         // with the Mini; everyone else leads with the daily — or, on a
         // repeat day, with whichever of the day's puzzles is new.
@@ -697,21 +583,9 @@ struct HomeView: View {
         if let beginner, let beginnerProgress {
             BeginnerPathCard(puzzle: beginner, progress: beginnerProgress,
                              hasEntries: recordsByID[beginner.id]?.hasPlayerEntries == true,
-                             filled: recordsByID[beginner.id]?.filledCells ?? [])
+                             letters: recordsByID[beginner.id]?.boardLetters ?? [:])
         } else if let hero = today.puzzle(lead) {
-            let next = heroNextJourney(hero.presentation)
-            LeadPuzzleCard(
-                puzzle: hero.puzzle,
-                billing: hero.billing,
-                presentation: hero.presentation,
-                filled: today.record(lead)?.filledCells ?? [],
-                // From the first one done: "0 of 2" told a player who had
-                // just arrived nothing (2026-12-22).
-                day: profile.isStillLearning ? nil : today.dayProgress.flatMap { $0.done > 0 ? $0 : nil },
-                next: next,
-                nextLocked: next.map { $0.isPremium && !store.isPremium } ?? false,
-                onNextSeen: logHeroNextIfLocked
-            )
+            leadCard(hero, today: today, letters: today.record(lead)?.boardLetters ?? [:])
         } else {
             emptyDailyCard
         }
@@ -743,10 +617,15 @@ struct HomeView: View {
         let special = companions.filter(\.isWaitingSpecial)
         let showsShortGames = beginner == nil || Self.forcesClueOfTheDay
         let extraNames = special.map { $0.billing.shortName } + (showsShortGames ? shortGameNames : [])
-        CardGroup(dividerInset: Theme.Spacing.m) {
-            ForEach(everyday) { CompanionPuzzleRow(row: $0) }
+        CardStack {
+            ForEach(everyday) { row in
+                CompanionPuzzleRow(row: row, onLocked: openDailyLimit)
+                    .onScrollVisibilityChange(threshold: 0.6) { dailyLockSeen($0, isLocked: row.isLocked) }
+            }
             if extraNames.count > 1 {
-                MoreGamesRow(names: extraNames)
+                // The week's board, or one in pieces: something from the page.
+                MoreGamesRow(names: extraNames, board: special.first?.puzzle.grid ?? BoardTile.pieceByPiece,
+                             hasWeekly: !special.isEmpty)
             } else {
                 // One on its own needs no page.
                 ForEach(special) { CompanionPuzzleRow(row: $0) }
@@ -759,7 +638,7 @@ struct HomeView: View {
         // The week's new set (2026-11-29), Premium's reason for a daily
         // player, keeps its own row: it's a pack, not a game of today's.
         if showsShortGames, let weekly = PuzzlePack.thisWeeksSet(in: puzzleProvider.packs, on: currentDay) {
-            CardGroup(dividerInset: CardGroup<EmptyView>.iconRowInset) {
+            CardGroup {
                 WeeklySetRow(pack: weekly, recordsByID: recordsByID) { visible in
                     weeklyRowVisible = visible
                     logWeeklyRowIfSeen(weekly)
@@ -808,8 +687,6 @@ struct HomeView: View {
             .filter { $0.puzzle.id != beginner.id }
     }
 
-    /// The habit and the shelf: streak, plan, upgrade, packs, quest,
-    /// achievements, memory verses.
     /// The Journey the solved hero is pointing at, when the hero is the lead
     /// card (not Your First Seven's) — so Keep going can leave it out rather
     /// than list it a second time right under the button.
@@ -823,37 +700,11 @@ struct HomeView: View {
     }
 
     @ViewBuilder
-    private func moreColumn(_ recordsByID: [String: PuzzleRecord], heroPuzzleID: String?,
+    private func moreColumn(_ recordsByID: [String: PuzzleRecord],
                             heroNextQuestID: String? = nil) -> some View {
-        // Instead of, not above: a comeback card stacked on a flame
-        // card reading 0 would state the loss twice and answer it
-        // once. The two are mutually exclusive by construction
-        // anyway — a freeze save means the streak survived, so it
-        // can't also have broken.
-        if pendingStreakBreak > 0 {
-            // Only when it offers a quicker puzzle than the hero's. Otherwise
-            // the grey flame in the bar already says the streak is paused,
-            // and its sheet says the rest (`StreakCard.endedRun`).
-            if let play = comebackAction(heroPuzzleID: heroPuzzleID) {
-                ComebackCard(
-                    previousStreak: pendingStreakBreak,
-                    playLabel: comebackPlayLabel,
-                    // Its button started 12 of ~100 comebacks in the 30 days
-                    // to 2026-10-13 — worth a card when it's a quicker puzzle.
-                    onPlay: play,
-                    onDismiss: { pendingStreakBreak = 0 }
-                )
-            }
-        } else {
-            // The streak is status, so it lives in the bar (`streakButton`)
-            // rather than as a card mid-page, where it pushed Keep going
-            // below the fold on every visit. Inline only on the day a
-            // freeze saved it: that reassurance is one-time, and a sheet
-            // nobody opens would swallow it.
-            if freezeSavedToday {
-                streakCard
-            }
-        }
+        // No streak on Today since 2026-12-29 (Sambulo): the flame, its
+        // sheet, the freeze card and the comeback card all went. The run is
+        // still counted, and shows on Profile and after a solve.
 
         // Promoted for players past their first days when the
         // `premium-row-up` flag says so — see `PremiumRowPlacement`. The
@@ -923,12 +774,12 @@ struct HomeView: View {
                 // One white grouped card since 2026-11-03, as Profile's rows are:
                 // with the covers grey (one-colour pass) the bare rows read as
                 // grey squares floating on the system grey.
-                CardGroup(dividerInset: CardGroup<EmptyView>.iconRowInset) {
+                CardGroup {
                     // A habit surface like the streak: only while a plan is
                     // running, one row, checked once today's chapter is read.
                     // `readingPlans` needs no Bible decode — the plan recorded
                     // its chapter count at start.
-                    ReadingPlanCard(compact: true, onRead: openPlanChapter)
+                    ReadingPlanCard(onRead: openPlanChapter)
 
                     if let journey {
                         QuestHomeCard(quest: journey,
@@ -1070,147 +921,6 @@ struct HomeView: View {
             analytics.log(.planCompleted(plan: plan.id, days: day))
         }
     }
-
-    // MARK: - Derived state
-
-    /// A daily inspirational verse, rotated deterministically and chosen from a
-    /// puzzle other than today's so it never spoils the daily answer.
-    private func verseOfTheDay(excluding daily: Puzzle?) -> Puzzle? {
-        #if DEBUG
-        // Screenshot helper: `-uiVerseID daily-091` pins the verse to that
-        // puzzle's — same family as -uiRotationDate.
-        let args = ProcessInfo.processInfo.arguments
-        if let flag = args.firstIndex(of: "-uiVerseID"), flag + 1 < args.count,
-           let pinned = puzzleProvider.puzzles.first(where: { $0.id == args[flag + 1] }) {
-            return pinned
-        }
-        #endif
-        return puzzleProvider.verseOfTheDay(on: currentDay, excluding: daily?.id, calendar: calendar)
-    }
-}
-
-// MARK: - Date
-
-/// The date under "Today" where the system can set it (iOS 26's navigation
-/// subtitle): a daily app with no date on its day's page (2026-12-05). The
-/// header's own date line went in 2026-07 for the 70pt it cost; this costs
-/// none.
-private struct TodayDateSubtitle: ViewModifier {
-    let day: Date
-
-    func body(content: Content) -> some View {
-        if #available(iOS 26, *) {
-            content.navigationSubtitle(day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-        } else {
-            content
-        }
-    }
-}
-
-// MARK: - Today header
-//
-// The page's opening: the day's verse, set on the bare paper rather than in a
-// card. Scripture is the one thing here that isn't a module, and taking the
-// white box away is what says so — a card would file it alongside "Next
-// Achievement".
-//
-// The date and the "Good afternoon" salutation that used to sit above it are
-// gone. Between them they cost about 70pt — a kicker, a title2 line and the
-// spacing under it — to say nothing a returning player needs: the navigation
-// title already reads "Today", and a fresh puzzle below says the rest. The
-// verse keeps its place at the top, which is a positioning decision rather
-// than a layout one, so the space came out of the chrome around it instead.
-
-private struct TodayHeader: View {
-    /// Nil only if the bundled puzzle set is missing.
-    let verse: Puzzle?
-
-    @Environment(\.readerRouter) private var readerRouter
-    @Environment(\.analytics) private var analytics
-    @Environment(\.inCardColumnSplit) private var inSplit
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    /// Unlimited at ordinary sizes (see the verse below). At accessibility
-    /// sizes the whole verse filled the screen and left Start Puzzle under
-    /// the tab bar (2026-12-22), so it opens the page and the card opens the
-    /// rest. VoiceOver still reads all of it.
-    private var verseLineLimit: Int? {
-        guard typeSize.isAccessibilitySize else { return nil }
-        return typeSize >= .accessibility3 ? 2 : 3
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            if let verse {
-                scripture(verse)
-            }
-        }
-        // Flush in a split, so "Verse of the day" starts level with the
-        // first card at the top of the other column.
-        .padding(.top, inSplit ? 0 : Theme.Spacing.s)
-    }
-
-    /// Scripture in a plain card, labelled. No rule or quote glyph: the
-    /// serif is the only serif on the page, and that is the signal.
-    private func scripture(_ verse: Puzzle) -> some View {
-        Button {
-            analytics.log(.scriptureOpened(reference: verse.reference, source: "verse_of_the_day"))
-            readerRouter.open(reference: verse.reference, source: "verse_of_the_day")
-        } label: {
-            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                    // A small label, not a section header: the verse and the
-                    // puzzle title under it were two big serif headlines
-                    // back to back, and the page had no one place to land.
-                    // Sentence case, as every other label on Today: the
-                        // uppercase eyebrow was the last one on the page.
-                    Text("Verse of the day")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                    // No line limit at ordinary sizes: the verse is the top of the app by
-                    // decision, and a three-line clamp cut it mid-word
-                    // ("…heard his praye…"). The longest in rotation is five.
-                    // A step smaller in a split column: at title3 in half an
-                    // opened iPhone Duo the verse ran five lines and pushed
-                    // the day's puzzle halfway down. It keeps the top; it
-                    // just stops taking the whole column to say it.
-                    Text(verse.verse)
-                        // Body, not title3: it keeps the top of the page but
-                        // no longer outranks the day's puzzle beneath it.
-                        .font(.scripture(.body))
-                        .lineSpacing(6)
-                        .foregroundStyle(.primary)
-                        .multilineTextAlignment(.leading)
-                        .lineLimit(verseLineLimit)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                // Ink, not blue: the whole card is the tap target, and
-                // Start Puzzle below should be the only blue on the screen.
-                HStack(spacing: 4) {
-                    Text(verse.reference)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Image(systemName: "chevron.forward")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            // A card like every other section: bare on the grouped canvas
-            // the verse read as stray text, not part of the page.
-            // One inset for every card on Today (2026-12-22). The verse, the
-            // hero and the tiles had 24, 20 and 14, so three stacked cards
-            // started their text on three different edges.
-            .padding(Theme.Spacing.m)
-            .elevatedCard()
-        }
-        .buttonStyle(PressableCardStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityLabel("Verse of the day. \(verse.verse). \(verse.reference)")
-        .accessibilityHint("Opens this passage in the reader")
-    }
 }
 
 // MARK: - Billing
@@ -1284,10 +994,8 @@ private enum PuzzleBilling {
 
 // MARK: - Lead puzzle card
 //
-// The hero of the screen: a white card with ink type and the page's one blue
-// pill. It was a solid fill in its puzzle's colour (blue daily, teal Mini,
-// rust Special) with a crossword motif until 2026-11-02 — too much colour for
-// an Apple-plain screen; the button alone carries the blue now.
+// The hero of the screen: a blue card with white type and a white button — see
+// `heroCard()`.
 // When solved it becomes a quiet win moment (the time you earned) rather than
 // a dead "done" tile.
 //
@@ -1297,8 +1005,8 @@ private struct LeadPuzzleCard: View {
     let puzzle: Puzzle
     let billing: PuzzleBilling
     let presentation: DailyPresentation
-    /// Cells with a letter in, "row,column".
-    var filled: Set<String> = []
+    /// The player's letters so far, keyed "row,column".
+    var letters: [String: String] = [:]
     /// How many of the day's two puzzles are done. Nil says nothing: inside
     /// the learning window the second one isn't being asked for yet.
     var day: DayProgress? = nil
@@ -1307,31 +1015,30 @@ private struct LeadPuzzleCard: View {
     var next: QuestLine? = nil
     var nextLocked = false
     var onNextSeen: () -> Void = {}
+    /// "3 free Dailies left", over the last few.
+    var limitNotice: String? = nil
+    /// Set when the Daily needs Premium: the card is the offer, and this
+    /// opens it.
+    var onLocked: (() -> Void)? = nil
 
+    @Environment(StoreService.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.today) private var today
     @State private var celebrate = false
 
+    /// "29 December", in the reader's own order. A daily page says its day.
+    private var date: String { today.formatted(.dateTime.day().month(.wide)) }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            HStack(alignment: .top, spacing: Theme.Spacing.m) {
-                VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                    info
-                    Spacer(minLength: 0)
-                    // Beside the grid's foot, where the space is free: under
-                    // the button it cost the page a line.
-                    if let day { DayProgressLine(day: day) }
-                }
-                if showsGrid { HeroGrid(puzzle: puzzle, filled: filled, isSolved: isSolvedToday) }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            actionButton
+        HeroPoster(
+            puzzle: puzzle, route: isSolvedToday || onLocked != nil ? nil : puzzle, onTap: onLocked,
+            letters: letters, isSolved: isSolvedToday,
+            isLocked: onLocked != nil, kicker: "\(billing.name) · \(date)", spokenLabel: accessibilityLabel
+        ) {
+            if onLocked == nil { words } else { Text(Self.lockedLine) }
+        } action: {
+            if let onLocked { offerButton(onLocked) } else { actionButton }
         }
-        .padding(Theme.Spacing.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        // White with ink type since 2026-11-02, not a solid fill in the
-        // puzzle's colour: Today keeps one colour, and it's the button's.
-        .elevatedCard(cornerRadius: Theme.featureCornerRadius)
         .onAppear {
             // Only a puzzle finished *today* is worth celebrating. The rotation
             // repeat is also `isCompleted`, and bouncing a seal at it is exactly
@@ -1340,63 +1047,42 @@ private struct LeadPuzzleCard: View {
         }
     }
 
-    /// Gone at accessibility sizes, where the title needs the width.
-    private var showsGrid: Bool { !typeSize.isAccessibilitySize }
+    private static let lockedLine =
+        "You've played your \(DailyLimit.freeDailies) free Dailies. The Mini stays free."
 
-    private var isSolvedToday: Bool {
-        if case .solvedToday = presentation { return true }
-        return false
-    }
-
-    // Non-interactive content, grouped as one VoiceOver element; the action
-    // button stays a separate focusable control below.
-    private var info: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            // The kind, in sentence case — not an uppercase kicker, which
-            // Today keeps for nothing. Now the hero changes colour by
-            // occupant, it says which colour means what. The difficulty rides
-            // in the meta row.
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                Text(billing.name)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Text(puzzle.title)
-                    .font(.title2.bold())
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            switch presentation {
-            case .solvedToday(let seconds):
-                solvedReward(seconds)
-            case .playedBefore(let previous):
-                // Presented as playable, because it is: the meta row is
-                // what an unsolved puzzle shows. With a time on record
-                // the button ("Beat 4:24") already says both that it's
-                // a repeat and what to aim for — a line above it saying
-                // "Played before · your best 4:24" said it twice.
-                metaRow
-                if previous ?? 0 <= 0 {
-                    replayPrompt
-                }
-            case .play:
-                metaRow
+    /// The trial, and under it what comes after the trial, as on
+    /// `PremiumOfferCard`.
+    private func offerButton(_ open: @escaping () -> Void) -> some View {
+        VStack(spacing: Theme.Spacing.s) {
+            Button(action: open) { Text(PremiumCopy.cardCTA(store)) }
+                .buttonStyle(.pillOnColor)
+                .accessibilityHint("Opens Premium plans")
+                .accessibilityIdentifier("dailyLimitOffer")
+            if let terms = PremiumCopy.terms(store) {
+                Text(terms).font(.footnote).multilineTextAlignment(.center)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel)
-        .accessibilityAddTraits(.isHeader)
     }
 
-    /// One line of plain text. It was a difficulty capsule and two icon
-    /// labels, and with the status pill and the button under it the card
-    /// stacked four capsule shapes — the button is the only one that should
-    /// look like something to press.
-    private var metaRow: some View {
-        Text(metaLine)
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
+    private var isSolvedToday: Bool { presentation.isSolvedToday }
+
+    @ViewBuilder private var words: some View {
+        switch presentation {
+        case .solvedToday(let seconds):
+            solvedReward(seconds)
+        case .playedBefore(let previous):
+            // Presented as playable, because it is. With a time on record the
+            // button ("Beat 4:24") already says both that it's a repeat and
+            // what to aim for.
+            Text(metaLine)
+            if previous ?? 0 <= 0 {
+                Text("You've played this one before").fontWeight(.semibold)
+            }
+        case .play:
+            Text(metaLine)
+            if let limitNotice { Text(limitNotice).fontWeight(.semibold) }
+        }
+        if let day { DayProgressLine(day: day).padding(.top, Theme.Spacing.xs) }
     }
 
     private var metaLine: String {
@@ -1404,12 +1090,11 @@ private struct LeadPuzzleCard: View {
     }
 
     // The win moment: leads with the time the user just earned, echoing the
-    // CompletionView language (seal + monospaced clock), the seal in the
-    // app's solved green.
+    // CompletionView language (seal + monospaced clock), the seal in
+    // white: green doesn't read on the card's blue.
     private func solvedReward(_ seconds: Int?) -> some View {
         HStack(spacing: Theme.Spacing.xs) {
             Image(systemName: "checkmark.seal.fill")
-                .foregroundStyle(FeatureTint.solved)
                 .symbolEffect(.bounce, value: celebrate)
             Text("Solved")
             if let secs = seconds, secs > 0 {
@@ -1417,20 +1102,7 @@ private struct LeadPuzzleCard: View {
                     .monospacedDigit()
             }
         }
-        .font(.subheadline.weight(.semibold))
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// The rotation has come back around to a puzzle this player finished on an
-    /// earlier day, with no time on record — the button can only say "Play
-    /// again", so this line says why.
-    /// Plain text under the meta row, not an accent capsule: the card keeps a
-    /// single pill — the button.
-    private var replayPrompt: some View {
-        Text("You've played this one before")
-            .font(.subheadline.weight(.semibold))
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        .fontWeight(.semibold)
     }
 
     @ViewBuilder
@@ -1446,7 +1118,7 @@ private struct LeadPuzzleCard: View {
                     Label("Next: \(next.title)",
                           systemImage: nextLocked ? "crown.fill" : next.coverSymbol)
                 }
-                .buttonStyle(.pillTonal)
+                .buttonStyle(.pillOnColorTonal)
                 .accessibilityIdentifier("heroNextJourney")
                 .onScrollVisibilityChange(threshold: 0.6) { visible in
                     if visible { onNextSeen() }
@@ -1457,7 +1129,7 @@ private struct LeadPuzzleCard: View {
                 NavigationLink(value: puzzle) {
                     Label("Play again", systemImage: "arrow.clockwise")
                 }
-                .buttonStyle(.pillTonal)
+                .buttonStyle(.pillOnColorTonal)
             }
         case .playedBefore(let previous):
             // Prominent, unlike the solved-today replay: this *is* the day's
@@ -1470,32 +1142,38 @@ private struct LeadPuzzleCard: View {
                     Label("Play again", systemImage: "arrow.clockwise")
                 }
             }
-            .buttonStyle(.pillAccent)
+            .buttonStyle(.pillOnColor)
         case .play(let status):
             NavigationLink(value: puzzle) {
                 Label(status.actionTitle, systemImage: status.actionSymbol)
             }
-            .buttonStyle(.pillAccent)
+            .buttonStyle(.pillOnColor)
         }
     }
 
     private var accessibilityLabel: String {
+        if onLocked != nil { return "\(billing.spoken), \(date). \(puzzle.title). Premium. \(Self.lockedLine)" }
+        return [spokenPuzzle, isSolvedToday ? nil : limitNotice.map { $0 + "." }, day?.spoken]
+            .compactMap { $0 }.joined(separator: " ")
+    }
+
+    private var spokenPuzzle: String {
         switch presentation {
         case .solvedToday(let seconds):
             if let secs = seconds, secs > 0 {
-                return "\(billing.spoken). \(puzzle.title). Solved in \(TimeFormat.clock(secs))."
+                return "\(billing.spoken), \(date). \(puzzle.title). Solved in \(TimeFormat.clock(secs))."
             }
-            return "\(billing.spoken). \(puzzle.title). Completed."
+            return "\(billing.spoken), \(date). \(puzzle.title). Completed."
         case .playedBefore(let previous):
-            let base = "\(billing.spoken). \(puzzle.title). \(puzzle.difficulty.label) difficulty. You've played this one before"
+            let base = "\(billing.spoken), \(date). \(puzzle.title). \(puzzle.difficulty.label) difficulty. You've played this one before"
             if let previous, previous > 0 {
                 return base + ", in \(TimeFormat.clock(previous)). Play again to beat it."
             }
             return base + ". Play again."
         case .play(.inProgress):
-            return "\(billing.spoken). \(puzzle.title). \(puzzle.difficulty.label) difficulty. In progress. \(puzzle.clueCount) clues, \(puzzle.size) by \(puzzle.size) grid."
+            return "\(billing.spoken), \(date). \(puzzle.title). \(puzzle.difficulty.label) difficulty. In progress. \(puzzle.clueCount) clues, \(puzzle.size) by \(puzzle.size) grid."
         case .play:
-            return "\(billing.spoken). \(puzzle.title). \(puzzle.difficulty.label) difficulty. \(puzzle.clueCount) clues, \(puzzle.size) by \(puzzle.size) grid."
+            return "\(billing.spoken), \(date). \(puzzle.title). \(puzzle.difficulty.label) difficulty. \(puzzle.clueCount) clues, \(puzzle.size) by \(puzzle.size) grid."
         }
     }
 }
@@ -1508,8 +1186,8 @@ private struct DayProgressLine: View {
     let day: DayProgress
 
     var body: some View {
-        // The bars go first where the grid leaves too little width: the text
-        // says the same count.
+        // The bars go first where there's too little width: the text says the
+        // same count.
         ViewThatFits(in: .horizontal) {
             HStack(spacing: Theme.Spacing.s) {
                 mark
@@ -1518,30 +1196,20 @@ private struct DayProgressLine: View {
             label
         }
         .font(.footnote.weight(.semibold))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(day.isComplete ? "Daily and Mini done today"
-                                           : "Daily and Mini: \(day.done) of \(day.total) done today")
-        .accessibilityIdentifier("dayProgress")
     }
 
     /// Names the two: "0 of 2 done today" sat above four more games, with
     /// nothing to say which of them counted (2026-12-22).
     private var label: some View {
         Text(day.isComplete ? "Daily and Mini done" : "Daily and Mini: \(day.done) of \(day.total)")
-            .foregroundStyle(.secondary)
     }
 
-    @ViewBuilder private var mark: some View {
-        if day.isComplete {
-            Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(FeatureTint.solved)
-        } else {
-            HStack(spacing: 3) {
-                ForEach(0..<day.total, id: \.self) { index in
-                    Capsule()
-                        .fill(index < day.done ? Theme.progressBar : Color.primary.opacity(0.14))
-                        .frame(width: 18, height: 5)
-                }
+    private var mark: some View {
+        HStack(spacing: 3) {
+            ForEach(0..<day.total, id: \.self) { index in
+                Capsule()
+                    .fill(Color.white.opacity(index < day.done ? 1 : 0.35))
+                    .frame(width: 18, height: 5)
             }
         }
     }
@@ -1659,10 +1327,6 @@ private struct CollectionsCarousel: View {
 /// Premium, as one row at the foot of Today: the solid gold crown, what it
 /// is, and the trial. It was a card of its own — see `moreColumn`.
 private struct UpgradeRow: View {
-    /// The player's current run. At a week or more the row speaks to the
-    /// habit rather than the catalogue, and opens the paywall under its own
-    /// label (`streak_card`), so the two series carry on from the card.
-    let currentStreak: Int
     /// A weekly Premium set has opened, so the row can name the one thing
     /// a free daily player doesn't already have: new puzzles every week.
     /// Until the first set opens (2027-01-06) it keeps the catalogue line.
@@ -1671,50 +1335,28 @@ private struct UpgradeRow: View {
     /// the sheet outlives the row a purchase removes.
     let onOpen: (PaywallSource) -> Void
 
-    /// A week, the run length where the habit is a fact rather than a start.
-    static let streakThreshold = 7
-    private var isStreakVariant: Bool { currentStreak >= Self.streakThreshold }
-
-    /// The label the row opens the paywall under, and logs its impression
-    /// under, so `upsell_shown` and `paywall_opened` pair per variant.
-    static func source(currentStreak: Int) -> PaywallSource {
-        currentStreak >= streakThreshold ? .streakCard : .homeCard
-    }
-
     /// Read here rather than passed in: the row names the trial only when
-    /// the product actually carries one — see `PremiumCopy.cardCTA`.
+    /// the product actually carries one.
     @Environment(StoreService.self) private var store
 
-    private var hasTrial: Bool {
-        store.yearly.map { store.introOffer(for: $0) != nil } ?? false
-    }
+    // One wording for everyone since 2026-12-29. At a week's streak it read
+    // "Keep your 12-day run safe" (`streak_card`), until the streak left Today.
 
-    /// At a week or more, the row gives the run a reason to want Premium —
-    /// the weekly freeze — rather than praising the run and then selling:
-    /// "12 days in a row / Go further with Premium" read as a compliment
-    /// that turned into an ad (2026-12-05).
+    /// The trial in the title since 2026-12-29, where it was the second half
+    /// of a grey line under the word "Premium": 5 of 146 people opened it.
+    /// Never "Unlock": the row opens the paywall, it doesn't buy anything.
     private var title: String {
-        isStreakVariant ? "Keep your \(currentStreak)-day run safe" : "Premium"
+        guard let yearly = store.yearly, let offer = store.introOffer(for: yearly) else { return "Premium" }
+        return "Premium, free for \(offer.duration)"
     }
 
-    /// The trial when there is one, never "Unlock": the row opens the
-    /// paywall, it doesn't buy anything.
     private var subtitle: String {
-        let offer = hasTrial ? PremiumCopy.cardCTA(store) : "See plans"
-        if isStreakVariant {
-            // The trial on a line of its own: joined with a dot, it broke
-            // after the dot.
-            let freeze = "Premium adds a freeze every week"
-            return hasTrial ? "\(freeze)\n\(offer)" : freeze
-        }
-        return hasLiveWeekly
-            ? "\(offer) · 3 new puzzles every week"
-            : "\(offer) · every pack and Journey"
+        hasLiveWeekly ? "3 new puzzles every week" : "Every pack and past puzzle"
     }
 
     var body: some View {
         Button {
-            onOpen(Self.source(currentStreak: currentStreak))
+            onOpen(.homeCard)
         } label: {
             CoverRow(symbol: "crown.fill", tint: Theme.badgeRim, title: title, subtitle: subtitle)
                 .cardRowPadding()
@@ -1722,7 +1364,7 @@ private struct UpgradeRow: View {
         .buttonStyle(PressableCardStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel("\(title). \(subtitle.replacing("\n", with: ". "))")
+        .accessibilityLabel("\(title). \(subtitle)")
         .accessibilityHint("Opens Premium plans")
         .accessibilityIdentifier("upgradeRow")
     }
@@ -1740,6 +1382,8 @@ private struct PaywallRequest: Identifiable {
     let id = UUID()
     let source: PaywallSource
     var planID: String?
+    var packID: String?
+    var questID: String?
 }
 
 /// The trophy list, pushed from the next-achievement row.
@@ -1771,10 +1415,15 @@ private struct TodayPuzzles {
     let sundayRecord: PuzzleRecord?
     /// Week-based rather than day-based — see `HomeView.sundayPresentation`.
     let sundayPresentation: DailyPresentation
+    /// The Daily needs Premium — see `DailyLimit`.
+    let dailyLocked: Bool
+    /// "3 free Dailies left".
+    let dailyNotice: String?
 
-    /// Nil when the day is short a puzzle and there is no pair to finish.
+    /// Nil when the day is short a puzzle and there is no pair to finish, or
+    /// half of the pair isn't the player's to open.
     var dayProgress: DayProgress? {
-        guard daily != nil, mini != nil else { return nil }
+        guard daily != nil, mini != nil, !dailyLocked else { return nil }
         let done = [dailyPresentation, miniPresentation].count {
             if case .solvedToday = $0 { return true }
             return false
@@ -1793,7 +1442,10 @@ private struct TodayPuzzles {
     func puzzle(_ slot: TodayLead) -> CompanionPuzzle? {
         switch slot {
         case .daily:
-            daily.map { CompanionPuzzle(puzzle: $0, billing: .daily, presentation: dailyPresentation) }
+            daily.map {
+                CompanionPuzzle(puzzle: $0, billing: .daily, presentation: dailyPresentation,
+                                isLocked: dailyLocked, limitNotice: dailyNotice)
+            }
         case .mini:
             mini.map { CompanionPuzzle(puzzle: $0, billing: .mini, presentation: miniPresentation) }
         case .sunday:
@@ -1806,6 +1458,10 @@ private struct DayProgress {
     let done: Int
     let total: Int
     var isComplete: Bool { done >= total }
+
+    var spoken: String {
+        isComplete ? "Daily and Mini done today." : "Daily and Mini: \(done) of \(total) done today."
+    }
 }
 
 /// One of the day's puzzles, as the hero or a row under it shows it.
@@ -1813,6 +1469,8 @@ private struct CompanionPuzzle: Identifiable {
     let puzzle: Puzzle
     let billing: PuzzleBilling
     let presentation: DailyPresentation
+    var isLocked = false
+    var limitNotice: String? = nil
 
     var id: String { puzzle.id }
 
@@ -1838,10 +1496,18 @@ private struct MoreGamesRoute: Hashable {}
 /// The day's other games as one quiet row, which opens `MoreGamesView`.
 private struct MoreGamesRow: View {
     let names: [String]
+    let board: [String]
+    let hasWeekly: Bool
+
+    /// What they are rather than their three names, which ran to two lines:
+    /// one long sitting and two short ones.
+    private var detail: String {
+        hasWeekly && names.count == 3 ? "The weekly and two short ones" : names.joined(separator: ", ")
+    }
 
     var body: some View {
         NavigationLink(value: MoreGamesRoute()) {
-            GameRow(title: "\(names.count) more games", detail: names.joined(separator: " · "))
+            GameRow(title: "\(names.count) more games", detail: detail, board: board, trailing: .page)
         }
         .buttonStyle(PressableCardStyle())
         .accessibilityElement(children: .ignore)
@@ -1857,7 +1523,7 @@ private struct MoreGamesView: View {
 
     var body: some View {
         ScrollView {
-            CardGroup(dividerInset: Theme.Spacing.m) {
+            CardStack {
                 ForEach(special) { CompanionPuzzleRow(row: $0) }
                 ClueOfTheDayRow()
                 PieceByPieceRow()
@@ -1876,6 +1542,8 @@ private struct MoreGamesView: View {
 
 private struct CompanionPuzzleRow: View {
     let row: CompanionPuzzle
+    /// Opens the offer, for a Daily that needs Premium.
+    var onLocked: () -> Void = {}
 
     @Environment(\.today) private var today
     @Environment(\.calendar) private var calendar
@@ -1885,15 +1553,43 @@ private struct CompanionPuzzleRow: View {
     private var presentation: DailyPresentation { row.presentation }
 
     var body: some View {
-        NavigationLink(value: puzzle) {
-            GameRow(title: billing.shortName, detail: puzzle.title, state: state, isDone: row.isSolvedToday)
-                .puzzleZoomSource(puzzle.id, cornerRadius: Theme.cornerRadius)
+        Group {
+            if row.isLocked {
+                Button(action: onLocked) {
+                    GameRow(title: billing.shortName, note: "Premium", detail: puzzle.title, board: puzzle.grid,
+                            trailing: .locked)
+                }
+                .accessibilityHint("Opens Premium plans")
+                .accessibilityIdentifier("dailyLimitRow")
+            } else {
+                NavigationLink(value: puzzle) {
+                    GameRow(title: billing.shortName, note: note, detail: puzzle.title, board: puzzle.grid, trailing: trailing)
+                        .puzzleZoomSource(puzzle.id, cornerRadius: Theme.cornerRadius)
+                }
+            }
         }
         .buttonStyle(PressableCardStyle())
         // Ignoring the children drops the link's button trait with them.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityAddTraits(.isButton)
+    }
+
+    /// Beside the name: what the button and the check don't say.
+    private var note: String? {
+        switch presentation {
+        case .solvedToday, .play(.inProgress): nil
+        case .playedBefore: state
+        case .play: row.limitNotice ?? state
+        }
+    }
+
+    private var trailing: GameRow.Trailing {
+        switch presentation {
+        case .solvedToday: .done(state)
+        case .play(.inProgress): .play("Continue")
+        case .playedBefore, .play: .play("Play")
+        }
     }
 
     private var state: String {
@@ -1923,6 +1619,7 @@ private struct CompanionPuzzleRow: View {
     }
 
     private var accessibilityLabel: String {
+        if row.isLocked { return "\(billing.spoken). \(puzzle.title). Premium." }
         switch presentation {
         case .solvedToday, .playedBefore, .play(.inProgress):
             return "\(billing.spoken). \(puzzle.title). \(state)."

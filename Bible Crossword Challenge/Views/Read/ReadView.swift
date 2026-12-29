@@ -52,6 +52,8 @@ struct ReadView: View {
     /// decodes 4.6 MB of JSON, and doing that inside `body` put it on the
     /// main thread the first time the tab was drawn.
     @State private var snapshot: Snapshot?
+    /// Each book and how much of it their puzzles have covered.
+    @State private var books: [BibleJourney.BookProgress] = []
     @State private var showReader = false
     @State private var showPlanReader = false
 
@@ -97,27 +99,17 @@ struct ReadView: View {
                 // The habit and the bookmark on the left of a wide
                 // window, the shelves on the right.
                 CardColumns {
-                    // What their puzzles gave them first. Memory verses led
-                    // while this was a tab, but Today's own row now opens them
-                    // (5× the tab's traffic), so here the card would be the
-                    // second door to one place at the top of the page. It
-                    // stays, lower down: it carries the starter verses.
-                    solvedVersesSection
-                    // Then reading — a running plan, and the bookmark
-                    // only when there is one. A first visit used to open
-                    // on "Open Genesis 1" in the tab's loud pill, the
-                    // least likely thing anyone came for (6 players in
-                    // 30 days to 2026-10-03).
-                    ReadingPlanCard(showsInvite: false, onRead: openPlanChapter)
+                    // One thing to read, on the blue card every page leads
+                    // with (2026-12-29): the plan's chapter, the bookmark, or
+                    // the passage behind the last puzzle solved. It never
+                    // opens on Genesis 1, the least likely thing anyone came
+                    // for (6 players in 30 days to 2026-10-03).
+                    leadCard
                     recentRow
-                    memoryLeadCard
+                    solvedVersesSection
                 } more: {
-                    // One group for reading, and no second loud card:
-                    // "continue", the two testaments and the plans used
-                    // to be four stacked cards, the first with a pill of
-                    // its own competing with the memory card's.
                     browseSection
-                    progressGroup
+                    keptSection
                 }
             }
         }
@@ -143,11 +135,11 @@ struct ReadView: View {
             try? await Task.sleep(for: .milliseconds(200))
             guard !Task.isCancelled else { return }
             await scripture.preload()
-            let books = scripture.books
+            let bible = scripture.books
             let featured = featuredCache ?? featuredReferences
             if featuredCache == nil { featuredCache = featured }
             let found = await Task.detached(priority: .userInitiated) {
-                ScriptureSearch.search(trimmed, in: books, featured: featured)
+                ScriptureSearch.search(trimmed, in: bible, featured: featured)
             }.value
             guard !Task.isCancelled else { return }
             results = found
@@ -170,12 +162,21 @@ struct ReadView: View {
         }
         // Re-taken whenever the reader moves the bookmark, so coming back
         // from a chapter shows that chapter on the card.
-        .task(id: "\(lastBook)#\(lastChapter)") {
+        .task(id: "\(lastBook)#\(lastChapter)#\(plans.nextDay ?? 0)") {
             await scripture.preload()
             snapshot = Snapshot(
                 scripture: scripture,
                 lastBook: lastBook,
-                lastChapter: lastChapter
+                lastChapter: lastChapter,
+                plan: plans.activePlan.flatMap { plan in plans.nextDay.map { (plan.book, $0) } }
+            )
+        }
+        // The books their puzzles have reached. Off `body`: it parses every
+        // reference in the bundle.
+        .task(id: solvedRecords.count) {
+            books = BibleJourney.progress(
+                completedPuzzleIDs: Set(solvedRecords.map(\.puzzleID)),
+                puzzles: puzzleProvider.allPuzzles
             )
         }
         .navigationDestination(isPresented: $showReader) {
@@ -331,28 +332,7 @@ struct ReadView: View {
 
     private func searchRow(title: String, detail: String, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: Theme.Spacing.m) {
-                Image(systemName: symbol)
-                    .font(.title3)
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 40, height: 40)
-                    .background(Theme.accent.opacity(0.14), in: .circle)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    Text(detail)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.forward")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(Theme.Spacing.m)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .elevatedCard()
+            pageRow(symbol, title, detail)
         }
         .buttonStyle(PressableCardStyle())
     }
@@ -422,92 +402,143 @@ struct ReadView: View {
     /// A chapter has been opened before, known without decoding the Bible.
     private var hasReadBefore: Bool { !lastBook.isEmpty && lastChapter > 0 }
 
-    // MARK: - Your progress
+    // MARK: - Lead card
 
-    /// What the player has kept and covered, as one card with no header: a
-    /// "Your Bible" label over a single row was a heading for nothing.
-    private var progressGroup: some View {
-        VStack(spacing: 0) {
-            if !bookmarks.entries.isEmpty {
-                NavigationLink {
-                    BookmarksView()
-                } label: {
-                    groupRow(symbol: "bookmark.fill", title: "Bookmarks", subtitle: bookmarksSummary)
-                }
-                .buttonStyle(PressableCardStyle())
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Bookmarks. \(bookmarksSummary)")
-                .accessibilityHint("Opens your bookmarked verses")
-                groupDivider
-            }
-            JourneyCard(source: "read_tab", grouped: true)
-        }
-        .elevatedCard()
+    /// What the page's one button opens.
+    private enum Lead {
+        case plan(ReadingPlan, day: Int)
+        case resume(book: String, chapter: Int)
+        case solved(Puzzle)
+        case first
     }
 
-    // MARK: - Memory verses (lead)
+    private var lead: Lead {
+        if let plan = plans.activePlan, let day = plans.nextDay, !plans.readToday { return .plan(plan, day: day) }
+        if hasReadBefore { return .resume(book: lastBook, chapter: lastChapter) }
+        if let puzzle = solvedVerses.first { return .solved(puzzle) }
+        return .first
+    }
 
-    /// The tab's one loud action, and it is practice: review what's due, carry
-    /// on with what's in progress, or pick a first verse. Each state names the
-    /// next step rather than the feature.
-    private var memoryLeadCard: some View {
-        let entries = memoryVerses.entries
-        let due = entries.filter { memoryVerses.isDue($0) }
-        let learning = entries.filter { !$0.isMastered }.count
-        let mastered = entries.count - learning
+    @ViewBuilder
+    private var leadCard: some View {
+        switch lead {
+        case .plan(let plan, let day):
+            let total = plans.progress?.chapterCount ?? day
+            poster(kicker: "\(plan.title) · Day \(day) of \(total)", title: "\(plan.book) \(day)",
+                   text: snapshot?.planOpening) {
+                CountSquares(filled: (0..<total).map { $0 < day - 1 }, ink: .white, empty: .white.opacity(0.34))
+            } action: {
+                Button("Read today's chapter", action: openPlanChapter)
+            }
+        case .resume(let book, let chapter):
+            let reference = "\(book) \(chapter)"
+            poster(kicker: "Continue reading", title: reference, text: snapshot?.opening) {
+                Button("Continue") {
+                    analytics.log(.scriptureOpened(reference: reference, source: "read_continue"))
+                    showReader = true
+                }
+                .disabled(snapshot == nil)
+                .accessibilityLabel("Continue reading \(reference)")
+            }
+        case .solved(let puzzle):
+            poster(kicker: "From \(puzzle.title)", title: puzzle.reference, text: puzzle.verse) {
+                Button("Read the chapter") { openPassage(puzzle) }
+            }
+        case .first:
+            // The best-known verse in the book, until a puzzle has given them
+            // one of their own.
+            poster(kicker: "Start here", title: "John 3:16",
+                   text: "For God so loved the world that He gave His one and only Son…") {
+                Button("Read the chapter") {
+                    analytics.log(.scriptureOpened(reference: "John 3:16", source: "read_start"))
+                    readerRouter.open(reference: "John 3:16", source: "read_start")
+                }
+            }
+        }
+    }
 
-        return VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                Text("Memory verses").kicker()
-                if let first = due.first {
-                    Text(due.count == 1 ? "1 verse to review" : "\(due.count) verses to review")
-                        .font(.scripture(.title2, weight: .semibold))
-                    Text(first.verseText)
+    private func poster(
+        kicker: String, title: String, text: String?,
+        @ViewBuilder picture: () -> some View = { EmptyView() },
+        @ViewBuilder action: () -> some View
+    ) -> some View {
+        VStack(spacing: Theme.Spacing.l) {
+            VStack(spacing: Theme.Spacing.s) {
+                Text(kicker)
+                    .font(.footnote.weight(.semibold))
+                Text(title)
+                    .font(.scripture(.title, weight: .bold))
+                    .accessibilityAddTraits(.isHeader)
+                if let text {
+                    Text(text)
                         .font(.scripture(.body))
-                        .foregroundStyle(.secondary)
                         .lineSpacing(3)
-                        .lineLimit(3)
-                    Text(first.reference)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                } else if !entries.isEmpty {
-                    Text("Nothing due today")
-                        .font(.scripture(.title2, weight: .semibold))
-                    Text(progressLine(learning: learning, mastered: mastered))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text("Learn a verse by heart")
-                        .font(.scripture(.title2, weight: .semibold))
-                    Text("Start with a well-loved verse or one from a puzzle you've solved. A few blanks at a time, a little more each day.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(4)
                 }
+                picture()
+                    .padding(.top, Theme.Spacing.s)
             }
-
-            if let first = due.first {
-                NavigationLink(value: MemoryPracticeRoute(referenceKey: first.referenceKey, source: "verses_tab")) {
-                    Label("Review", systemImage: "brain")
-                }
-                .buttonStyle(.pillProminent)
-            } else {
-                NavigationLink(value: MemoryRoute(source: "read_tab")) {
-                    Text(entries.isEmpty ? "Choose a verse" : "See your verses")
-                }
-                .buttonStyle(entries.isEmpty ? .pillProminent : .pillTonal)
-            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .padding(.top, Theme.Spacing.s)
+            action()
+                .buttonStyle(.pillOnColor)
         }
-        .padding(Theme.Spacing.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .elevatedCard()
+        .padding(Theme.Spacing.m)
+        .heroCard()
     }
 
-    private func progressLine(learning: Int, mastered: Int) -> String {
+    private func openPassage(_ puzzle: Puzzle) {
+        analytics.log(.scriptureOpened(reference: puzzle.reference, source: "verses_solved"))
+        readerRouter.open(reference: puzzle.reference, source: "verses_solved")
+    }
+
+    // MARK: - Kept
+
+    /// What the player has kept and covered, each a door of its own.
+    private var keptSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+            Text("Yours").sectionHeader()
+                .padding(.horizontal, Theme.Spacing.xs)
+            CardStack {
+                NavigationLink(value: MemoryRoute(source: "read_tab")) {
+                    pageRow("brain", "Memory verses", memorySummary)
+                }
+                if !bookmarks.entries.isEmpty {
+                    NavigationLink {
+                        BookmarksView()
+                    } label: {
+                        pageRow("bookmark", "Bookmarks", bookmarksSummary)
+                    }
+                    .accessibilityHint("Opens your bookmarked verses")
+                }
+                NavigationLink {
+                    JourneyView(source: "read_tab")
+                } label: {
+                    pageRow("map", "Books explored", exploredSummary)
+                }
+                .accessibilityHint("Opens the map of books you've explored")
+            }
+            .buttonStyle(PressableCardStyle())
+        }
+    }
+
+    private var memorySummary: String {
+        let entries = memoryVerses.entries
+        let due = entries.count { memoryVerses.isDue($0) }
+        if due > 0 { return due == 1 ? "1 verse to review" : "\(due) verses to review" }
+        let mastered = entries.count(where: \.isMastered)
+        let learning = entries.count - mastered
         var parts: [String] = []
         if learning > 0 { parts.append("\(learning) learning") }
-        if mastered > 0 { parts.append("\(mastered) mastered") }
-        return parts.joined(separator: " · ") + ". Come back tomorrow for the next round."
+        if mastered > 0 { parts.append("\(mastered) known by heart") }
+        return parts.isEmpty ? "Learn one by heart" : parts.joined(separator: " · ")
+    }
+
+    /// Counted against the books that have puzzles, as the map it opens is.
+    private var exploredSummary: String {
+        "\(books.count { $0.solved > 0 }) of \(books.count { $0.available > 0 }) books with puzzles"
     }
 
     // MARK: - From your puzzles
@@ -530,52 +561,52 @@ struct ReadView: View {
 
     @ViewBuilder
     private var solvedVersesSection: some View {
-        let verses = solvedVerses
+        // Not the one the card above already opens.
+        let verses = if case .solved(let lead) = lead { solvedVerses.filter { $0.id != lead.id } } else { solvedVerses }
         if !verses.isEmpty {
             VStack(alignment: .leading, spacing: Theme.Spacing.s) {
                 Text("From your puzzles").sectionHeader()
                     .padding(.horizontal, Theme.Spacing.xs)
-                VStack(spacing: 0) {
-                    ForEach(Array(verses.enumerated()), id: \.element.id) { index, puzzle in
-                        if index > 0 {
-                            Divider().padding(.leading, Theme.Spacing.l)
-                        }
-                        Button {
-                            analytics.log(.scriptureOpened(reference: puzzle.reference, source: "verses_solved"))
-                            readerRouter.open(reference: puzzle.reference, source: "verses_solved")
-                        } label: {
-                            HStack(alignment: .top, spacing: Theme.Spacing.m) {
-                                VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                                    Text(puzzle.reference)
-                                        .font(.headline)
-                                        .foregroundStyle(.primary)
-                                    Text(puzzle.verse)
-                                        .font(.scripture(.subheadline))
-                                        .foregroundStyle(.secondary)
-                                        .lineLimit(2)
-                                        .multilineTextAlignment(.leading)
-                                    Text(puzzle.title)
-                                        .font(.caption)
-                                        .foregroundStyle(.tertiary)
-                                }
-                                Spacer(minLength: 0)
-                                Image(systemName: "chevron.forward")
-                                    .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(.tertiary)
-                            }
-                            .padding(Theme.Spacing.l)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(.rect)
-                        }
-                        .buttonStyle(PressableCardStyle())
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("\(puzzle.reference). \(puzzle.verse). From \(puzzle.title)")
-                        .accessibilityHint("Opens the passage")
+                CardStack {
+                    ForEach(verses) { puzzle in
+                        Button { openPassage(puzzle) } label: { solvedRow(puzzle) }
+                            .buttonStyle(PressableCardStyle())
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityLabel("\(puzzle.reference). \(puzzle.verse). From \(puzzle.title)")
+                            .accessibilityHint("Opens the passage")
                     }
                 }
-                .elevatedCard()
             }
         }
+    }
+
+    /// The verse beside the board it came from.
+    private func solvedRow(_ puzzle: Puzzle) -> some View {
+        HStack(alignment: .top, spacing: Theme.Spacing.m) {
+            if !dynamicTypeSize.isAccessibilitySize {
+                BoardTile(board: puzzle.grid)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(puzzle.reference)
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                Text(puzzle.verse)
+                    .font(.scripture(.subheadline))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.forward")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .frame(maxHeight: .infinity)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .cardRowPadding()
+        .elevatedCard()
+        .contentShape(.rect)
     }
 
     // MARK: - Bookmarks
@@ -597,6 +628,9 @@ struct ReadView: View {
         let isFresh: Bool
         let oldTestament: [BibleBook]
         let newTestament: [BibleBook]
+        /// How that chapter begins, and the plan's next one.
+        var opening: String? = nil
+        var planOpening: String? = nil
 
         /// Stands in while the decode runs, drawn redacted. Canon counts are
         /// fixed, so the browse rows can show their real numbers meanwhile.
@@ -614,7 +648,7 @@ struct ReadView: View {
             self.newTestament = newTestament
         }
 
-        init(scripture: ScriptureProvider, lastBook: String, lastChapter: Int) {
+        init(scripture: ScriptureProvider, lastBook: String, lastChapter: Int, plan: (book: String, day: Int)?) {
             let books = scripture.books
             let resumed = !lastBook.isEmpty && lastChapter > 0 && scripture.book(named: lastBook) != nil
             let book = resumed ? lastBook : (books.first?.name ?? "Genesis")
@@ -626,6 +660,11 @@ struct ReadView: View {
                 oldTestament: books.filter { $0.testament == .old },
                 newTestament: books.filter { $0.testament == .new }
             )
+            func firstVerse(_ book: String, _ chapter: Int) -> String? {
+                scripture.chapter(ScriptureRef(book: book, chapter: chapter, verse: nil))?.chapter.verses.first?.text
+            }
+            opening = firstVerse(book, chapter)
+            planOpening = plan.flatMap { firstVerse($0.book, $0.day) }
         }
 
         func books(in testament: Testament) -> [BibleBook] {
@@ -635,60 +674,14 @@ struct ReadView: View {
 
     // MARK: - Rows
 
-    /// One row of the reading group: a disc icon, a headline, a caption, a
-    /// chevron — the shape of every navigation row on this tab.
-    private func groupRow(symbol: String, title: String, subtitle: String) -> some View {
-        HStack(spacing: Theme.Spacing.m) {
-            // Decorative, so it gives way at accessibility sizes: beside it
-            // "Old Testament" broke as "Testa-ment" at AX5.
-            if !dynamicTypeSize.isAccessibilitySize {
-                Image(systemName: symbol)
-                    .font(.body)
-                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: RowIcon.side, height: RowIcon.side)
-                    .background(Theme.accent.opacity(0.14), in: .circle)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.forward")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
-        }
-        // The grouped-row measure (`cardRowPadding` inside a CardGroup):
-        // `groupDivider` assumes it.
-        .padding(.horizontal, Theme.Spacing.m)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(.rect)
-    }
-
-    private var groupDivider: some View {
-        Divider().padding(.leading, Theme.Spacing.m + (dynamicTypeSize.isAccessibilitySize ? 0 : RowIcon.side + Theme.Spacing.m))
-    }
-
-    /// Where reading left off, as a row: the memory card above owns the tab's
-    /// one prominent action, and a second card with its own pill split it.
-    private var resumeRow: some View {
-        let point = snapshot ?? .placeholder
-        let reference = "\(point.book) \(point.chapter)"
-        return Button {
-            analytics.log(.scriptureOpened(reference: reference, source: "read_continue"))
-            showReader = true
-        } label: {
-            groupRow(symbol: "book.fill", title: reference, subtitle: "Continue reading")
-        }
-        .buttonStyle(PressableCardStyle())
-        .disabled(snapshot == nil)
-        .redacted(reason: snapshot == nil ? .placeholder : [])
-        .accessibilityLabel("Continue reading \(reference)")
+    /// A door on a card of its own: the row every page ends with.
+    private func pageRow(_ symbol: String, _ title: String, _ subtitle: String) -> some View {
+        CoverRow(symbol: symbol, tint: .secondary, title: title, subtitle: subtitle)
+            .cardRowPadding()
+            .elevatedCard()
+            .contentShape(.rect)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(title). \(subtitle)")
     }
 
     // MARK: - Browse
@@ -696,46 +689,72 @@ struct ReadView: View {
     /// Fixed by the canon, so the rows can say so before the decode lands.
     private static let bookCounts: [Testament: Int] = [.old: 39, .new: 27]
 
+    /// The two halves side by side, each drawn as its books, the ones their
+    /// puzzles have reached filled in.
     private var browseSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.s) {
             Text("The Bible")
                 .sectionHeader()
                 .padding(.horizontal, Theme.Spacing.xs)
-            VStack(spacing: 0) {
-                if hasReadBefore {
-                    resumeRow
-                    groupDivider
-                }
-                ForEach(Testament.allCases, id: \.self) { testament in
-                    NavigationLink {
-                        BookListView(
-                            title: testament.label,
-                            books: (snapshot ?? .placeholder).books(in: testament)
-                        )
-                    } label: {
-                        groupRow(
-                            symbol: testament == .old ? "books.vertical.fill" : "book.closed.fill",
-                            title: testament.label,
-                            subtitle: "\(Self.bookCounts[testament, default: 0]) books"
-                        )
+            VStack(spacing: 12) {
+                let layout = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: 12))
+                    : AnyLayout(HStackLayout(spacing: 12))
+                layout {
+                    ForEach(Testament.allCases, id: \.self) { testament in
+                        NavigationLink {
+                            BookListView(
+                                title: testament.label,
+                                books: (snapshot ?? .placeholder).books(in: testament),
+                                explored: Set(books.filter { $0.solved > 0 }.map(\.name))
+                            )
+                        } label: {
+                            PuzzleDoor(title: testament.label, detail: "\(Self.bookCounts[testament, default: 0]) books") {
+                                TestamentSquares(filled: squares(testament))
+                            }
+                        }
+                        .disabled(snapshot == nil)
+                        .accessibilityLabel("\(testament.label), \(Self.bookCounts[testament, default: 0]) books")
                     }
-                    .buttonStyle(PressableCardStyle())
-                    .disabled(snapshot == nil)
-                    .accessibilityLabel("\(testament.label), \(Self.bookCounts[testament, default: 0]) books")
-                    groupDivider
                 }
-                // The plans' invite, as the group's last row. It was a card
-                // of its own closing the tab; 4 players started a plan in the
-                // 30 days to 2026-10-03.
+                .fixedSize(horizontal: false, vertical: true)
+                // 4 players started a plan in the 30 days to 2026-10-03: a
+                // row, not a card that sells it.
                 NavigationLink {
                     ReadingPlansView()
                 } label: {
-                    groupRow(symbol: "book.pages", title: "Reading plans", subtitle: "A chapter a day through one book")
+                    pageRow("calendar", "Reading plans", planSummary)
                 }
-                .buttonStyle(PressableCardStyle())
             }
-            .elevatedCard()
+            .buttonStyle(PressableCardStyle())
         }
+    }
+
+    private func squares(_ testament: Testament) -> [Bool] {
+        let rows = books.filter { $0.testament == testament }
+        guard !rows.isEmpty else { return Array(repeating: false, count: Self.bookCounts[testament, default: 0]) }
+        return rows.map { $0.solved > 0 }
+    }
+
+    private var planSummary: String {
+        guard let plan = plans.activePlan, let progress = plans.progress else { return "A chapter a day through one book" }
+        if plans.isComplete { return "You read all of \(plan.book)" }
+        let day = min(progress.readDays.count + 1, progress.chapterCount)
+        return plans.readToday ? "\(plan.title) · Read today" : "\(plan.title) · Day \(day) of \(progress.chapterCount)"
+    }
+}
+
+/// A testament's books as squares, the size of a door's picture.
+private struct TestamentSquares: View {
+    let filled: [Bool]
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        CountSquares(
+            filled: filled, columns: 9, side: 10.8,
+            ink: Theme.heroDaily,
+            empty: CoverTint(Theme.heroDaily, dark: colorScheme == .dark).ground
+        )
     }
 }
 
@@ -759,8 +778,11 @@ struct BookListView: View {
     /// Already filtered to one testament by the parent's snapshot — nothing
     /// here re-reads the provider or filters inside `body`.
     let books: [BibleBook]
+    /// The ones their puzzles have reached, by name.
+    var explored: Set<String> = []
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var openChapter: ChapterTarget?
     /// The book picked on the left page, kept out here so a fold and back
     /// returns to it.
@@ -792,32 +814,64 @@ struct BookListView: View {
         }
     }
 
+    /// Two abreast, each with its square from the map of books: solid once a
+    /// puzzle has reached it. It was a list of names and numbers.
     private var list: some View {
-        List(books) { book in
-            Button {
-                openBook = book
-            } label: {
-                HStack {
-                    Text(book.name)
-                    Spacer()
-                    Text("\(book.chapterCount)")
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                    Image(systemName: "chevron.forward")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
+        ScrollView {
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: typeSize.isAccessibilitySize ? 1 : 2),
+                spacing: 12
+            ) {
+                ForEach(books) { book in
+                    Button {
+                        openBook = book
+                    } label: {
+                        BookTile(book: book, isExplored: explored.contains(book.name))
+                    }
+                    .buttonStyle(PressableCardStyle())
                 }
-                .contentShape(.rect)
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("\(book.name), \(book.chapterCount) chapters")
             }
-            .foregroundStyle(.primary)
+            .padding(Theme.Spacing.m)
+            .frame(maxWidth: 640)
+            .frame(maxWidth: .infinity)
         }
-        .scrollContentBackground(.hidden)
-        // Readable width, as every other list here: on iPhone Duo open the
-        // rows ran 950pt with the chapter count stranded at the far edge.
-        .frame(maxWidth: 640)
-        .frame(maxWidth: .infinity)
+    }
+}
+
+private struct BookTile: View {
+    let book: BibleBook
+    let isExplored: Bool
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let canon = BibleCanon.Book(book.name, book.testament)
+        let pale = CoverTint(Theme.heroDaily, dark: colorScheme == .dark)
+        HStack(spacing: Theme.Spacing.s + 2) {
+            Text(canon.abbreviation)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(isExplored ? .white : pale.grid)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(width: 40, height: 40)
+                .background(isExplored ? Theme.heroDaily : pale.ground, in: .rect(cornerRadius: 9, style: .continuous))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(canon.displayName)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                Text(book.chapterCount == 1 ? "1 chapter" : "\(book.chapterCount) chapters")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(12)
+        .elevatedCard()
+        .contentShape(.rect)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(canon.displayName), \(book.chapterCount) chapters\(isExplored ? ", explored" : "")")
     }
 }
 
@@ -926,10 +980,7 @@ private struct BibleBrowser: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 0) {
-                    ForEach(Array(books.enumerated()), id: \.element.id) { index, book in
-                        if index > 0 {
-                            Divider().padding(.leading, Theme.Spacing.m)
-                        }
+                    ForEach(books) { book in
                         bookRow(book, isCurrent: book.name == current.name)
                             .id(book.name)
                     }
@@ -1104,13 +1155,15 @@ private struct SearchPuzzleRows: View {
     /// Every record, not just solved ones: a puzzle with progress counts as
     /// playable even unsolved.
     @Query private var records: [PuzzleRecord]
+    @Environment(\.puzzleProvider) private var puzzleProvider
 
     var body: some View {
         let byID = records.byPuzzleID
+        let limit = DailyLimit.current(provider: puzzleProvider, recordsByID: byID)
         ForEach(puzzles) { puzzle in
             // The archive's wall: search reaches the catalogue the way the
             // Library does, not through a book.
-            PuzzleLinkRow(puzzle: puzzle, record: byID[puzzle.id], paywallSource: .archive)
+            PuzzleLinkRow(puzzle: puzzle, record: byID[puzzle.id], paywallSource: .archive, dailyLimit: limit)
         }
     }
 }

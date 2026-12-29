@@ -24,11 +24,6 @@ struct PaywallView: View {
     /// through it to the generic promise. See `PaywallSource`.
     let source: PaywallSource
 
-    /// What the player just ran into, when the entry point can name it — today
-    /// only the seasonal pack behind `pack_locked`. The promise for a pack that
-    /// leaves in a fortnight is not the promise for the shelf as a whole.
-    var subject: String? = nil
-
     /// The pack the player just ran into, when they came from one (seasonal,
     /// evergreen, or weekly). Its cover and puzzles lead the page, so the offer
     /// matches what they just tried to open.
@@ -89,7 +84,7 @@ struct PaywallView: View {
             // because the plans were part of it.
             ScrollView {
                 PaywallSheetContent(
-                    headline: resolvedHeadline,
+                    headline: headline,
                     benefits: benefits,
                     contextPackID: contextPackID,
                     contextPuzzleID: contextPuzzleID,
@@ -115,7 +110,7 @@ struct PaywallView: View {
                     visibleRoom = height
                 }
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(Theme.heroDaily.ignoresSafeArea())
             // Pinned, not scrolled. Every addition to this page pushed the CTA
             // further down; on a 667pt screen it had fallen below the fold,
             // which means scrolling to find the primary action. Anchoring it
@@ -133,11 +128,13 @@ struct PaywallView: View {
                     } label: {
                         Label("Close", systemImage: "xmark")
                     }
-                    .tint(.primary)
+                    .tint(.white)
                 }
             }
-            .modifier(LegacyOpaqueNavigationBar())
+            .navigationBarTitleDisplayMode(.inline)
+            .solidBar(Theme.heroDaily)
         }
+        .presentationBackground(Theme.heroDaily)
         .onAppear {
             // Every presentation logs exactly once, whatever the entry point.
             if !didLogOpen {
@@ -180,35 +177,6 @@ struct PaywallView: View {
 
     // MARK: - Headline
 
-    /// The promise, chosen by where the player came from — and refined here in
-    /// the two cases where this screen knows something `PaywallSource` can't.
-    ///
-    /// Everything else lives on the type, exhaustively, so an entry point added
-    /// later cannot reach the screen without a line of its own. That is exactly
-    /// what went wrong before: the match was a failable `init(rawValue:)`, and
-    /// `memory_verse_limit`, `journey`, `quest_locked` and `read_chip` all fell
-    /// through it to the standing promise without a word in any log.
-    private var headlineText: String {
-        switch source {
-        case .packLocked:
-            // A seasonal pack states its own constraint; an evergreen one has
-            // none to state, and inventing urgency for it would be a lie.
-            if let subject { return "\(subject) is only here this season." }
-            if let contextPack { return "Open all of\n\(contextPack.title)." }
-            return source.headline
-        case .trialAbandon:
-            // Names the thing they were one tap from, in the store's own words
-            // for its length. A player whose trial has since been used (or a
-            // plan that lost its offer) gets the standing promise.
-            if let product = selectedProduct, let offer = store.introOffer(for: product) {
-                return "Your \(offer.trialText) is still waiting."
-            }
-            return source.headline
-        default:
-            return source.headline
-        }
-    }
-
     private var catalogueFloor: Int {
         max(50, puzzleProvider.totalPuzzleCount / 50 * 50)
     }
@@ -221,22 +189,27 @@ struct PaywallView: View {
         contextPackID.flatMap(puzzleProvider.pack(id:))
     }
 
-    /// The entry point's own line where it has one, the page's promise where
-    /// it has nothing more specific to say.
-    private var resolvedHeadline: String {
-        let line = headlineText
-        return line == PremiumCopy.promise ? PaywallSheetCopy.headline : line
+    private var trial: StoreService.IntroOffer? {
+        // Nothing to try once it's theirs.
+        store.isPremium ? nil : selectedProduct.flatMap { store.introOffer(for: $0) }
+    }
+
+    private var headline: String {
+        PaywallSheetCopy.headline(
+            for: source, trial: trial,
+            packTitle: contextPack?.title, isSeasonal: contextPack?.isSeasonal ?? false
+        )
     }
 
     private var benefits: [String] {
-        let quest = contextQuestID.flatMap(puzzleProvider.quest(id:))
-        let collection = contextPack.map {
-            PaywallSheetCopy.Collection(kind: $0.isWeekly ? .set : .pack, count: puzzleProvider.puzzles(in: $0).count)
-        } ?? quest.map {
-            PaywallSheetCopy.Collection(kind: .journey, count: $0.puzzleIDs.count)
+        let collection: PaywallSheetCopy.Collection? = if let contextPack {
+            contextPack.isWeekly ? .set : .pack
+        } else {
+            contextQuestID == nil ? nil : .journey
         }
         return PaywallSheetCopy.benefits(
-            for: source, catalogueFloor: catalogueFloor, hasLiveWeekly: hasLiveWeekly, collection: collection
+            for: source, trial: trial, catalogueFloor: catalogueFloor, hasLiveWeekly: hasLiveWeekly,
+            collection: collection
         )
     }
 
@@ -257,7 +230,7 @@ struct PaywallView: View {
         // this pinned bar to half the sheet and left the offer it pays for a
         // sliver to scroll in. The scrolling content above stays uncapped.
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .modifier(LegacyBarEdge())
+        .modifier(BarEdge())
     }
 
     /// The button's action: log the tap, buy, and record how the sheet ended.
@@ -283,9 +256,7 @@ struct PaywallView: View {
                 // every sale made here, as Onboarding's and the hint
                 // card's don't.
                 exitReason = .purchase
-            case .failed(let reason):
-                analytics.log(.purchaseFailed(plan: plan, source: source.rawValue, reason: reason))
-            case .cancelled, .pending:
+            case .failed, .cancelled, .pending:
                 break
             }
         }
@@ -311,39 +282,61 @@ extension View {
     }
 }
 
+/// The one Premium offer on a page of puzzles, at its foot: the Puzzles tab,
+/// Past Puzzles and All Puzzles. Blue with a white button, as the page it opens
+/// is (2026-12-29); three white cards with their own copies of this until then.
+/// The words name the trial and the price sits under them: a trial button that
+/// hides what follows it is the button people don't trust. The whole card is
+/// the button.
+struct PremiumOfferCard: View {
+    let title: String
+    let detail: String
+    let onOpen: () -> Void
+
+    @Environment(StoreService.self) private var store
+
+    var body: some View {
+        Button(action: onOpen) {
+            VStack(spacing: Theme.Spacing.m) {
+                VStack(spacing: Theme.Spacing.xs) {
+                    Text("Premium")
+                        .font(.footnote.weight(.semibold))
+                    Text(title)
+                        .font(.scripture(.title2, weight: .semibold))
+                    Text(detail)
+                        .font(.subheadline)
+                }
+                .padding(.top, Theme.Spacing.xs)
+                VStack(spacing: Theme.Spacing.s) {
+                    Text(PremiumCopy.cardCTA(store))
+                        .font(.headline)
+                        .foregroundStyle(Color(white: 0.07))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 15)
+                        .background(.white, in: .capsule)
+                    if let terms = PremiumCopy.terms(store) {
+                        Text(terms).font(.footnote)
+                    }
+                }
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(Theme.Spacing.m)
+            .frame(maxWidth: .infinity)
+            .heroCard()
+            .contentShape(.rect)
+        }
+        .buttonStyle(PressableCardStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens Premium plans")
+    }
+}
+
 /// Premium headlines that more than one screen makes.
 ///
 /// Each of these was written twice before, in the two places that say it, and
 /// the copies drifted — the app ended up making four different promises for one
 /// product. A player who sees two of them reads two offers.
-/// The offer's button and its terms, as every card that sells Premium draws
-/// them: a full-width accent capsule naming the trial, and the price under it.
-/// Accent, not the ink pill — ink is the app's "play" (Continue, Resume), and
-/// an offer in the same dress read as one more step in the game. A label, not
-/// a Button: each card is itself the button that opens the paywall.
-struct PremiumOfferCTA: View {
-    @Environment(StoreService.self) private var store
-
-    var body: some View {
-        VStack(spacing: Theme.Spacing.s) {
-            Text(PremiumCopy.cardCTA(store))
-                .font(.headline)
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .background(Theme.accent, in: .capsule)
-            // The price, said up front: a trial button that hides what
-            // follows it is the button people don't trust.
-            if let terms = PremiumCopy.terms(store) {
-                Text(terms)
-                    .font(.caption)
-                    .foregroundStyle(Color(uiColor: .secondaryLabel))
-                    .multilineTextAlignment(.center)
-            }
-        }
-    }
-}
-
 enum PremiumCopy {
     /// The yearly plan's terms, word for word as the buy screens state them —
     /// "Free for 7 days, then $9.99/year. Renews automatically." (2026-11-03).
@@ -464,9 +457,6 @@ struct PremiumBenefit: Identifiable {
         // Premium lifts the 3-verse cap. "Learn", not "Unlimited verses":
         // every verse is already free to read.
         PremiumBenefit(icon: "brain", title: "Learn as many verses as you like", short: "More verses"),
-        // 2026-11-24: the weekly freeze. A fourth chip wraps to a second
-        // line on a 390pt phone.
-        PremiumBenefit(icon: "snowflake", title: "A streak freeze back every week", short: "Weekly freeze"),
         PremiumBenefit(icon: "lightbulb", title: "Never stuck, with unlimited hints", short: "Unlimited hints"),
     ]
 }
@@ -481,7 +471,7 @@ enum LegalLinks {
 
 /// The purchase bar as a system bar on iOS 26, where the scroll edge effect
 /// blurs the page under it the way it does under a toolbar; a plain inset
-/// before that, with its own fill and hairline (see `LegacyBarEdge`).
+/// before that, with its own fill (see `BarEdge`).
 private struct PinnedBar<Bar: View>: ViewModifier {
     @ViewBuilder let bar: () -> Bar
 
@@ -494,21 +484,19 @@ private struct PinnedBar<Bar: View>: ViewModifier {
     }
 }
 
-/// Before iOS 26 the bar needs its own edge: the fill matches the canvas so
-/// it reads continuous with the page, and a hairline separates it from the
-/// content scrolling underneath. On 26 the system draws that edge, over the
-/// same fill.
-private struct LegacyBarEdge: ViewModifier {
+/// The bar's fill, the page's own so the two read as one, and on iOS 26 a
+/// short fade for the page to go under.
+private struct BarEdge: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            // Paper, not the system's blur: the benefits wait right under
+            // The page's blue, not the system's blur: the benefits wait under
             // this bar, and showed through it as grey smears between the
             // price and the button. The short fade gives the page an edge to
             // go under; without it a headline stops mid-letter at large text.
             content
-                .background(Theme.background.ignoresSafeArea())
+                .background(Theme.heroDaily.ignoresSafeArea())
                 .overlay(alignment: .top) {
-                    LinearGradient(colors: [Theme.background.opacity(0), Theme.background],
+                    LinearGradient(colors: [Theme.heroDaily.opacity(0), Theme.heroDaily],
                                    startPoint: .top, endPoint: .bottom)
                         .frame(height: Theme.Spacing.m)
                         .offset(y: -Theme.Spacing.m)
@@ -517,29 +505,7 @@ private struct LegacyBarEdge: ViewModifier {
                 }
         } else {
             content
-                .background(Theme.background)
-                .overlay(alignment: .top) {
-                    Rectangle()
-                        .fill(Color.primary.opacity(0.08))
-                        .frame(height: 1)
-                }
-        }
-    }
-}
-
-/// Before iOS 26 the navigation bar is transparent by default, which put the
-/// serif hero underneath the close button as soon as the content scrolled;
-/// an opaque bar in the page's own colour fixed it. On 26 the scroll edge
-/// effect does that job, and a custom bar background would paint over it —
-/// and over the side rail on iPhone Duo.
-private struct LegacyOpaqueNavigationBar: ViewModifier {
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content
-        } else {
-            content
-                .toolbarBackground(.visible, for: .navigationBar)
-                .toolbarBackground(Theme.background, for: .navigationBar)
+                .background(Theme.heroDaily)
         }
     }
 }

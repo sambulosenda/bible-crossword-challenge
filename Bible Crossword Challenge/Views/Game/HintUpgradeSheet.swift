@@ -17,6 +17,9 @@
 //  for happens at once. The free way out stays, but as its own button rather
 //  than as copy beside the offer.
 //
+//  The Premium page in small since 2026-12-29: the same blue, white tiles and
+//  white button, and the same price and terms lines.
+//
 
 import StoreKit
 import SwiftUI
@@ -85,13 +88,6 @@ struct HintUpgradeSheet: View {
         PaywallSheetCopy.ctaTitle(for: product, store: store)
     }
 
-    /// The terms, word for word as every buy screen states them (2026-11-03):
-    /// "Free for 7 days, then $9.99/year. Renews automatically." This sheet
-    /// had its own "renewing until cancelled" wording.
-    private var terms: String? {
-        PremiumOfferView.commitmentText(for: product, store: store)
-    }
-
     var body: some View {
         ScrollView {
             content
@@ -100,7 +96,7 @@ struct HintUpgradeSheet: View {
         .scrollBounceBehavior(.basedOnSize)
         .frame(maxWidth: .infinity)
         // The sheet's own material otherwise shows around the card.
-        .presentationBackground(Theme.background)
+        .presentationBackground(Theme.heroDaily)
         // Fitted to the card; the system caps an over-tall detent at the
         // screen, and the scroll view takes over at accessibility sizes.
         .presentationDetents([.height(max(contentHeight, 280))])
@@ -134,49 +130,42 @@ struct HintUpgradeSheet: View {
                         .multilineTextAlignment(.center)
                         .accessibilityAddTraits(.isHeader)
 
-                    Text("Unlimited hints, every puzzle, every pack.")
+                    Text("Plus unlimited hints in every puzzle.")
                         .font(.body)
-                        .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
-            VStack(spacing: Theme.Spacing.s) {
-                // "No payment now" + cancel anytime directly above the CTA,
-                // matching the main paywall and onboarding offer.
-                PremiumReassurance(product: product)
+            VStack(spacing: Theme.Spacing.m - 4) {
+                if let product { PaywallPriceLine(product: product) }
 
                 Button(action: buy) {
                     Group {
                         if working {
-                            ProgressView().tint(.white)
+                            ProgressView().tint(Color(white: 0.07))
                         } else {
                             Text(ctaTitle)
                         }
                     }
                 }
-                .buttonStyle(.pillAccent)
+                .buttonStyle(.pillOnColor)
+                .controlSize(.large)
                 .disabled(working || product == nil)
 
-                if let terms {
-                    Text(terms)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                if let product { PaywallTermsLine(product: product) }
 
                 Button(canUseVerse ? "Use the verse instead" : "Not now") {
                     finish(canUseVerse ? .verse : .dismissed,
                            exit: canUseVerse ? .freeLink : .close)
                 }
                 .font(.subheadline.weight(.semibold))
-                .tint(.secondary)
-                .padding(.top, Theme.Spacing.xs)
+                .tint(.white)
+                .frame(minHeight: 44)
                 .disabled(working)
             }
         }
+        .foregroundStyle(.white)
         .padding(.horizontal, Theme.Spacing.l)
         .padding(.top, Theme.Spacing.xl)
         .padding(.bottom, Theme.Spacing.m)
@@ -197,19 +186,18 @@ struct HintUpgradeSheet: View {
                     }),
                     focus: type == .letter ? word.focus.map { MiniPoint(row: 0, col: $0) } : nil,
                     animatesIn: false,
-                    tileSide: Self.tileSide(for: word.solution.count)
+                    tileSide: Self.tileSide(for: word.solution.count),
+                    onColor: true
                 )
                 Text(word.label)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .font(.footnote.weight(.semibold))
                     .accessibilityHidden(true)
             }
         } else {
             Image(systemName: "lightbulb.max.fill")
                 .font(.title.weight(.semibold))
-                .foregroundStyle(Theme.accent)
                 .frame(width: 56, height: 56)
-                .background(Theme.accent.opacity(0.14), in: .circle)
+                .background(.black.opacity(0.18), in: .circle)
                 .accessibilityHidden(true)
         }
     }
@@ -244,9 +232,7 @@ struct HintUpgradeSheet: View {
                 // Stay: they backed out of Apple's sheet, not out of the card,
                 // and the free way out is still right there.
                 break
-            case .failed(let reason):
-                analytics.log(.purchaseFailed(plan: planName, source: Self.source.rawValue, reason: reason))
-            case .pending:
+            case .failed, .pending:
                 break
             }
         }

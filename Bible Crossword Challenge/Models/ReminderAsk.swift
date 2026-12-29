@@ -34,11 +34,10 @@ enum ReminderAsk {
         /// player has just demonstrated. Raw value kept as `prompt` so the
         /// two placements compare directly in analytics.
         case returnDaySheet = "prompt"
-        /// Onboarding's own page, right after the first solve's celebration
-        /// (2026-10-25). The page was cut on 2026-08-24 for asking before the
-        /// app had proved anything (10.8% of answers granted); the grants it
-        /// still brought outnumbered every later surface's, and opt-ins fell
-        /// from ~25% of installs to ~3%. It comes back after the solve.
+        /// The first run's own page. Since 2026-12-26 it follows the first
+        /// real puzzle (`FirstRunAsks`); before that it sat in onboarding,
+        /// after the practice clue. Dropping the page altogether (2026-08-24
+        /// to 2026-10-25) took opt-ins from ~25% of installs to ~3%.
         case onboarding
     }
 
@@ -83,9 +82,9 @@ enum ReminderAsk {
         case .returnDaySheet:
             return s.totalCompleted >= 1 && !s.returnDaySheetShown && !s.isInstallDay
         case .onboarding:
-            // The guards above are the whole rule: a fresh install has asked
-            // nowhere yet, and a reinstall that already granted skips it.
-            return true
+            // A solved puzzle first: until then there is nothing to be
+            // reminded of. The guards above cover the rest.
+            return s.totalCompleted >= 1
         }
     }
 }

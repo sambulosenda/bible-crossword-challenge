@@ -103,6 +103,14 @@ enum PackBadge {
         case .new: "New"
         }
     }
+
+    /// In a line of grey type: ink, and amber for the last days, as the chip.
+    var captionColor: Color {
+        switch self {
+        case let .closing(days): days <= 3 ? .orange : .primary
+        case .new: Theme.accentText
+        }
+    }
 }
 
 extension PackBadge: View {

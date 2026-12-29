@@ -160,27 +160,52 @@ enum Theme {
 
     // MARK: Crossword grid
 
-    /// The game screen's ground: the system's grouped grey, not the warm
-    /// paper the rest of the app sits on. On paper, with beige rules and black
-    /// blocks, the board read as a newspaper page rather than an app
-    /// (2026-10-24); on the system grey the white squares read as tiles.
+    /// Piece by Piece's ground: the system's grouped grey. The puzzle itself
+    /// stands on `boardGround`.
     static let gameCanvas = Color(.systemGroupedBackground)
 
-    /// A block: a soft grey tile among the white ones (2026-10-24 design),
-    /// where a printed crossword prints black. The board's shape still reads
-    /// — a block is a tile of its own, a step down from the squares — without
-    /// half the board being solid black. Increased contrast deepens it; in
-    /// dark it sinks below the squares toward the black ground.
-    ///
-    /// The middle of two tries (2026-12-22): at #E1E1E6 a block and a square
-    /// were 1.3:1 apart and the board read as one pale sheet; at #C7C7CC the
-    /// squares nobody can use were the heaviest thing on the screen. Now
-    /// about 1.5:1, and past 3:1 under increased contrast.
+    /// What a puzzle's board stands on: one system grey deeper than the page,
+    /// so the white squares stand up from it and the clue-and-keys panel
+    /// (`entryPanel`, the page's own grey) reads as a sheet over it with no
+    /// line between them. Brand blue was tried here and dropped at Sambulo's
+    /// call (2026-12-29).
+    static let boardGround = adaptive(
+        light: rgb(0xE5E5EA),
+        lightHighContrast: rgb(0xD8D8DC),
+        dark: rgb(0x1C1C1E),
+        darkHighContrast: rgb(0x242426)
+    )
+
+    /// A block on `boardGround`: a flat slot a shade into the ground, where a
+    /// printed crossword prints black. A tile rather than a gap, so a 15×15
+    /// shows where each word ends, and faint, as blocks are about 60% of a
+    /// daily. Increased contrast deepens it.
+    static let boardBlock = adaptive(
+        light: rgb(0xDDDDE2),
+        lightHighContrast: rgb(0x8E8E93),
+        dark: rgb(0x121214),
+        darkHighContrast: .black
+    )
+
+    /// An empty slot in Piece by Piece: a flat tile sunk into `boardGround`
+    /// for the pieces to go into. The system's own gray 4, black in dark.
+    /// Increased contrast deepens it.
     static let gridBlock = adaptive(
         light: rgb(0xD1D1D6),
         lightHighContrast: rgb(0x8E8E93),
-        dark: rgb(0x141416),
+        dark: rgb(0x0A0A0B),
         darkHighContrast: .black
+    )
+
+    /// The lower edge of a square you can type in: one point, as under a
+    /// system key, so a letter and the square it goes in are the same kind of
+    /// object. A deeper edge read as a toy tile. System gray 2 (gray 5 in
+    /// dark), opaque, as it sits over both the page and the block below.
+    static let gridEdge = adaptive(
+        light: rgb(0xAEAEB2),
+        lightHighContrast: rgb(0x6C6C70),
+        dark: rgb(0x2C2C2E),
+        darkHighContrast: rgb(0x8E8E93)
     )
 
     // MARK: Game keyboard
@@ -360,16 +385,11 @@ extension View {
     }
 }
 
-/// Rows that each draw their own card, shown as one card with dividers — the
-/// inset-grouped list shape, for things that are one list rather than
-/// separate headlines. Rows that render nothing take no divider with them.
+/// Rows that each draw their own card, shown as one card: the inset-grouped
+/// list shape, for things that are one list rather than separate headlines.
+/// No lines between rows, here or in any list in the app (2026-12-29): the
+/// rows' own padding keeps them apart.
 struct CardGroup<Content: View>: View {
-    /// The inset for rows led by a `RowIcon`: past the margin, the icon and
-    /// the gap, so dividers start under the text as a system list's do.
-    static var iconRowInset: CGFloat { Theme.Spacing.m + RowIcon.side + Theme.Spacing.m }
-
-    /// Where the dividers start: under the row's text rather than its icon.
-    var dividerInset: CGFloat = Theme.Spacing.l
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -380,15 +400,27 @@ struct CardGroup<Content: View>: View {
         Group(subviews: content.environment(\.isInCardGroup, true)) { rows in
             if !rows.isEmpty {
                 VStack(spacing: 0) {
-                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                        if index > 0 {
-                            Divider().padding(.leading, dividerInset)
-                        }
-                        row
-                    }
+                    ForEach(rows) { $0 }
                 }
                 // Outside the flag, so the group's own card is drawn.
                 .elevatedCard()
+            }
+        }
+    }
+}
+
+/// Separate buttons, one under another, each on its own card: for places to go
+/// that aren't one list (2026-12-29). As with `CardGroup`, rows that render
+/// nothing leave no gap, and with none there is nothing at all.
+struct CardStack<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Group(subviews: content) { cards in
+            if !cards.isEmpty {
+                VStack(spacing: 12) {
+                    ForEach(cards) { $0 }
+                }
             }
         }
     }
@@ -425,7 +457,7 @@ private struct PressableCardBody: View {
 /// screen (solid ink fill); `.tonal` is its quiet sibling for replay/secondary
 /// actions. The `onColor` pair is the same two weights for a feature card's
 /// solid fill, where ink would sink into the colour: a white pill, and a
-/// translucent white one. Same press behaviour as `PressableCardStyle`.
+/// darker cut of the fill. Same press behaviour as `PressableCardStyle`.
 struct PillButtonStyle: ButtonStyle {
     enum Emphasis { case primary, accent, tonal, onColor, onColorTonal }
     var emphasis: Emphasis = .primary
@@ -474,7 +506,8 @@ private struct PillButtonBody: View {
         case .accent: Theme.accent
         case .tonal: Color.primary.opacity(0.08)
         case .onColor: .white
-        case .onColorTonal: .white.opacity(0.2)
+        // Darker, not lighter: white on a white wash was 3.6:1 on the hero.
+        case .onColorTonal: .black.opacity(0.2)
         }
     }
 }
@@ -495,6 +528,19 @@ extension View {
     /// Applies the standard card treatment: a rounded grouped-background fill.
     func elevatedCard(fill: Color = Theme.surface, cornerRadius: CGFloat = Theme.cornerRadius) -> some View {
         modifier(ElevatedCard(fill: fill, cornerRadius: cornerRadius))
+    }
+
+    /// Today's lead card: the brand blue with white type and a white button
+    /// (`pillOnColor`), so the day's puzzle is the one thing on the page that
+    /// can't be missed. It was white with a blue button from 2026-11-02 to
+    /// 2026-12-29, one white card above others. Blue whichever puzzle leads.
+    /// All its type is plain white: at 90% the small lines fall under 4.5:1.
+    ///
+    /// A pack's or a Journey's card passes its own colour (`coverFill`).
+    func heroCard(fill: Color = Theme.heroDaily) -> some View {
+        self
+            .foregroundStyle(.white)
+            .elevatedCard(fill: fill, cornerRadius: Theme.featureCornerRadius)
     }
 
     /// A section's title on a feed screen — "Keep going", "Packs ›": bold,
@@ -537,14 +583,22 @@ private struct Kicker: ViewModifier {
 }
 
 enum CellPalette {
-    /// An empty square. Two steps up in dark: on the secondary grey, and
-    /// then the tertiary (1.3:1), a square beside a near-black block was too
-    /// close in value for the board's shape to read. About 1.6:1 now.
+    /// An empty square. In dark a square can't lift by shadow, so it lifts by
+    /// being lighter, as the system's own surfaces do: gray 3 on the blocks'
+    /// gray 6, about 1.9:1.
     static let empty = Color(uiColor: UIColor { @Sendable trait in  // nonisolated: see `Theme.adaptive`
         (trait.userInterfaceStyle == .dark
-            ? UIColor.systemGray4
+            ? UIColor.systemGray3
             : UIColor.secondarySystemGroupedBackground
         ).resolvedColor(with: trait)
+    })
+
+    /// A clue number on an empty square: the secondary grey, lifted in dark,
+    /// where on gray 3 it fell to 3.9:1.
+    static let number = Color(uiColor: UIColor { @Sendable trait in  // nonisolated: see `Theme.adaptive`
+        trait.userInterfaceStyle == .dark
+            ? UIColor.white.withAlphaComponent(0.7)
+            : UIColor.secondaryLabel.resolvedColor(with: trait)
     })
 
     /// Active-word tint. Stronger in dark mode, where an 0.18 accent wash over

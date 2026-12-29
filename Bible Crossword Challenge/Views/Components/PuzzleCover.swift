@@ -2,23 +2,19 @@
 //  PuzzleCover.swift
 //  Bible Crossword Challenge
 //
-//  A puzzle's small typographic cover for the Library: the short mark of the
-//  book its verse comes from ("Lk", "Ex", "Ps") in serif, ink on a light grey
-//  square like every row icon (2026-11-03; it was the kind's colour — blue,
-//  teal, rust — and the list read as a rainbow). The pack covers' language at
-//  row size.
+//  A puzzle's small typographic cover, on the completion screen's offer: the
+//  short mark of the book its verse comes from ("Lk", "Ex", "Ps") in serif,
+//  ink on a light grey square like every row icon (2026-11-03; it was the
+//  kind's colour — blue, teal, rust — and a list of them read as a rainbow).
 //
-//  It replaced a miniature of the puzzle's grid in pale blue dots, which was
-//  real data but too faint to read at 34pt, and looked alike row after row.
+//  The Library wore it too until 2026-12-29, when its rows took the board
+//  itself (`BoardTile`), solid once solved.
 //
 
 import SwiftUI
 
 struct PuzzleCover: View {
     let puzzle: Puzzle
-    /// Fainter ink, for a puzzle Premium opens: the same shape as a playable
-    /// row's.
-    var isLocked = false
     var side: CGFloat = 44
 
     /// The book's short mark, or nil when the reference doesn't parse.
@@ -44,7 +40,7 @@ struct PuzzleCover: View {
                     .font(.system(size: side * 0.4))
             }
         }
-        .foregroundStyle(isLocked ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
+        .foregroundStyle(.primary)
         .frame(width: side, height: side)
         .background(fill, in: .rect(cornerRadius: side * 0.23, style: .continuous))
         // The row's title and passage say it all.

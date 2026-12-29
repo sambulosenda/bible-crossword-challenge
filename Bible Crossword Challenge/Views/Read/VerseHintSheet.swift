@@ -17,6 +17,10 @@ import TipKit
 
 struct VerseHintSheet: View {
     let target: ReaderRouter.Target
+    /// The clue being worked on, shown over the verse with its letters so far:
+    /// the sheet covers the board, so without it the player read the verse
+    /// from memory of what they were looking for.
+    var clue: HintSheet.Clue? = nil
 
     @Environment(\.scripture) private var scripture
     @Environment(\.analytics) private var analytics
@@ -25,7 +29,7 @@ struct VerseHintSheet: View {
 
     @State private var window: [BibleVerse]?
     @State private var expanded = false
-    @State private var detent: PresentationDetent = .medium
+    @State private var detent: PresentationDetent = Self.verseHeight
     @State private var openedAt = Date()
 
     var body: some View {
@@ -71,7 +75,7 @@ struct VerseHintSheet: View {
                 )
             }
         }
-        .presentationDetents([.medium, .large], selection: $detent)
+        .presentationDetents([Self.verseHeight, .large], selection: $detent)
         .task {
             await scripture.preload()
             window = Self.window(around: target, in: scripture)
@@ -91,6 +95,10 @@ struct VerseHintSheet: View {
             ))
         }
     }
+
+    /// The clue, the verse whole and its neighbours, without a scroll. Half
+    /// the screen cut the verse once the clue stood over it.
+    private static let verseHeight = PresentationDetent.fraction(0.68)
 
     private var reference: String { Self.reference(for: target) }
     private var audioSessionID: String { "hint:\(target.id)" }
@@ -112,14 +120,37 @@ struct VerseHintSheet: View {
 
     private func passage(_ verses: [BibleVerse]) -> some View {
         ScrollView {
-            VersePassageContent(target: target, verses: verses) {
-                expanded = true
+            VStack(spacing: Theme.Spacing.m) {
+                if let clue { clueHeader(clue) }
+                VersePassage(target: target, verses: verses, liftsTarget: true)
             }
-            .frame(maxWidth: 640, alignment: .leading)
+            .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
-            .padding(.horizontal, Theme.Spacing.l)
-            .padding(.vertical, Theme.Spacing.m)
+            .padding(.horizontal, Theme.Spacing.m)
+            .padding(.bottom, Theme.Spacing.m)
         }
+        // Always in reach: under the verses they sat past the sheet's edge.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VerseHintActions(target: target, verses: verses) { expanded = true }
+                .frame(maxWidth: 560)
+                .padding(.horizontal, Theme.Spacing.m)
+                .padding(.vertical, Theme.Spacing.s)
+                .frame(maxWidth: .infinity)
+                .background(Theme.background)
+        }
+    }
+
+    private func clueHeader(_ clue: HintSheet.Clue) -> some View {
+        VStack(spacing: 12) {
+            Text("\(Text(clue.label).foregroundStyle(.secondary))  \(clue.text)")
+                .font(.headline)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            AnswerSquares(letters: clue.letters, focus: clue.focus, side: 30)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, Theme.Spacing.xs)
+        .accessibilityElement(children: .combine)
     }
 
     /// The deep-linked verse with one on each side; the chapter's first two
@@ -138,67 +169,41 @@ struct VerseHintSheet: View {
     }
 }
 
-/// The passage a verse hint shows — the verse at reading size between its
-/// quieter neighbours, then the chapter and the memory door — shared by the
-/// sheet and the panel that stands beside the board on a wide window.
+/// The passage a verse hint shows, then what can be done with it: the panel
+/// that stands beside the board on a wide window. The sheet sets the two apart.
 struct VersePassageContent: View {
     let target: ReaderRouter.Target
     let verses: [BibleVerse]
     let onReadChapter: () -> Void
 
-    @Environment(\.analytics) private var analytics
-    @Environment(\.memoryVerses) private var memoryVerses
-    @Environment(StoreService.self) private var store
-
-    private var reference: String { VerseHintSheet.reference(for: target) }
-
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                ForEach(verses) { verse in
-                    verseRow(verse, isTarget: verse.number == (target.verse ?? verses.first?.number))
-                }
-            }
-
-            VStack(spacing: Theme.Spacing.s) {
-                Button(action: onReadChapter) {
-                    Label("Read the chapter", systemImage: "book")
-                }
-                .buttonStyle(.pillTonal)
-
-                memorizeButton
-            }
+            VersePassage(target: target, verses: verses)
+            VerseHintActions(target: target, verses: verses, onReadChapter: onReadChapter)
         }
     }
+}
 
-    /// The verse the clue came from, into memory verses in one tap. This
-    /// sheet is where players actually meet the verse (92% of reader opens
-    /// in the 30 days to 2026-09-03) and it offered nothing to do with it —
-    /// the chapter long-press that does was found by one player in a month.
-    /// Adds without leaving the grid; practice waits on Today's card. Absent
-    /// when the free shelf is full: a door onto a paywall isn't worth showing
-    /// (38 opens, 0 buys in the 30 days to 2026-09-10).
-    @ViewBuilder
-    private var memorizeButton: some View {
-        if let number = target.verse,
-           let verse = verses.first(where: { $0.number == number }),
-           MemoryCloze.isEligible(verseText: verse.text) {
-            if memoryVerses.entry(for: MemoryCloze.referenceKey(reference)) != nil {
-                Label("In Memory Verses", systemImage: "brain.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, Theme.Spacing.s)
-                    .accessibilityLabel("\(reference) is in your memory verses")
-            } else if memoryVerses.canStartNewVerse(isPremium: store.isPremium) {
-                Button {
-                    memoryVerses.start(reference: reference, verseText: verse.text)
-                    analytics.log(.memoryVerseAdded(reference: reference, source: "hint_sheet"))
-                } label: {
-                    Label("Learn it by heart", systemImage: "brain")
+/// The verse at reading size between its quieter neighbours.
+struct VersePassage: View {
+    let target: ReaderRouter.Target
+    let verses: [BibleVerse]
+    /// The verse on a white card and its neighbours on the page around it.
+    /// Off in the panel, which is a white card already.
+    var liftsTarget = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            ForEach(verses) { verse in
+                let isTarget = verse.number == (target.verse ?? verses.first?.number)
+                if liftsTarget, isTarget {
+                    verseRow(verse, isTarget: true)
+                        .padding(Theme.Spacing.m)
+                        .elevatedCard()
+                } else {
+                    verseRow(verse, isTarget: isTarget)
+                        .padding(.horizontal, liftsTarget ? Theme.Spacing.m : 0)
                 }
-                .buttonStyle(.pillTonal)
-                .accessibilityHint("Adds the verse to your memory verses")
             }
         }
     }
@@ -220,6 +225,62 @@ struct VersePassageContent: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityLabel("\(isTarget ? "Verse" : "Nearby verse") \(verse.number). \(verse.text)")
+    }
+}
+
+/// The chapter, and the memory door, as two equal tiles.
+struct VerseHintActions: View {
+    let target: ReaderRouter.Target
+    let verses: [BibleVerse]
+    let onReadChapter: () -> Void
+
+    @Environment(\.analytics) private var analytics
+    @Environment(\.memoryVerses) private var memoryVerses
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(StoreService.self) private var store
+
+    private var reference: String { VerseHintSheet.reference(for: target) }
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: Theme.Spacing.s))
+            : AnyLayout(HStackLayout(spacing: Theme.Spacing.s))
+        layout {
+            Button(action: onReadChapter) {
+                Label("Read the chapter", systemImage: "book")
+            }
+            .buttonStyle(.actionTile)
+            memorizeButton
+        }
+    }
+
+    /// The verse the clue came from, into memory verses in one tap. This
+    /// sheet is where players actually meet the verse (92% of reader opens
+    /// in the 30 days to 2026-09-03) and it offered nothing to do with it —
+    /// the chapter long-press that does was found by one player in a month.
+    /// Adds without leaving the grid; practice waits on Today's card. Absent
+    /// when the free shelf is full: a door onto a paywall isn't worth showing
+    /// (38 opens, 0 buys in the 30 days to 2026-09-10).
+    @ViewBuilder
+    private var memorizeButton: some View {
+        if let number = target.verse,
+           let verse = verses.first(where: { $0.number == number }),
+           MemoryCloze.isEligible(verseText: verse.text) {
+            if memoryVerses.entry(for: MemoryCloze.referenceKey(reference)) != nil {
+                Label("In Memory Verses", systemImage: "checkmark")
+                    .modifier(ActionTile())
+                    .accessibilityLabel("\(reference) is in your memory verses")
+            } else if memoryVerses.canStartNewVerse(isPremium: store.isPremium) {
+                Button {
+                    memoryVerses.start(reference: reference, verseText: verse.text)
+                    analytics.log(.memoryVerseAdded(reference: reference, source: "hint_sheet"))
+                } label: {
+                    Label("Learn it by heart", systemImage: "brain")
+                }
+                .buttonStyle(.actionTile)
+                .accessibilityHint("Adds the verse to your memory verses")
+            }
+        }
     }
 }
 

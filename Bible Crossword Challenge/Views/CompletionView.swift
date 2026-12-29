@@ -16,6 +16,7 @@ struct CompletionView: View {
     let puzzle: Puzzle
     let profile: PlayerProfile
     let seconds: Int
+    /// Read only by the review prompt's timing; never shown (2026-12-29).
     let streak: Int
     let newAchievements: [Achievement]
     /// The solve, rendered for sharing. Built in `CrosswordGameView` where the
@@ -25,22 +26,23 @@ struct CompletionView: View {
     /// and never lands here, which is what lets the stat line say "no hints"
     /// honestly for a player who was handed a foothold.
     let hintsUsed: Int
-    var earnedFreeze: Bool = false
-    /// True when this solve restarted a streak that had broken. Only changes how
-    /// the streak reads — a comeback deserves naming, not a second celebration
-    /// competing with achievements and pack completions.
-    var isComeback: Bool = false
     var totalCompleted: Int = 0
     /// This solve finished a pack or Journey for the first time — a review
     /// moment (`ReviewAsk`).
     var finishedCollection: Bool = false
     /// The solve as `InviteAsk` needs it: the first time this puzzle was
-    /// finished, whether it set the profile's best time, and whether it moved
-    /// the streak. Set by the game screen's completion hook.
+    /// finished, and whether it set the profile's best time. Set by the game screen's completion hook.
     var isFirstSolve: Bool = true
     var isNewBest: Bool = false
-    var streakAdvanced: Bool = false
     let onHome: () -> Void
+
+    /// The reminder and Premium pages this new player is owed, decided once on
+    /// appear, and pushed by `leave` when they move on. Nil on every solve but
+    /// the first run's. While it's set this screen asks for nothing itself:
+    /// the pages are the next thing they'll see. See `FirstRunAsks`.
+    @AppStorage(FirstRunAsks.pendingKey) private var firstRunPending = false
+    @State private var firstRunPlan: FirstRunAsks.Plan?
+    @State private var showsFirstRunAsks = false
 
     /// Which entry point opened the paywall, carried *as* the sheet's item.
     ///
@@ -60,11 +62,6 @@ struct CompletionView: View {
     /// True once this appearance scheduled the system review prompt — the
     /// reminder ask stands down rather than stacking asks.
     @State private var didRequestReview = false
-    /// A challenge-earned freeze this appearance — receiving side granted in
-    /// `processIncomingChallenge`, sending side in the share-sheet callback.
-    /// Separate from `earnedFreeze` (the caller's streak-milestone grant) so
-    /// either can light the card.
-    @State private var bonusFreezeEarned = false
     /// A friend's challenge for this puzzle, captured on appear so consuming it
     /// doesn't make the result card vanish mid-view. Nil = a plain solve.
     @State private var challenge: ChallengeService.Challenge?
@@ -75,9 +72,6 @@ struct CompletionView: View {
     /// puzzle — computed once on appear so the card doesn't shift mid-view.
     @State private var packContext: PackContext?
     @State private var questContext: QuestContext?
-    /// Weekdays solved this week, driving the scorecard's week row. Captured on
-    /// appear so the row can't shift mid-view.
-    @State private var completedWeekdays: Set<Int> = []
     /// A board needs a display name before it leaves the device; a one-to-one
     /// challenge doesn't (see `sendChallenge`) and asks after its first send.
     @State private var showNamePrompt = false
@@ -104,6 +98,8 @@ struct CompletionView: View {
     /// next in this one's pack or path — the highest-value next step this screen can offer, so it
     /// takes the primary slot. Captured on appear.
     @State private var chainTarget: Puzzle?
+    /// The book this solve added to the player's map. Captured on appear.
+    @State private var newBook: SolvedPoster.NewBook?
     /// This week's Game Center standing, fetched after a Mini solve so the
     /// leaderboard button can say where the player sits instead of just that
     /// a board exists. Nil until it loads (or when it can't).
@@ -126,9 +122,6 @@ struct CompletionView: View {
     @AppStorage("reviewPromptMilestone") private var reviewPromptMilestone = 0
     @AppStorage("streakReviewPromptShown") private var streakReviewPromptShown = false
     @AppStorage("reviewPromptLastAsk") private var reviewPromptLastAsk = 0.0
-    /// Start-of-day stamp of the last challenge-send freeze, capping the
-    /// sender's reward at one per day — see `grantSenderFreezeIfDue`.
-    @AppStorage("challengeFreezeLastDay") private var challengeFreezeLastDay = 0.0
     /// Reminder-ask bookkeeping shared with the day-2 sheet — the rules live
     /// in `ReminderAsk.decide`.
     @Environment(\.notifications) private var notifications
@@ -146,7 +139,15 @@ struct CompletionView: View {
     /// stays put once the day above is spent. Outlives a purchase made from
     /// it: the card then plays the puzzle the player just paid for.
     @State private var nextOffer: NextPuzzleOffer.Pick?
-    private var showsCompletionOffer: Bool { nextOffer != nil }
+    /// The Daily, in the same card, once a new player's free ones are gone.
+    @State private var dailyOffer: DailyLimit.Offer?
+    /// "2 free Dailies left", under a Daily just solved.
+    @State private var limitNotice: String?
+    /// Tomorrow's can't be played on the spot, so buying it takes the card away.
+    private var shownDailyOffer: DailyLimit.Offer? {
+        dailyOffer.flatMap { $0.isTomorrows && store.isPremium ? nil : $0 }
+    }
+    private var showsCompletionOffer: Bool { nextOffer != nil || shownDailyOffer != nil }
     /// The row is on screen (scrolled into view, not under a sheet) — the
     /// impression is logged only then, so the tap rate isn't diluted by
     /// views nobody saw.
@@ -191,12 +192,12 @@ struct CompletionView: View {
         }
     }
 
-    /// Time, help taken, streak — the three things two players can compare.
+    /// Time and help taken — the two things two players can compare.
     private var statLine: String {
         let help = hintsUsed == 0
             ? "no hints"
             : "\(hintsUsed) hint\(hintsUsed == 1 ? "" : "s")"
-        return "\(TimeFormat.clock(seconds)) · \(help) · 🔥 \(streak)"
+        return "\(TimeFormat.clock(seconds)) · \(help)"
     }
 
     /// Plain text on purpose: the whole mechanic is that this can be pasted
@@ -225,9 +226,7 @@ struct CompletionView: View {
     @State private var windowIsWide = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The solve time is the hero's headline; it scales with Dynamic Type from
-    /// a display size, and shrinks to fit rather than wrap.
-    @ScaledMetric(relativeTo: .largeTitle) private var heroTimeSize: CGFloat = 60
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         // A navigation stack for its bars alone. The close button and the
@@ -239,14 +238,34 @@ struct CompletionView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbarContent }
                 .observeVerticalBars($barsVertical)
+                .navigationDestination(isPresented: $showsFirstRunAsks) {
+                    FirstRunAsksView(profile: profile, pages: firstRunPlan?.pages ?? [.offer], onFinish: onHome)
+                }
         }
     }
 
+    /// The way out of this screen: through the first-run asks when they're
+    /// owed, else straight home.
+    private func leave() {
+        if firstRunPlan != nil, firstRunPending {
+            showsFirstRunAsks = true
+        } else {
+            onHome()
+        }
+    }
+
+    private func planFirstRunAsks() {
+        guard firstRunPending, firstRunPlan == nil else { return }
+        firstRunPlan = FirstRunAsks.plan(
+            isPremium: store.isPremium || StoreService.lastKnownPremium,
+            reminderDue: ReminderAsk.decide(.onboarding, reminderAskState)
+        )
+        if firstRunPlan == nil { firstRunPending = false }
+    }
+
     private var content: some View {
-        // The hero runs edge to edge from under the top bar; everything after
-        // it sits in the readable column on the paper. Short content leaves
-        // paper under the verse rather than centring — the hero is the top
-        // of the page and has to stay there.
+        // Short content leaves paper under the verse rather than centring:
+        // the solved board is the top of the page and has to stay there.
         GeometryReader { viewport in
             if twoPanes {
                 panes
@@ -265,7 +284,8 @@ struct CompletionView: View {
                             laterCards
                         }
                         .padding(.horizontal, Theme.Spacing.m + Theme.Spacing.xs)
-                        .padding(.vertical, Theme.Spacing.l)
+                        .padding(.top, Theme.Spacing.m)
+                        .padding(.bottom, Theme.Spacing.l)
                         .frame(maxWidth: 520)
                         .frame(maxWidth: .infinity)
                     }
@@ -294,21 +314,27 @@ struct CompletionView: View {
             }
         }
         .onAppear {
-            maybeRequestReview()
+            planFirstRunAsks()
+            if firstRunPlan == nil { maybeRequestReview() }
             processIncomingChallenge()
             loadLastOpponent()
             loadFamilyBoard()
-            loadWeek()
             loadPackContext()
             loadQuestContext()
             loadChainTarget()
+            loadLimitNotice()
+            loadNewBook()
             loadWeeklyRank()
+            guard firstRunPlan == nil else { return }
             // Sheet first: it spends the day's ask budget, and the inline
             // card below yields to it through `ReminderAsk.decide`.
             maybeShowReturnDaySheet()
             maybeShowReminderAsk()
-            // Before the offers under the verse, which wait unspent for a
-            // later solve, where this row is back in a week.
+            // The Daily that needs Premium goes first: this solve is the
+            // moment for it, and the invite is back in a week.
+            maybeShowDailyOffer()
+            // Before the other offers under the verse, which wait unspent for
+            // a later solve.
             maybeShowInviteAsk()
             maybeShowCompletionOffer()
             maybeShowWidgetOffer()
@@ -333,7 +359,7 @@ struct CompletionView: View {
         .sheet(item: $paywallEntry) { entry in
             PaywallView(
                 source: entry.source, contextPackID: entry.contextPackID,
-                contextPuzzleID: entry.contextPuzzleID
+                contextPuzzleID: entry.contextPuzzleID, contextQuestID: entry.contextQuestID
             )
         }
         .sheet(item: $challengeShare, onDismiss: {
@@ -362,7 +388,6 @@ struct CompletionView: View {
                     ? .challengeRematchSent(puzzleID: puzzle.id, source: share.source)
                     : .challengeSent(puzzleID: puzzle.id, source: share.source))
                 recordOutgoing(rematch: share.isRematch)
-                grantSenderFreezeIfDue()
                 // Answered, from whichever button: the row has done its work
                 // and the next one is a week off, not a month.
                 inviteAskUnanswered = 0
@@ -408,14 +433,6 @@ struct CompletionView: View {
             mySeconds: seconds
         )
         challengeService.consume(puzzleID: puzzle.id)
-        // Taking a friend's challenge earns a freeze — the receiving half of
-        // the incentive (the sending half is the share-sheet callback). Tied
-        // to the pending challenge just consumed, so a replay can't re-earn.
-        if profile.streakFreezes < PlayerProfile.maxStreakFreezes {
-            profile.streakFreezes += 1
-            context.saveLogged("challenge freeze")
-            bonusFreezeEarned = true
-        }
     }
 
     /// The opponent this screen offers a rematch against — only when no
@@ -425,21 +442,6 @@ struct CompletionView: View {
     private func loadLastOpponent() {
         guard challenge == nil else { return }
         lastOpponent = challengeHistory.lastOpponent(for: puzzle.id)
-    }
-
-    /// The sending half of the challenge incentive: the first completed share
-    /// of the day earns a freeze. Once daily, because the sheet callback only
-    /// proves the share finished — with no backend, a friend actually
-    /// receiving it can't be verified, and unlimited grants would turn the
-    /// share button into a freeze faucet.
-    private func grantSenderFreezeIfDue() {
-        let today = Calendar.current.startOfDay(for: Date()).timeIntervalSinceReferenceDate
-        guard challengeFreezeLastDay != today,
-              profile.streakFreezes < PlayerProfile.maxStreakFreezes else { return }
-        challengeFreezeLastDay = today
-        profile.streakFreezes += 1
-        context.saveLogged("challenge freeze")
-        withAnimation { bonusFreezeEarned = true }
     }
 
     /// Write an outgoing challenge to history once the share has gone through.
@@ -504,7 +506,8 @@ struct CompletionView: View {
                     resultCards
                 }
                 .padding(.horizontal, Theme.Spacing.m + Theme.Spacing.xs)
-                .padding(.vertical, Theme.Spacing.l)
+                .padding(.top, Theme.Spacing.m)
+                .padding(.bottom, Theme.Spacing.l)
                 .frame(maxWidth: 520)
                 .frame(maxWidth: .infinity)
             }
@@ -533,11 +536,13 @@ struct CompletionView: View {
         }
     }
 
-    /// The solve's own payoffs: the streak, and a challenge or a board the
+    /// The solve's own payoffs: an ask when one is due, and a challenge or board the
     /// player came here from.
     @ViewBuilder
     private var resultCards: some View {
-        scorecard
+        if showReminderAsk || inviteMoment != nil {
+            askCard
+        }
 
         if let challenge {
             resultCard(challenge)
@@ -574,8 +579,8 @@ struct CompletionView: View {
                 }
         }
 
-        if let nextOffer {
-            completionOffer(nextOffer)
+        if showsCompletionOffer {
+            offerSlot
                 .onScrollVisibilityChange(threshold: 0.6) { visible in
                     completionOfferVisible = visible
                     logCompletionOfferIfSeen()
@@ -601,23 +606,14 @@ struct CompletionView: View {
             }
         }
 
-        if earnedFreeze || bonusFreezeEarned {
-            freezeCard
-        }
-
         if !newAchievements.isEmpty {
             achievementsCard
         }
 
-        // The completion reminder ask lives in the scorecard now, not
+        // The completion reminder ask lives in `askCard` now, not
         // here: this slot sat two to four screens below the fold, and
         // of 79 players whose screen included the card (2.2–2.6, 45
-        // days to 2026-09-02) 76 never touched it. See `scorecard`.
-
-        // The completion reminder ask lives in the scorecard now, not
-        // here: this slot sat two to four screens below the fold, and
-        // of 79 players whose screen included the card (2.2–2.6, 45
-        // days to 2026-09-02) 76 never touched it. See `scorecard`.
+        // days to 2026-09-02) 76 never touched it. See `askCard`.
     }
 
     /// The head-to-head against a friend's time, crowning the screen above the
@@ -630,15 +626,12 @@ struct CompletionView: View {
             : "\(challenge.challengerName) still leads"
 
         return VStack(spacing: Theme.Spacing.m) {
-            Image(systemName: won ? "crown.fill" : tied ? "equal.circle.fill" : "flag.checkered")
-                .font(.system(size: 40))
-                .foregroundStyle(won ? .yellow : Theme.accent)
-
             Text(title)
-                .font(.title3.weight(.bold))
+                .font(.scripture(.title3, weight: .semibold))
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
 
-            HStack(spacing: Theme.Spacing.l) {
+            HStack(spacing: Theme.Spacing.s) {
                 comparisonStat(label: "You", value: seconds, highlight: won || tied)
                 comparisonStat(label: challenge.challengerName, value: challenge.seconds, highlight: !won && !tied)
             }
@@ -648,25 +641,30 @@ struct CompletionView: View {
             } label: {
                 Label("Send Result Back", systemImage: "arrow.uturn.left")
             }
-            .buttonStyle(.pillProminent)
+            .buttonStyle(.pillAccent)
         }
-        .padding(Theme.Spacing.l)
-        .frame(maxWidth: .infinity)
-        .background(Theme.surface, in: .rect(cornerRadius: Theme.cornerRadius, style: .continuous))
+        .completionCard()
     }
 
+    /// One side of the head to head: the faster time on the board's blue.
     private func comparisonStat(label: String, value: Int, highlight: Bool) -> some View {
         VStack(spacing: 2) {
             Text(TimeFormat.clock(value))
-                .font(.title2.weight(.bold))
+                .font(.system(.title, design: .rounded, weight: .bold))
                 .monospacedDigit()
-                .foregroundStyle(highlight ? Theme.accent : .primary)
             Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.footnote.weight(.semibold))
                 .lineLimit(1)
         }
+        .foregroundStyle(highlight ? .white : .primary)
+        .padding(.vertical, 12)
+        .padding(.horizontal, Theme.Spacing.s)
         .frame(maxWidth: .infinity)
+        .background(
+            highlight ? Theme.heroDaily : Color(.tertiarySystemFill),
+            in: .rect(cornerRadius: 14, style: .continuous)
+        )
+        .accessibilityElement(children: .combine)
     }
 
     /// The secondary CTA's title. Naming the last opponent turns a generic
@@ -699,7 +697,7 @@ struct CompletionView: View {
         guard let url = challengeService.challengeWebURL(
             puzzleID: puzzle.id, seconds: seconds, name: hasChosenName ? profile.username : ""
         ) else { return }
-        let caption = "Can you beat me? I solved \"\(puzzle.title)\" in \(TimeFormat.clock(seconds)) — Bible Crossword. Solve it and you'll earn a streak freeze 🧊"
+        let caption = "Can you beat me? I solved \"\(puzzle.title)\" in \(TimeFormat.clock(seconds)) — Bible Crossword"
         challengeShare = ChallengeShare(url: url, caption: caption, isRematch: rematch, source: source)
         // Sent/cancelled is logged by the share sheet's callback — presenting
         // the sheet proves intent, not a send.
@@ -757,14 +755,12 @@ struct CompletionView: View {
     /// this list — everything else is plumbing to get names onto it.
     private func familyBoardCard(_ board: FamilyBoardService.Board) -> some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            HStack(spacing: Theme.Spacing.s) {
-                Image(systemName: "person.3.fill")
-                    .foregroundStyle(Theme.accent)
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
                 Text("Family board")
-                    .kicker()
+                    .font(.headline)
                 Spacer(minLength: 0)
                 Text("\(board.standings.count) playing")
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
 
@@ -781,9 +777,7 @@ struct CompletionView: View {
             }
             .buttonStyle(.pillTonal)
         }
-        .padding(Theme.Spacing.l)
-        .frame(maxWidth: .infinity)
-        .background(Theme.surface, in: .rect(cornerRadius: Theme.cornerRadius, style: .continuous))
+        .completionCard()
         .accessibilityElement(children: .contain)
     }
 
@@ -895,34 +889,19 @@ struct CompletionView: View {
 
     @ViewBuilder
     private func questCard(_ ctx: QuestContext) -> some View {
-        HStack(spacing: Theme.Spacing.m) {
-            Image(systemName: ctx.progress.isComplete ? "checkmark.seal.fill" : ctx.quest.coverSymbol)
-                .font(.title)
-                .foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 2) {
-                if ctx.progress.isComplete {
-                    Text("\(ctx.quest.title) — Journey complete!")
-                        .font(.subheadline.weight(.semibold))
-                    Text("Every step of the path is walked.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text("\(ctx.quest.title) · \(QuestProgress.countLine(ctx.progress))")
-                        .font(.subheadline.weight(.semibold))
-                    // A Premium Journey's step can come round as a daily: for
-                    // a free player the next one isn't theirs to open.
-                    Text(ctx.quest.isPremium && !store.isPremium
-                         ? "Premium Journey · \(ctx.progress.total) steps"
-                         : "The next one is ready when you are.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(Theme.Spacing.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface, in: .rect(cornerRadius: Theme.cornerRadius, style: .continuous))
+        // The board just solved, in the Journey's own colour, as its page and
+        // Today's row draw it.
+        GameRow(
+            title: ctx.quest.title,
+            // A Premium Journey's step can come round as a daily: for a free
+            // player the next one isn't theirs to open.
+            detail: ctx.progress.isComplete ? "Journey complete"
+                : ctx.quest.isPremium && !store.isPremium ? "Premium Journey · \(ctx.progress.total) steps"
+                : QuestProgress.countLine(ctx.progress),
+            board: puzzle.grid,
+            accent: ctx.quest.accent,
+            trailing: ctx.progress.isComplete ? .done(nil) : .nothing
+        )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(ctx.progress.isComplete
             ? "\(ctx.quest.title) Journey complete."
@@ -952,14 +931,17 @@ struct CompletionView: View {
     /// never a sheet.
     private func graduationRow(_ quest: QuestLine) -> some View {
         Button {
-            paywallEntry = PaywallEntry(source: .pathGraduation)
+            paywallEntry = PaywallEntry(source: .pathGraduation, contextQuestID: quest.id)
         } label: {
             offerCard(
                 eyebrow: "Next Journey", title: quest.title,
                 detail: "\(quest.puzzleIDs.count) steps",
                 action: PremiumCopy.cardCTA(store)
             ) {
-                CollectionCover(symbol: quest.coverSymbol, accent: .secondary, isLocked: false, side: CoverRow.coverSide)
+                BoardTile(
+                    board: quest.puzzleIDs.first.flatMap { puzzleProvider.puzzle(id: $0)?.grid } ?? BoardTile.pieceByPiece,
+                    accent: quest.accent
+                )
             }
         }
         .buttonStyle(PressableCardStyle())
@@ -982,63 +964,34 @@ struct CompletionView: View {
     @ViewBuilder
     private func packCard(_ ctx: PackContext) -> some View {
         if ctx.progress.isComplete {
-            HStack(spacing: Theme.Spacing.m) {
-                Image(systemName: "checkmark.seal.fill")
-                    .font(.title)
-                    .foregroundStyle(.secondary)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(ctx.pack.title) complete!")
-                        .font(.subheadline.weight(.semibold))
-                    Text("Every puzzle in the pack is solved.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(Theme.Spacing.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.surface, in: .rect(cornerRadius: Theme.cornerRadius, style: .continuous))
+            GameRow(
+                title: ctx.pack.title, detail: "Pack complete",
+                board: puzzle.grid, accent: ctx.pack.accent, trailing: .done(nil)
+            )
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(ctx.pack.title) complete. Every puzzle in the pack is solved.")
         } else if let next = ctx.next {
             let locked = !ctx.pack.canPlay(next.id, isPremium: store.isPremium)
             Button {
                 if locked {
-                    paywallEntry = PaywallEntry(source: .packCompletion)
+                    paywallEntry = PaywallEntry(
+                        source: .packCompletion, contextPackID: ctx.pack.id, contextPuzzleID: next.id
+                    )
                 } else if let url = URL(string: "biblecrossword://puzzle?id=\(next.id)") {
                     openURL(url)
                     onHome()
                 }
             } label: {
-                HStack(spacing: Theme.Spacing.m) {
-                    Image(systemName: locked ? "crown.fill" : ctx.pack.coverSymbol)
-                        .font(.title)
-                        .foregroundStyle(.secondary)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(ctx.pack.title) · \(ctx.progress.solved) of \(ctx.progress.total)")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                        // The count, not just the wall: "3 more puzzles in
-                        // this pack" is the reason to keep going, said at the
-                        // moment the pack has proved itself. Open, how far
-                        // along rather than "Next: …" (2026-11-03) — the bar's
-                        // Next Puzzle already names the next step.
-                        // No bar open (2026-11-04): the title counts it, and
-                        // the bar was the heaviest mark under the verse.
-                        if locked {
-                            Text(lockedPackLine(ctx))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.forward")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                }
-                .padding(Theme.Spacing.l)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.surface, in: .rect(cornerRadius: Theme.cornerRadius, style: .continuous))
+                // Locked, what Premium opens: "3 more puzzles in this pack" is
+                // the reason to keep going, said when the pack has just proved
+                // itself. Open, how far along: the bar's Next Puzzle already
+                // names the next step.
+                GameRow(
+                    title: ctx.pack.title,
+                    detail: locked ? lockedPackLine(ctx) : "\(ctx.progress.solved) of \(ctx.progress.total) done",
+                    board: next.grid, accent: ctx.pack.accent,
+                    trailing: locked ? .locked : .page
+                )
             }
             .buttonStyle(PressableCardStyle())
             .accessibilityElement(children: .ignore)
@@ -1050,69 +1003,21 @@ struct CompletionView: View {
     private func lockedPackLine(_ ctx: PackContext) -> String {
         let left = max(ctx.progress.total - ctx.progress.solved, 0)
         let noun = left == 1 ? "puzzle" : "puzzles"
-        return "\(left) more \(noun) in this pack · keep going with Premium"
+        return "\(left) more \(noun) with Premium"
     }
 
-    /// The keepsake: the time as a display numeral on a full-bleed blue field,
-    /// with the grid the player just filled set faintly behind it — a picture
-    /// of what they did, different every day. It replaced an 88pt badge over
-    /// "Solved in 4:12" (2026-10-24): the badge and the line said "done" twice,
-    /// and the time — the one thing the player earned — was body-weight text.
-    /// The confetti that used to burst behind the badge bursts over the hero.
-    ///
-    /// Three tight lines since 2026-12-22. A capsule, 72pt of air above it
-    /// and a date that wrapped the last line took 40% of the first screen,
-    /// and pushed the next puzzle under the bar.
+    /// The finished board, the time and what the solve earned, on the blue card
+    /// the puzzle was opened from. Until 2026-12-29 it was the time alone on
+    /// the page's grey, with the board as a texture behind it.
+    /// The confetti bursts over it.
     private var hero: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Label("Solved", systemImage: "checkmark.circle.fill")
-                .font(.headline)
-                .foregroundStyle(FeatureTint.solved)
-
-            Text(TimeFormat.clock(seconds))
-                .font(.system(size: heroTimeSize, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-
-            Text(heroSubtitle)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .foregroundStyle(.primary)
-        // One stop: "Solved, 4:12, The New Jerusalem · Daily".
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-        // The cards' own column and inset, so the time and the cards share
-        // one left edge. Padded inside the 520 the cards use, it sat 20pt
-        // left of them once the window outgrew the column (iPhone Duo open).
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Theme.Spacing.m + Theme.Spacing.xs)
-        .frame(maxWidth: 520)
-        .padding(.top, Self.heroTopInset)
-        .frame(maxWidth: .infinity)
-        .background {
-            GeometryReader { geo in
-                // About 20pt a square whatever the size, so a 7×7 Mini reads
-                // as the same faint texture as a 15×15 rather than as big blocks.
-                let full = min(300, CGFloat(puzzle.size) * 20)
-                // Room beside the column: the grid sits low in that gutter,
-                // as it always has. Without it (a phone, the folded Duo) it
-                // went behind the subtitle, so it moves up beside the time,
-                // which is short, and stays clear of the line under it.
-                let gutter = (geo.size.width - 520) / 2
-                let roomy = gutter >= 100
-                let side = roomy ? min(full, gutter + 24) : min(full, geo.size.width * 0.35)
-                // Half strength: on a 15×15 the stronger texture read as a
-                // pattern behind the time rather than a texture.
-                GridThumbnail(grid: puzzle.grid, tint: Color.primary.opacity(0.025), gap: 3, cropsToContent: true)
-                    .frame(width: side, height: side)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity,
-                           alignment: roomy ? .bottomTrailing : .topTrailing)
-                    .offset(x: 24, y: roomy ? -20 : 0)
-            }
-        }
+        SolvedPoster(
+            puzzle: puzzle, kicker: solvedKicker, seconds: seconds,
+            facts: solvedFacts, notice: store.isPremium ? nil : limitNotice, newBook: newBook,
+            // Low when there is an offer to make room for: under the tall
+            // card the offer started behind the button bar.
+            isLow: showsCompletionOffer || questContext.flatMap(graduationJourney) != nil
+        )
         .overlay {
             if !reduceMotion {
                 LottieView(animation: .named("puzzle_complete"))
@@ -1122,51 +1027,49 @@ struct CompletionView: View {
                     .accessibilityHidden(true)
             }
         }
-        // On the page's own ground since 2026-11-03, as every hero in the
-        // app is: the solid blue band was the last full-colour block left,
-        // and blue is the action's colour — the bar's button below.
+        // The cards' own column, so they share its edges.
+        .padding(.horizontal, Theme.Spacing.m + Theme.Spacing.xs)
+        .frame(maxWidth: 520)
+        .padding(.top, Self.heroTopInset)
+        .frame(maxWidth: .infinity)
     }
 
-    /// "The Shepherd King · Daily" — what was solved and which of the day's
-    /// puzzles it was. Not when: the ringed day in the week row says today,
-    /// and the date wrapped this onto a second line. The kind is named only
-    /// for the day's own puzzles; a pack's puzzle is its title alone.
-    private var heroSubtitle: String {
-        var parts = [puzzle.title]
-        if puzzle.isMini {
-            parts.append("Mini")
-        } else if puzzle.isSunday {
-            parts.append("Weekly")
-        } else if puzzle.id == puzzleProvider.dailyPuzzle()?.id {
-            parts.append("Daily")
-        }
-        return parts.joined(separator: " · ")
+    /// Which of the day's puzzles was solved. A pack's puzzle is just solved.
+    private var solvedKicker: String {
+        if puzzle.isMini { return "Mini solved" }
+        if puzzle.isSunday { return "Weekly solved" }
+        return puzzle.id == puzzleProvider.dailyPuzzle()?.id ? "Daily solved" : "Solved"
     }
 
-    /// The solve's own numbers, given the weight a results screen owes them.
-    ///
-    /// These used to be one grey `.subheadline` line under the title — smaller
-    /// than the upsell card's body text, on the one screen whose whole job is to
-    /// report them. Tiles put the numbers first and the labels under, and the
-    /// week row underneath turns a bare streak count into a visible run: this is
-    /// the moment today's dot fills, so it's the moment worth showing it.
-    /// Time, streak, the week row — and, when it's due, the reminder ask in
-    /// one compact row under the week. The week row is already a picture of
-    /// tomorrow, and this card is the one thing on the screen every player
-    /// sees: the ask used to be its own card far below the fold, where 76 of
-    /// 79 players never reached it. Grouped so VoiceOver reads the stats as
-    /// one element and still lands on the ask's buttons.
-    private var scorecard: some View {
+    /// What was good about this solve. Silent with a friend's result on
+    /// screen: that card tells the story, and a solve opened again to answer
+    /// one carries no count of hints. Silent too on what the invite row says.
+    private var solvedFacts: String? {
+        guard challenge == nil else { return nil }
+        var facts: [String] = []
+        if isNewBest, inviteMoment != .bestTime { facts.append("New best time") }
+        if hintsUsed == 0, inviteMoment != .noHints { facts.append("No hints") }
+        return facts.isEmpty ? nil : facts.joined(separator: " · ")
+    }
+
+    /// The book this solve put on the player's map: its first puzzle in it.
+    private func loadNewBook() {
+        guard isFirstSolve, challenge == nil, let book = BibleJourney.book(for: puzzle) else { return }
+        let records = (try? context.fetch(FetchDescriptor<PuzzleRecord>())) ?? []
+        // This one counts whether or not its record has landed yet.
+        let before = Set(records.filter(\.isCompleted).map(\.puzzleID)).subtracting([puzzle.id])
+        let books = BibleJourney.booksTouched(completedPuzzleIDs: before, puzzles: puzzleProvider.allPuzzles)
+        guard !books.contains(book.name) else { return }
+        newBook = SolvedPoster.NewBook(book: book, count: books.count + 1)
+    }
+
+    /// The reminder ask or the invite, whichever is due, in one compact row
+    /// near the top: as a card of its own far below the fold, 76 of 79 players
+    /// never reached the reminder. It sat under the streak and the week until
+    /// both left the app on 2026-12-29; with neither ask due there is no card.
+    private var askCard: some View {
         VStack(spacing: Theme.Spacing.m) {
-            scorecardStats
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(scorecardLabel)
-
             if showReminderAsk {
-                Rectangle()
-                    .fill(Color.primary.opacity(0.08))
-                    .frame(height: 1)
-
                 ReminderAskRow(
                     profile: profile,
                     surface: .completion,
@@ -1174,10 +1077,6 @@ struct CompletionView: View {
                 )
                 .transition(.opacity)
             } else if let inviteMoment {
-                Rectangle()
-                    .fill(Color.primary.opacity(0.08))
-                    .frame(height: 1)
-
                 inviteRow(inviteMoment)
                     .transition(.opacity)
                     .onScrollVisibilityChange(threshold: 0.6) { visible in
@@ -1247,31 +1146,22 @@ struct CompletionView: View {
 
     private func inviteTitle(_ moment: InviteAsk.Moment) -> String {
         switch moment {
-        case .streak(let days): "\(days) days in a row"
         case .bestTime: "Your best time yet"
         case .noHints: "Solved with no hints"
         }
     }
 
-    /// What sending earns, when it earns something: the sender's freeze is
-    /// once a day and capped (`grantSenderFreezeIfDue`), and a line promising
-    /// one that won't arrive is worse than no line.
     private var inviteDetail: String {
-        let today = Calendar.current.startOfDay(for: Date()).timeIntervalSinceReferenceDate
-        let freezeDue = challengeFreezeLastDay != today
-            && profile.streakFreezes < PlayerProfile.maxStreakFreezes
-        return freezeDue
-            ? "Challenge a friend and earn a streak freeze"
-            : "See if a friend can beat \(TimeFormat.clock(seconds))"
+        "See if a friend can beat \(TimeFormat.clock(seconds))"
     }
 
     private func maybeShowInviteAsk() {
         #if DEBUG
-        // The eligible state takes a streak or a second full solve to reach;
+        // The eligible state takes a second full solve to reach;
         // the flag puts the row up for UI tests. Gating is unit-tested
         // (InviteAskTests).
         if ProcessInfo.processInfo.arguments.contains("-uiForceInviteAsk") {
-            inviteMoment = .streak(7)
+            inviteMoment = .bestTime
             // A clean slate's first solve is due the reminder ask, which
             // holds the same slot.
             showReminderAsk = false
@@ -1283,12 +1173,9 @@ struct CompletionView: View {
             isMini: puzzle.isMini,
             hintsUsed: hintsUsed,
             isNewBest: isNewBest,
-            streak: streak,
-            streakAdvanced: streakAdvanced,
-            isComeback: isComeback,
             totalCompleted: totalCompleted,
             otherAskOnScreen: challenge != nil || didRequestReview
-                || showReminderAsk || returnDaySheetPending,
+                || showReminderAsk || returnDaySheetPending || dailyOffer != nil,
             lastShown: inviteAskLastShown == 0
                 ? nil : Date(timeIntervalSinceReferenceDate: inviteAskLastShown),
             unanswered: inviteAskUnanswered
@@ -1306,93 +1193,6 @@ struct CompletionView: View {
         inviteAskLastShown = Date().timeIntervalSinceReferenceDate
         inviteAskUnanswered += 1
         analytics.log(.inviteAskShown(moment: inviteMoment.analyticsValue))
-    }
-
-    /// The streak on one line — flame, run, and on its right a note when the
-    /// run is the longest yet — over the week, each day lettered and checked
-    /// once solved, today ringed (design canvas, 2026-10-24). The bare row of
-    /// unlabelled dots it replaced said a week had gone by without saying
-    /// which days.
-    private var scorecardStats: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.s) {
-                Image(systemName: "flame.fill")
-                    .foregroundStyle(FeatureTint.streak)
-                Text(streakLine)
-                    .font(.headline)
-                Spacer(minLength: Theme.Spacing.s)
-                if let streakNote {
-                    Text(streakNote.text)
-                        .font(streakNote.isMilestone ? .subheadline.weight(.semibold) : .subheadline)
-                        .foregroundStyle(streakNote.isMilestone ? AnyShapeStyle(FeatureTint.streak) : AnyShapeStyle(.secondary))
-                }
-            }
-
-            WeekRow(completedWeekdays: completedWeekdays, style: .circles)
-                .frame(maxWidth: .infinity)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// The one thing about the run worth saying today, most notable first:
-    /// a milestone, the week's goal just met, "Your longest yet", or how the
-    /// week stands against its goal.
-    ///
-    /// The weekly goal (2026-10-25) is the forgiving half of the habit: five
-    /// days in seven, resetting with the week, so a missed day costs the
-    /// streak but not the week. Milestones mark the days a run is worth
-    /// stopping for, in the streak's own orange.
-    private var streakNote: (text: String, isMilestone: Bool)? {
-        if !isComeback, let milestone = Self.milestoneLine(streak) {
-            return (milestone, true)
-        }
-        let thisWeek = completedWeekdays.count
-        if thisWeek == Self.weeklyGoal {
-            return ("This week's goal met", true)
-        }
-        if streak > 1, !isComeback, streak >= profile.bestStreak {
-            return ("Your longest yet", false)
-        }
-        guard thisWeek > 0 else { return nil }
-        return thisWeek < Self.weeklyGoal
-            ? ("\(thisWeek) of \(Self.weeklyGoal) this week", false)
-            : ("\(thisWeek) days this week", false)
-    }
-
-    /// Days a week the habit asks for.
-    static let weeklyGoal = 5
-
-    /// The words for a streak milestone, or nil on an ordinary day.
-    static func milestoneLine(_ streak: Int) -> String? {
-        switch streak {
-        case 7: "A full week"
-        case 14: "Two weeks running"
-        case 30: "A month in the Word"
-        case 50, 100, 200, 300: "\(streak) days"
-        case 365: "A whole year"
-        default: nil
-        }
-    }
-
-    /// "1-day streak" is a true but bleak thing to show someone who just lost
-    /// a long one. Naming it a new streak says the same number and frames it
-    /// as a start.
-    private var streakLine: String {
-        guard streak > 0 else { return "Solved today" }
-        return isComeback ? "New streak · day \(streak)" : "\(streak)-day streak"
-    }
-
-    private var scorecardLabel: String {
-        var parts: [String] = []
-        if streak > 0 {
-            parts.append(isComeback ? "New streak, day \(streak)" : "\(streak) day streak")
-        }
-        let days = completedWeekdays.count
-        parts.append("\(days) \(days == 1 ? "day" : "days") completed this week")
-        if let note = streakNote?.text, !note.hasSuffix("this week") {
-            parts.append(note)
-        }
-        return parts.joined(separator: ". ")
     }
 
     /// The mini→daily chain target: today's full puzzle, offered only when this
@@ -1414,11 +1214,32 @@ struct CompletionView: View {
             chainTarget = BeginnerPath.next(provider: puzzleProvider, recordsByID: records.byPuzzleID)
             return
         }
-        let records = (try? context.fetch(FetchDescriptor<PuzzleRecord>())) ?? []
+        let byID = ((try? context.fetch(FetchDescriptor<PuzzleRecord>())) ?? []).byPuzzleID
+        let limit = DailyLimit.current(provider: puzzleProvider, recordsByID: byID)
         chainTarget = DayChain.next(
             after: puzzle, daily: puzzleProvider.dailyPuzzle(), mini: puzzleProvider.dailyMini(),
-            isSolved: { other in records.contains { $0.puzzleID == other.id && $0.isCompleted } }
+            isSolved: { byID[$0.id]?.isCompleted == true || isLockedDaily($0, limit: limit, recordsByID: byID) }
         )
+    }
+
+    private func isLockedDaily(
+        _ puzzle: Puzzle, limit: DailyLimit, recordsByID: [String: PuzzleRecord]
+    ) -> Bool {
+        limit.locks(
+            puzzle, hasProgress: recordsByID[puzzle.id] != nil,
+            isPremium: store.isPremium || StoreService.lastKnownPremium,
+            challengedIDs: challengeService.pendingPuzzleIDs
+        )
+    }
+
+    /// How many free Dailies this one leaves. Said once, on the solve that
+    /// used one up.
+    private func loadLimitNotice() {
+        guard isFirstSolve, DailyLimitInstall.applies else { return }
+        let byID = ((try? context.fetch(FetchDescriptor<PuzzleRecord>())) ?? []).byPuzzleID
+        let limit = DailyLimit.current(provider: puzzleProvider, recordsByID: byID)
+        guard limit.counts(puzzle.id) else { return }
+        limitNotice = limit.noticeAfterSolve
     }
 
     /// Fetch this week's standing for the leaderboard button. The solve's score
@@ -1436,28 +1257,6 @@ struct CompletionView: View {
     private var weeklyRankTitle: String {
         guard let weeklyRank else { return "Weekly Leaderboard" }
         return "#\(weeklyRank.rank) of \(weeklyRank.total) this week"
-    }
-
-    /// Weekdays with a completed puzzle in the current week, for the week row.
-    /// Read once on appear — this solve's record is already written and saved by
-    /// the time the cover presents, so today's dot is lit.
-    private func loadWeek() {
-        let calendar = Calendar.current
-        guard let week = calendar.dateInterval(of: .weekOfYear, for: Date()) else { return }
-        let records = (try? context.fetch(FetchDescriptor<PuzzleRecord>())) ?? []
-        completedWeekdays = Set(records.compactMap { record in
-            guard record.isCompleted, let date = record.completedDate, week.contains(date) else { return nil }
-            return calendar.component(.weekday, from: date)
-        })
-    }
-
-    /// Snowflake mark for the streak-freeze card. Cyan carries the meaning; the
-    /// gold rim keeps it in the same family as the solve and achievement badges.
-    private var freezeMark: some View {
-        CelebrationBadge(systemImage: "snowflake",
-                         confetti: "streak_freeze",
-                         tint: .cyan,
-                         size: 72)
     }
 
     /// Star mark crowning the new-achievements card.
@@ -1478,25 +1277,43 @@ struct CompletionView: View {
     /// none opened it. Below the verse, never above it (the verse is this
     /// screen's reward), and a card the player taps rather than a sheet: the
     /// auto-paywall on completion was removed 2026-09-02.
-    private func completionOffer(_ offer: NextPuzzleOffer.Pick) -> some View {
+    @ViewBuilder private var offerSlot: some View {
+        if let daily = shownDailyOffer {
+            offerButton(
+                daily.puzzle, opening: PaywallEntry(source: .dailyLimit),
+                eyebrow: daily.isTomorrows ? "Tomorrow's Daily" : "Today's Daily",
+                detail: "Every Daily, with Premium", accent: Theme.accent
+            )
+        } else if let nextOffer {
+            offerButton(
+                nextOffer.puzzle,
+                opening: PaywallEntry(
+                    source: .completionOffer, contextPackID: nextOffer.pack.id,
+                    contextPuzzleID: nextOffer.puzzle.id
+                ),
+                eyebrow: "Next puzzle", detail: nextOffer.pack.title, accent: nextOffer.pack.accent
+            )
+        }
+    }
+
+    private func offerButton(
+        _ puzzle: Puzzle, opening entry: PaywallEntry, eyebrow: String, detail: String, accent: Color
+    ) -> some View {
         Button {
             guard store.isPremium else {
-                paywallEntry = PaywallEntry(
-                    source: .completionOffer, contextPackID: offer.pack.id,
-                    contextPuzzleID: offer.puzzle.id
-                )
+                paywallEntry = entry
                 return
             }
-            if let url = URL(string: "biblecrossword://puzzle?id=\(offer.puzzle.id)") {
+            if let url = URL(string: "biblecrossword://puzzle?id=\(puzzle.id)") {
                 openURL(url)
                 onHome()
             }
         } label: {
             offerCard(
-                eyebrow: "Next puzzle", title: offer.puzzle.title, detail: offer.pack.title,
+                eyebrow: eyebrow, title: puzzle.title, detail: detail,
                 action: store.isPremium ? "Play" : PremiumCopy.cardCTA(store)
             ) {
-                PuzzleCover(puzzle: offer.puzzle, side: CoverRow.coverSide)
+                BoardTile(board: puzzle.grid, accent: accent)
             }
         }
         .buttonStyle(PressableCardStyle())
@@ -1561,6 +1378,25 @@ struct CompletionView: View {
             return
         }
         #endif
+        guard dailyOffer == nil, NextPuzzleOffer.isDue(offerState(recordsByID)) else { return }
+        nextOffer = pickNextOffer(recordsByID)
+    }
+
+    /// The Daily before any pack: it's what they came back for.
+    private func maybeShowDailyOffer() {
+        guard DailyLimitInstall.applies else { return }
+        let recordsByID = ((try? context.fetch(FetchDescriptor<PuzzleRecord>())) ?? []).byPuzzleID
+        guard NextPuzzleOffer.isDue(offerState(recordsByID)) else { return }
+        dailyOffer = DailyLimit.current(provider: puzzleProvider, recordsByID: recordsByID).offer(
+            today: puzzleProvider.dailyPuzzle(),
+            tomorrow: Calendar.current.date(byAdding: .day, value: 1, to: RotationClock.now)
+                .flatMap { puzzleProvider.dailyPuzzle(for: $0) },
+            isPremium: StoreService.lastKnownPremium, challengedIDs: challengeService.pendingPuzzleIDs
+        ) { recordsByID[$0.id] != nil }
+    }
+
+    private func offerState(_ recordsByID: [String: PuzzleRecord]) -> NextPuzzleOffer.State {
+        let limit = DailyLimit.current(provider: puzzleProvider, recordsByID: recordsByID)
         let today = [puzzleProvider.dailyPuzzle(), puzzleProvider.dailyMini()].compactMap(\.self)
         // One ask on the screen at a time, and none beside a puzzle they can
         // play for free (the bar's Next Puzzle) or a pack card that already
@@ -1568,18 +1404,19 @@ struct CompletionView: View {
         let packCardSells = packContext.map { ctx in
             ctx.next.map { !ctx.pack.canPlay($0.id, isPremium: store.isPremium) } ?? false
         } ?? false
-        let state = NextPuzzleOffer.State(
+        return NextPuzzleOffer.State(
             isPremium: store.isPremium,
-            finishedToday: !today.isEmpty
-                && today.allSatisfy { recordsByID[$0.id]?.isCompleted == true },
+            // A Daily they can't open isn't one left to play.
+            finishedToday: !today.isEmpty && today.allSatisfy {
+                recordsByID[$0.id]?.isCompleted == true
+                    || isLockedDaily($0, limit: limit, recordsByID: recordsByID)
+            },
             screenIsTaken: showReminderAsk || returnDaySheetPending || didRequestReview
                 || inviteMoment != nil || chainTarget != nil || packCardSells
                 || BeginnerPath.contains(puzzle, provider: puzzleProvider),
             lastShown: nextPuzzleOfferLastShown == 0
                 ? nil : Date(timeIntervalSinceReferenceDate: nextPuzzleOfferLastShown)
         )
-        guard NextPuzzleOffer.isDue(state) else { return }
-        nextOffer = pickNextOffer(recordsByID)
     }
 
     private func pickNextOffer(_ recordsByID: [String: PuzzleRecord]) -> NextPuzzleOffer.Pick? {
@@ -1588,7 +1425,8 @@ struct CompletionView: View {
         )
         let thisWeeks = PuzzlePack.thisWeeksSet(in: packs)?.id
         let access = PuzzleAccess(
-            provider: puzzleProvider, challengedIDs: challengeService.pendingPuzzleIDs
+            provider: puzzleProvider, challengedIDs: challengeService.pendingPuzzleIDs,
+            dailyLimit: .current(provider: puzzleProvider, recordsByID: recordsByID)
         )
         return NextPuzzleOffer.pick(
             from: packs,
@@ -1612,10 +1450,7 @@ struct CompletionView: View {
             analytics.log(.widgetOfferTapped)
             showWidgetHow = true
         } label: {
-            // Grey icon (2026-11-03): beside the bar's blue button and the
-            // verse's two blue links, a third blue item blurred which one
-            // was the action.
-            askRowLabel("Solve a clue a day from your Home Screen", systemImage: "square.text.square")
+            askRow("square.text.square", "Home Screen widget", "Solve a clue a day without opening the app")
         }
         .buttonStyle(.plain)
         .accessibilityHint("Shows how to add the widget")
@@ -1641,40 +1476,23 @@ struct CompletionView: View {
             analytics.log(.familyBoardOfferTapped)
             startBoard()
         } label: {
-            askRowLabel("Race your family on this puzzle", systemImage: "person.2")
+            askRow("person.2", "Family board", "Race your family on this puzzle")
         }
         .buttonStyle(.plain)
         .accessibilityHint("Starts a family board and shares its link")
         .accessibilityIdentifier("familyBoardOffer")
     }
 
-    /// A tappable line under the verse: the widget and the family board.
-    /// All grey it read as a caption (the widget line: 2 taps from 173
-    /// players in the 30 days to 2026-11-24), so the words are in the text
-    /// colour and a chevron closes the row. Still no blue: the bar keeps the
-    /// screen's one coloured action. The icon shares the verse links' column
-    /// (`VerseRowLabelStyle`), so the words start under theirs.
-    private func askRowLabel(_ text: String, systemImage: String) -> some View {
-        HStack(spacing: Theme.Spacing.s) {
-            Label {
-                Text(text)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-            } icon: {
-                Image(systemName: systemImage)
-                    .foregroundStyle(.secondary)
-            }
-            .labelStyle(VerseRowLabelStyle())
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
-        }
-        .font(.subheadline)
-        .completionCard()
-        .contentShape(.rect)
+    /// A tappable row under the verse: the widget and the family board. The
+    /// same row as Profile's (2026-12-29), a grey picture, a name and what it
+    /// does. As one grey line it read as a caption (the widget line: 2 taps
+    /// from 173 players in the 30 days to 2026-11-24). Still no blue: the bar
+    /// keeps the screen's one coloured action.
+    private func askRow(_ symbol: String, _ title: String, _ detail: String) -> some View {
+        CoverRow(symbol: symbol, tint: .secondary, title: title, subtitle: detail)
+            .padding(.horizontal, Theme.Spacing.m)
+            .padding(.vertical, 12)
+            .elevatedCard()
     }
 
     private func maybeShowBoardOffer() {
@@ -1683,6 +1501,7 @@ struct CompletionView: View {
         // flag puts it up on a clean slate's first, for the UI test.
         if ProcessInfo.processInfo.arguments.contains("-uiForceBoardOffer") {
             nextOffer = nil
+            dailyOffer = nil
             showsWidgetOffer = false
             showsBoardOffer = true
             return
@@ -1703,7 +1522,8 @@ struct CompletionView: View {
               !showReturnDaySheet, paywallEntry == nil else { return }
         didLogCompletionOffer = true
         nextPuzzleOfferLastShown = Date().timeIntervalSinceReferenceDate
-        analytics.log(.upsellShown(source: PaywallSource.completionOffer.rawValue))
+        let source: PaywallSource = dailyOffer == nil ? .completionOffer : .dailyLimit
+        analytics.log(.upsellShown(source: source.rawValue))
     }
 
     /// The verse on the paper, left-aligned as the rest of the app sets
@@ -1724,27 +1544,23 @@ struct CompletionView: View {
             Text(puzzle.reference)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            // The three doors as one even row, stacked where they don't fit
-            // (large text, a narrow fold).
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Theme.Spacing.m) { verseLinks }
-                VStack(alignment: .leading, spacing: 0) { verseLinks }
-            }
-            .font(.subheadline.weight(.medium))
-            .labelStyle(VerseRowLabelStyle())
-            .buttonStyle(.plain)
-            // The links bring 44pt of height each; this gives back the part
-            // of it that would read as a gap under the card's last line.
-            .padding(.bottom, -Theme.Spacing.s)
+            // Three buttons of one size, as Contacts sets call, message and
+            // mail (2026-12-29). They were bare words in a row, and 33 of the
+            // month's 314 solvers read on. One under another at large text.
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: Theme.Spacing.s))
+                : AnyLayout(HStackLayout(spacing: Theme.Spacing.s))
+            layout { verseLinks }
+                .buttonStyle(.actionTile)
+                .padding(.top, Theme.Spacing.s)
         }
         .completionCard()
     }
 
     private var verseAudioSessionID: String { "completion:\(puzzle.id)" }
 
-    /// Ink words and grey icons, not blue: three blue links under the verse
-    /// outshouted the one thing on the screen that should be blue, what to
-    /// do next.
+    /// Ink on grey, not blue: three blue links under the verse outshouted the
+    /// one thing on the screen that should be blue, what to do next.
     @ViewBuilder
     private var verseLinks: some View {
         if !puzzle.verse.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -1818,25 +1634,6 @@ struct CompletionView: View {
                 .accessibilityHint("Closes this screen and opens the verse as a memory grid")
             }
         }
-    }
-
-    private var freezeCard: some View {
-        HStack(spacing: Theme.Spacing.m) {
-            freezeMark
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Streak freeze earned!")
-                    .font(.subheadline.weight(.semibold))
-                Text("It'll cover you if you miss a day.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(Theme.Spacing.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .elevatedCard()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Streak freeze earned. It'll cover you if you miss a day.")
     }
 
     /// The badge just earned, as Profile → Badges shows it (2026-11-03): its
@@ -2051,7 +1848,7 @@ struct CompletionView: View {
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Button {
-                onHome()
+                leave()
             } label: {
                 Label("Close", systemImage: "xmark")
             }
@@ -2086,7 +1883,16 @@ struct CompletionView: View {
     /// result card already offers "Send Result Back") Share.
     @ViewBuilder
     private var primaryAction: some View {
-        if let chainTarget {
+        if firstRunPlan != nil {
+            Button {
+                leave()
+            } label: {
+                barLabel("Continue", systemImage: "arrow.forward")
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Theme.accent)
+            .accessibilityIdentifier("completionContinue")
+        } else if let chainTarget {
             Button {
                 analytics.log(.completionChainTapped(
                     fromPuzzleID: puzzle.id, toPuzzleID: chainTarget.id
@@ -2105,7 +1911,8 @@ struct CompletionView: View {
         } else if challenge == nil {
             challengeButton
         } else {
-            shareButton(prominent: true)
+            // Plain: "Send Result Back" on the page is the filled one.
+            shareButton(prominent: false)
         }
     }
 
@@ -2127,7 +1934,7 @@ struct CompletionView: View {
     /// The page already carries the filled button, so the bar's Challenge
     /// stays in reach without competing with it.
     private var barIsQuiet: Bool {
-        nextOffer != nil || showReminderAsk || questContext.flatMap(graduationJourney) != nil
+        showsCompletionOffer || showReminderAsk || questContext.flatMap(graduationJourney) != nil
     }
 
     /// One column beside a side rail (the closed Duo): the quiet Challenge
@@ -2293,9 +2100,11 @@ struct CompletionView: View {
 /// on `CompletionView.paywallEntry` for the mis-attribution that cost.
 struct PaywallEntry: Identifiable {
     let source: PaywallSource
-    /// The pack and puzzle the entry point named, so the paywall shows them.
+    /// The pack, puzzle or Journey the entry point named, so the paywall
+    /// shows it.
     var contextPackID: String? = nil
     var contextPuzzleID: String? = nil
+    var contextQuestID: String? = nil
     var id: String { source.rawValue }
 }
 
@@ -2313,7 +2122,7 @@ private struct WidgetHowToSheet: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: Theme.Spacing.l) {
-                Text("One clue a day, solved by tapping letters right on your Home Screen. Get it and today's verse appears, with your streak beside it.")
+                Text("One clue a day, solved by tapping letters right on your Home Screen. Get it and today's verse appears.")
                     .font(.body)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -2346,28 +2155,6 @@ private struct WidgetHowToSheet: View {
     }
 }
 
-/// Pins the completion's primary at the foot of the page while the bars are
-/// a side rail. `safeAreaBar` gives it the scroll edge the system bars get;
-/// before iOS 26 the rail never appears, so there is nothing to pin.
-/// One icon column for the verse's links and the lines under them. A label
-/// sizes its icon column to the glyph, so the three-person glyph started its
-/// words 10pt right of "Read the passage" above it.
-private struct VerseRowLabelStyle: LabelStyle {
-    @ScaledMetric(relativeTo: .subheadline) private var iconWidth: CGFloat = 24
-
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 6) {
-            configuration.icon
-                .foregroundStyle(.secondary)
-                .frame(width: iconWidth, alignment: .leading)
-            configuration.title
-                .foregroundStyle(.primary)
-        }
-        .frame(minHeight: 44)
-        .contentShape(.rect)
-    }
-}
-
 /// The page fading out under the close button and the action bar. Without
 /// it the solve time scrolled up crisp behind the close button and the clock,
 /// and a card at rest sat behind the bar's pill.
@@ -2381,6 +2168,9 @@ private struct SoftScrollEdges: ViewModifier {
     }
 }
 
+/// Pins the completion's primary at the foot of the page while the bars are
+/// a side rail. `safeAreaBar` gives it the scroll edge the system bars get;
+/// before iOS 26 the rail never appears, so there is nothing to pin.
 private struct RailPrimaryBar<Bar: View>: ViewModifier {
     var isOn: Bool
     @ViewBuilder var bar: () -> Bar

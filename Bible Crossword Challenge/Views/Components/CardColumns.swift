@@ -21,9 +21,6 @@ struct CardColumns<Lead: View, More: View>: View {
     var alignment: HorizontalAlignment = .center
     /// The space between cards.
     var spacing: CGFloat = Theme.Spacing.l
-    /// Whether a column pads its cards. Off for a page whose parts set their
-    /// own margins: a collection page's cover pads itself.
-    var insetsContent = true
     /// What the tab is for: first in one column, the left of two.
     @ViewBuilder let lead: () -> Lead
     /// The rest, in the order it already had.
@@ -83,8 +80,8 @@ struct CardColumns<Lead: View, More: View>: View {
     private func column<Content: View>(width: CGFloat?, @ViewBuilder _ content: () -> Content) -> some View {
         TopScrollingColumn {
             VStack(alignment: alignment, spacing: spacing, content: content)
-                .padding(.vertical, insetsContent ? Theme.Spacing.m : 0)
-                .padding(.horizontal, insetsContent ? sideMargin : 0)
+                .padding(.vertical, Theme.Spacing.m)
+                .padding(.horizontal, sideMargin)
                 .frame(maxWidth: maxWidth)
                 .modifier(ColumnWidth(width: width))
         }

@@ -8,7 +8,7 @@
         "progress" : {
           "apostle" : {
             "progress" : 0,
-            "text" : "0 / 100",
+            "text" : "0 / 250",
             "unlocked" : false
           },
           "bible-beginner" : {
@@ -28,7 +28,7 @@
           },
           "evangelist" : {
             "progress" : 0,
-            "text" : "0 / 30",
+            "text" : "0 / 50",
             "unlocked" : false
           },
           "first-journey" : {
@@ -100,8 +100,8 @@
         ],
         "progress" : {
           "apostle" : {
-            "progress" : 0,
-            "text" : "0 / 100",
+            "progress" : 0.02,
+            "text" : "5 / 250",
             "unlocked" : false
           },
           "bible-beginner" : {
@@ -120,8 +120,8 @@
             "unlocked" : false
           },
           "evangelist" : {
-            "progress" : 0,
-            "text" : "0 / 30",
+            "progress" : 0.10000000000000001,
+            "text" : "5 / 50",
             "unlocked" : false
           },
           "first-journey" : {
@@ -193,8 +193,8 @@
         ],
         "progress" : {
           "apostle" : {
-            "progress" : 0,
-            "text" : "0 / 100",
+            "progress" : 0.02,
+            "text" : "5 / 250",
             "unlocked" : false
           },
           "bible-beginner" : {
@@ -213,8 +213,8 @@
             "unlocked" : false
           },
           "evangelist" : {
-            "progress" : 0,
-            "text" : "0 / 30",
+            "progress" : 0.10000000000000001,
+            "text" : "5 / 50",
             "unlocked" : false
           },
           "first-journey" : {
@@ -287,8 +287,8 @@
         ],
         "progress" : {
           "apostle" : {
-            "progress" : 0,
-            "text" : "0 / 100",
+            "progress" : 0.0040000000000000001,
+            "text" : "1 / 250",
             "unlocked" : false
           },
           "bible-beginner" : {
@@ -307,8 +307,8 @@
             "unlocked" : false
           },
           "evangelist" : {
-            "progress" : 0,
-            "text" : "0 / 30",
+            "progress" : 0.02,
+            "text" : "1 / 50",
             "unlocked" : false
           },
           "first-journey" : {
@@ -381,8 +381,8 @@
         ],
         "progress" : {
           "apostle" : {
-            "progress" : 0,
-            "text" : "0 / 100",
+            "progress" : 0.0040000000000000001,
+            "text" : "1 / 250",
             "unlocked" : false
           },
           "bible-beginner" : {
@@ -401,8 +401,8 @@
             "unlocked" : false
           },
           "evangelist" : {
-            "progress" : 0,
-            "text" : "0 / 30",
+            "progress" : 0.02,
+            "text" : "1 / 50",
             "unlocked" : false
           },
           "first-journey" : {
@@ -474,8 +474,8 @@
         ],
         "progress" : {
           "apostle" : {
-            "progress" : 0,
-            "text" : "0 / 100",
+            "progress" : 0.0040000000000000001,
+            "text" : "1 / 250",
             "unlocked" : false
           },
           "bible-beginner" : {
@@ -494,8 +494,8 @@
             "unlocked" : false
           },
           "evangelist" : {
-            "progress" : 0,
-            "text" : "0 / 30",
+            "progress" : 0.02,
+            "text" : "1 / 50",
             "unlocked" : false
           },
           "first-journey" : {
@@ -564,13 +564,12 @@
       "expect" : {
         "newlyUnlocked" : [
           "bible-beginner",
-          "disciple",
-          "evangelist"
+          "disciple"
         ],
         "progress" : {
           "apostle" : {
-            "progress" : 0.29999999999999999,
-            "text" : "30 / 100",
+            "progress" : 0.12,
+            "text" : "30 / 250",
             "unlocked" : false
           },
           "bible-beginner" : {
@@ -589,9 +588,9 @@
             "unlocked" : true
           },
           "evangelist" : {
-            "progress" : 1,
-            "text" : "30 / 30",
-            "unlocked" : true
+            "progress" : 0.59999999999999998,
+            "text" : "30 / 50",
+            "unlocked" : false
           },
           "first-journey" : {
             "progress" : 0,
@@ -663,8 +662,8 @@
         ],
         "progress" : {
           "apostle" : {
-            "progress" : 0,
-            "text" : "0 / 100",
+            "progress" : 0.032000000000000001,
+            "text" : "8 / 250",
             "unlocked" : false
           },
           "bible-beginner" : {
@@ -683,8 +682,8 @@
             "unlocked" : false
           },
           "evangelist" : {
-            "progress" : 0,
-            "text" : "0 / 30",
+            "progress" : 0.16,
+            "text" : "8 / 50",
             "unlocked" : false
           },
           "first-journey" : {
@@ -760,8 +759,8 @@
         ],
         "progress" : {
           "apostle" : {
-            "progress" : 0,
-            "text" : "0 / 100",
+            "progress" : 0.16,
+            "text" : "40 / 250",
             "unlocked" : false
           },
           "bible-beginner" : {
@@ -780,8 +779,8 @@
             "unlocked" : true
           },
           "evangelist" : {
-            "progress" : 0,
-            "text" : "0 / 30",
+            "progress" : 0.80000000000000004,
+            "text" : "40 / 50",
             "unlocked" : false
           },
           "first-journey" : {
@@ -854,7 +853,7 @@
         "progress" : {
           "apostle" : {
             "progress" : 1,
-            "text" : "100 / 100",
+            "text" : "250 / 250",
             "unlocked" : true
           },
           "bible-beginner" : {
@@ -874,7 +873,7 @@
           },
           "evangelist" : {
             "progress" : 1,
-            "text" : "30 / 30",
+            "text" : "50 / 50",
             "unlocked" : true
           },
           "first-journey" : {

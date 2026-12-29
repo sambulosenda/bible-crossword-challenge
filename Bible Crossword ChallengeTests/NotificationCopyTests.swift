@@ -54,7 +54,7 @@ struct WinBackCopyTests {
         for day in [3, 7, 14] {
             let copy = NotificationService.winBack(lapseDays: day)
             let text = ((copy?.title ?? "") + " " + (copy?.body ?? "")).lowercased()
-            #expect(!text.contains("streak") || text.contains("no streak"))
+            #expect(!text.contains("streak"))
         }
     }
 }
@@ -98,47 +98,15 @@ struct DaysSinceLastSolveTests {
 
 struct ReminderCopyTests {
 
-    /// The day-1→2 cliff: right after a first solve, tomorrow's reminder is
-    /// the one that decides whether a streak exists — it must carry the
-    /// day-2 invitation, not the generic rotation.
-    @Test func tomorrowsReminderAfterFirstSolveInvitesDayTwo() {
-        let copy = NotificationService.reminderCopy(
-            dayOffset: 1, streak: 1, completedToday: true, projectedLapse: 1
-        )
-        #expect(copy.title.contains("two days running"))
-    }
-
-    /// Same situation seen from the unsolved day itself: streak 1, today
-    /// pending — still the day-2 invitation.
-    @Test func todaysReminderAtStreakOneInvitesDayTwo() {
-        let copy = NotificationService.reminderCopy(
-            dayOffset: 0, streak: 1, completedToday: false, projectedLapse: 1
-        )
-        #expect(copy.title.contains("two days running"))
-    }
-
-    /// A longer streak keeps the established streak-saver copy, on tomorrow's
-    /// reminder after a solve and on today's when unsolved.
-    @Test func longerStreaksKeepStreakSaverCopy() {
-        let afterSolve = NotificationService.reminderCopy(
-            dayOffset: 1, streak: 4, completedToday: true, projectedLapse: 1
-        )
-        #expect(afterSolve.title == "Keep your streak alive 🔥")
-        #expect(afterSolve.body.contains("4-day"))
-
-        let unsolvedToday = NotificationService.reminderCopy(
-            dayOffset: 0, streak: 4, completedToday: false, projectedLapse: 1
-        )
-        #expect(unsolvedToday.title == "Keep your streak alive 🔥")
-    }
-
-    /// Only the last reminder that can still save the streak gets the streak
-    /// copy — by the day after, the streak is already gone at fire time.
-    @Test func laterDaysFallBackToTheRotation() {
-        let copy = NotificationService.reminderCopy(
-            dayOffset: 2, streak: 4, completedToday: true, projectedLapse: 2
-        )
-        #expect(copy.title == "Today's puzzle is ready")
+    /// Streaks left the app on 2026-12-29: no reminder names one, on any day.
+    @Test func noReminderMentionsAStreak() {
+        for offset in 0..<14 {
+            for lapse in [nil, offset, offset + 2] as [Int?] {
+                let copy = NotificationService.reminderCopy(dayOffset: offset, projectedLapse: lapse)
+                let text = (copy.title + " " + copy.body).lowercased()
+                #expect(!text.contains("streak") && !text.contains("days running"), "\(text)")
+            }
+        }
     }
 
     /// An ordinary day quotes the day's verse when there is one, and falls
@@ -146,44 +114,29 @@ struct ReminderCopyTests {
     @Test func ordinaryDayQuotesTheVerse() {
         let verse = "“I can do all things through Christ who gives me strength.” — Philippians 4:13"
         let withVerse = NotificationService.reminderCopy(
-            dayOffset: 2, streak: 0, completedToday: false, projectedLapse: nil, verse: verse
+            dayOffset: 2, projectedLapse: nil, verse: verse
         )
         #expect(withVerse.title == "Today's puzzle is ready")
         #expect(withVerse.body == verse)
         let without = NotificationService.reminderCopy(
-            dayOffset: 2, streak: 0, completedToday: false, projectedLapse: nil
+            dayOffset: 2, projectedLapse: nil
         )
         #expect(without.body != verse)
     }
 
-    /// The streak-saver and win-back days keep their own words; the verse only
-    /// replaces the generic rotation.
-    @Test func verseNeverReplacesStreakOrWinBack() {
-        let streakDay = NotificationService.reminderCopy(
-            dayOffset: 0, streak: 4, completedToday: false, projectedLapse: 1, verse: "v"
-        )
-        #expect(streakDay.body != "v")
+    /// A win-back day keeps its own words; the verse only replaces the
+    /// generic rotation.
+    @Test func verseNeverReplacesWinBack() {
         let winBackDay = NotificationService.reminderCopy(
-            dayOffset: 0, streak: 0, completedToday: false, projectedLapse: 3, verse: "v"
+            dayOffset: 0, projectedLapse: 3, verse: "v"
         )
         #expect(winBackDay.body != "v")
     }
 
-    /// No streak means no streak copy, whatever the day.
-    @Test func noStreakNeverClaimsOne() {
-        for offset in 0...2 {
-            let copy = NotificationService.reminderCopy(
-                dayOffset: offset, streak: 0, completedToday: false, projectedLapse: nil
-            )
-            #expect(!copy.title.contains("streak"))
-            #expect(!copy.title.contains("two days"))
-        }
-    }
-
-    /// Win-back still owns its marked days once the streak-save day has passed.
+    /// Win-back owns its marked days.
     @Test func winBackStillOwnsItsMarkedDays() {
         let copy = NotificationService.reminderCopy(
-            dayOffset: 1, streak: 0, completedToday: false, projectedLapse: 3
+            dayOffset: 1, projectedLapse: 3
         )
         let winBack = NotificationService.winBack(lapseDays: 3)!
         #expect(copy.title == winBack.title)

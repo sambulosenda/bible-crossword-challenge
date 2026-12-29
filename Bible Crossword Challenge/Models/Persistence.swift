@@ -176,6 +176,11 @@ final class PuzzleRecord {
         !isCompleted && hasPlayerEntries ? Set(entries.keys) : []
     }
 
+    /// The letters behind `filledCells`, for a board drawn as it was left.
+    var boardLetters: [String: String] {
+        !isCompleted && hasPlayerEntries ? entries : [:]
+    }
+
     var pencil: [String: String] {
         get {
             guard let pencilData,
@@ -464,7 +469,6 @@ enum Streaks {
 struct Achievement: Identifiable, Hashable {
     enum Goal: Hashable {
         case puzzles(Int)
-        case streak(Int)
         case fastSolve(maxSeconds: Int)
         case noHints(Int)
         case difficulty(PuzzleDifficulty, Int)
@@ -478,16 +482,15 @@ struct Achievement: Identifiable, Hashable {
     let symbol: String
     let goal: Goal
 
+    /// A badge once earned stays earned, even if its goal changes later.
     func isUnlocked(by p: PlayerProfile) -> Bool {
-        progress(for: p) >= 1.0
+        p.unlockedAchievementIDs.contains(id) || progress(for: p) >= 1.0
     }
 
     func progress(for p: PlayerProfile) -> Double {
         switch goal {
         case .puzzles(let target):
             return min(1.0, Double(p.totalPuzzlesCompleted) / Double(target))
-        case .streak(let target):
-            return min(1.0, Double(max(p.bestStreak, p.currentStreak)) / Double(target))
         case .fastSolve(let max):
             // Binary: achieved once any solve beats the target time.
             guard let best = p.bestSolveSeconds else { return 0 }
@@ -508,8 +511,6 @@ struct Achievement: Identifiable, Hashable {
         switch goal {
         case .puzzles(let target):
             return "\(min(p.totalPuzzlesCompleted, target)) / \(target)"
-        case .streak(let target):
-            return "\(min(max(p.bestStreak, p.currentStreak), target)) / \(target)"
         case .fastSolve(let max):
             return "< \(TimeFormat.clock(max))"
         case .noHints(let target):
@@ -538,7 +539,6 @@ struct Achievement: Identifiable, Hashable {
         let current: Int, target: Int
         switch goal {
         case .puzzles(let t): (current, target) = (p.totalPuzzlesCompleted, t)
-        case .streak(let t): (current, target) = (max(p.bestStreak, p.currentStreak), t)
         case .fastSolve: return nil
         case .noHints(let t): (current, target) = (p.noHintSolves, t)
         case .difficulty(let diff, let t): (current, target) = (count(of: diff, in: p), t)
@@ -564,8 +564,9 @@ enum Achievements {
         Achievement(id: "trial-by-fire", title: "Trial by Fire", detail: "Complete 5 hard puzzles", symbol: "mountain.2.fill", goal: .difficulty(.hard, 5)),
         Achievement(id: "purist", title: "Purist", detail: "Solve 10 puzzles without hints", symbol: "sparkles", goal: .noHints(10)),
         Achievement(id: "scholar", title: "Scholar", detail: "Complete 100 puzzles", symbol: "graduationcap", goal: .puzzles(100)),
-        Achievement(id: "evangelist", title: "Evangelist", detail: "Reach a 30 day streak", symbol: "flame", goal: .streak(30)),
-        Achievement(id: "apostle", title: "Apostle", detail: "Reach a 100 day streak", symbol: "crown", goal: .streak(100)),
+        // A 30- and a 100-day streak until 2026-12-29, when streaks left the app.
+        Achievement(id: "evangelist", title: "Evangelist", detail: "Complete 50 puzzles", symbol: "megaphone", goal: .puzzles(50)),
+        Achievement(id: "apostle", title: "Apostle", detail: "Complete 250 puzzles", symbol: "crown", goal: .puzzles(250)),
         Achievement(id: "pathfinder", title: "Pathfinder", detail: "Complete a puzzle pack", symbol: "square.stack.3d.up.fill", goal: .packsCompleted(1)),
         Achievement(id: "collector", title: "Collector", detail: "Complete 3 puzzle packs", symbol: "books.vertical.fill", goal: .packsCompleted(3)),
         Achievement(id: "first-journey", title: "First Journey", detail: "Walk a Journey to its end", symbol: "map.fill", goal: .questsCompleted(1)),

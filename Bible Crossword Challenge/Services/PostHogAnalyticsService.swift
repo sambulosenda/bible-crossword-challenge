@@ -132,6 +132,12 @@ struct PostHogAnalyticsService: AnalyticsService {
         }
     }
 
+    /// Adds a property to every event from here on, across launches.
+    static func register(_ properties: [String: Any]) {
+        guard isEnabled else { return }
+        PostHogSDK.shared.register(properties)
+    }
+
     /// Records a player's grid until they have finished one puzzle. About half
     /// of day-0 abandoners leave within ~10 seconds without touching a cell
     /// (2026-09-10 readout) and no event can say what they saw or tried, so

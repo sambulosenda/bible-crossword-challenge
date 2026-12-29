@@ -4,7 +4,7 @@
 //
 //  The Premium offer itself — promise, benefits, plans — shared by the two
 //  surfaces that sell it: `PaywallView` (a sheet, reached from every in-app
-//  entry point) and onboarding's final page.
+//  entry point) and the first run's final page.
 //
 //  These were two implementations of one offer, and they drifted every time
 //  either changed. The copy had already been pulled into `PremiumCopy` and
@@ -380,13 +380,10 @@ struct PremiumOfferView: View {
         ("Hints", "1 a day", "Unlimited"),
         ("Memory verses", "3 at a time", "Unlimited"),
         ("Packs & Journeys", "A few", "All"),
-        // 2026-11-24: free players earn a freeze per seven-day run; Premium
-        // adds one every week on top (`Streaks.refillPremiumFreeze`).
-        ("Streak freezes", "Earned", "+1 every week"),
     ]
 
     private var comparison: some View {
-        Grid(alignment: .leading, horizontalSpacing: Theme.Spacing.m, verticalSpacing: tight ? 7 : Theme.Spacing.s + 2) {
+        Grid(alignment: .leading, horizontalSpacing: Theme.Spacing.m, verticalSpacing: tight ? 14 : 20) {
             GridRow {
                 Text("")
                 Text("Free")
@@ -398,7 +395,6 @@ struct PremiumOfferView: View {
                     .foregroundStyle(Theme.badgeRim)
             }
             ForEach(Self.comparisonRows, id: \.label) { row in
-                Divider().gridCellColumns(3)
                 GridRow {
                     Text(row.label)
                         .font(.subheadline)
@@ -737,9 +733,7 @@ struct PremiumOfferView: View {
         guard let product else { return nil }
         let period = store.periodText(for: product) ?? ""
         // What App Review asks for at the buy button: when the charge starts,
-        // the price, and that it renews. The reassurance that led this line
-        // ("No charge for 3 days") sits above the button since 2026-11-22 —
-        // see `PremiumReassurance` — so this is the terms alone.
+        // the price, and that it renews.
         if let offer = store.introOffer(for: product) {
             return "\(offer.duration) free, then \(product.displayPrice)\(period). Renews automatically."
         }
@@ -831,57 +825,5 @@ private struct ChipFlow: Layout {
             widest = max(widest, x - spacing)
         }
         return (points, widest, y + rowHeight)
-    }
-}
-
-// MARK: - Reassurance
-
-/// What the player is not committing to, said directly above the button that
-/// commits them: nothing to pay today when the plan has a trial this Apple ID
-/// can take, and that a subscription can be cancelled.
-///
-/// Both surfaces draw it over their own button, like `ctaTitle` and
-/// `commitmentText`. Before 2026-11-22 "No charge for 3 days" was the opening
-/// of the small grey terms line under the button, and cancelling wasn't said
-/// at all (cut 2026-10-24, when it closed that line as "until you cancel").
-/// Here it's a reassurance beside the action, not the last word of the terms.
-///
-/// Nothing for a one-time purchase: neither line is true of it.
-struct PremiumReassurance: View {
-    let product: Product?
-    @Environment(StoreService.self) private var store
-
-    var body: some View {
-        if let product, store.periodText(for: product) != nil {
-            // Side by side, or one under the other when the width or the
-            // text size doesn't allow it.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Theme.Spacing.m) { items(product) }
-                VStack(spacing: Theme.Spacing.xs) { items(product) }
-            }
-            .font(.footnote.weight(.medium))
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .combine)
-        }
-    }
-
-    @ViewBuilder
-    private func items(_ product: Product) -> some View {
-        // No date (2026-10-13): "now" answers the question at the button.
-        if store.introOffer(for: product) != nil {
-            item("No payment now")
-        }
-        item("Cancel anytime")
-    }
-
-    private func item(_ text: String) -> some View {
-        HStack(spacing: 5) {
-            Image(systemName: "checkmark")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            Text(text)
-        }
-        .fixedSize()
     }
 }

@@ -66,12 +66,6 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     /// How many days ahead we keep scheduled. Well under iOS's 64-pending cap.
     private let horizonDays = 14
 
-    /// When the streak-risk nudge fires (9:00 PM) — late enough to be a last
-    /// call, early enough to leave time to solve. Not private: Settings states
-    /// the hour in words, and a settings screen describing a time the scheduler
-    /// doesn't use is worse than one that says nothing.
-    static let streakRiskMinutes = 21 * 60
-
     /// When a season-opening notice fires (10:00 AM). Deliberately not the
     /// player's reminder time: this is news, not a nudge, and sharing a minute
     /// with the daily reminder would put two notifications on the lock screen
@@ -127,6 +121,8 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         if identifier.hasPrefix("daily-") {
             return (passive ? "winback" : "daily", Int(identifier.dropFirst("daily-".count)))
         }
+        // Not scheduled since 2026-12-29; one an older build left can still be
+        // tapped.
         if identifier == "streak-risk" { return ("streak_risk", nil) }
         if identifier.hasPrefix("pack-open-") { return ("pack_news", nil) }
         return ("other", nil)
@@ -169,7 +165,7 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
 
     // MARK: - Scheduling
 
-    /// Convenience that derives streak context from the profile.
+    /// Convenience that derives the player's context from the profile.
     func reschedule(
         for profile: PlayerProfile, enabled: Bool, minutes: Int, packNews: Bool
     ) async {
@@ -181,9 +177,7 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             enabled: enabled,
             minutes: minutes,
             packNews: packNews,
-            streak: profile.currentStreak,
             completedToday: completedToday,
-            freezes: profile.streakFreezes,
             daysSinceLastSolve: Self.daysSinceLastSolve(profile.lastCompletedDate, calendar: calendar)
         )
     }
@@ -205,16 +199,15 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
 
     /// Clears our pending reminders and, when enabled + authorized, schedules one
     /// per day for the next `horizonDays` at the chosen time. Today is skipped if
-    /// already solved or the time has passed; the next reminder uses streak-saver
-    /// copy when a streak is on the line.
+    /// already solved or the time has passed.
     /// Pack news is scheduled on its own consent, whether or not the daily
     /// reminder is on.
     /// `packs` defaults to the bundled set; `nil` rather than a default
     /// expression because a default argument is evaluated outside the actor and
     /// `PuzzleProvider.shared` is main-actor isolated. Tests pass their own.
     func reschedule(
-        enabled: Bool, minutes: Int, packNews: Bool = false, streak: Int,
-        completedToday: Bool, freezes: Int = 0, daysSinceLastSolve: Int? = nil,
+        enabled: Bool, minutes: Int, packNews: Bool = false,
+        completedToday: Bool, daysSinceLastSolve: Int? = nil,
         packs: [PuzzlePack]? = nil
     ) async {
         let packs = packs ?? PuzzleProvider.shared.packs
@@ -252,8 +245,7 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             // projection can never outlive the thing it assumed.
             let projectedLapse = daysSinceLastSolve.map { $0 + dayOffset }
             let copy = Self.reminderCopy(
-                dayOffset: dayOffset, streak: streak,
-                completedToday: completedToday, projectedLapse: projectedLapse,
+                dayOffset: dayOffset, projectedLapse: projectedLapse,
                 verse: Self.verseLine(on: day, calendar: calendar)
             )
             content.title = copy.title
@@ -271,11 +263,6 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             let request = UNNotificationRequest(identifier: "daily-\(dayOffset)", content: content, trigger: trigger)
             try? await center.add(request)
         }
-
-        await scheduleStreakRiskNudge(
-            minutes: minutes, streak: streak, completedToday: completedToday,
-            freezes: freezes, calendar: calendar, now: now
-        )
     }
 
     /// One notice per seasonal pack that opens inside the scheduling horizon.
@@ -334,51 +321,6 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    /// A second, last-call reminder for the evening a streak would break.
-    /// Targets tonight when today is still unsolved, or tomorrow night right
-    /// after a solve — every reschedule clears and recomputes it, so it only
-    /// fires if the day genuinely ends with the streak on the line. Skipped
-    /// for streaks under three days, or when the regular reminder already
-    /// fires at 9 PM or later.
-    private func scheduleStreakRiskNudge(
-        minutes: Int, streak: Int, completedToday: Bool, freezes: Int,
-        calendar: Calendar, now: Date
-    ) async {
-        // From three days up (2026-10-25). A one- or two-day streak already
-        // gets the day's reminder in streak-saver words; a second
-        // notification the same evening, for a run that young, read as
-        // nagging rather than as something worth protecting.
-        guard streak >= 3, minutes < Self.streakRiskMinutes else { return }
-        guard let day = calendar.date(
-            byAdding: .day, value: completedToday ? 1 : 0, to: calendar.startOfDay(for: now)
-        ), let fireDate = calendar.date(
-            bySettingHour: Self.streakRiskMinutes / 60,
-            minute: Self.streakRiskMinutes % 60,
-            second: 0, of: day
-        ), fireDate > now else { return }
-
-        let content = UNMutableNotificationContent()
-        content.title = "Your \(streak)-day streak ends at midnight ⏰"
-        // Name the freeze when there is one. Withholding it to keep the threat
-        // sharp would be a lie by omission about a thing the player earned, and
-        // the app tells them about it everywhere else — the last message before
-        // a streak dies is the wrong place to start being cagey.
-        content.body = freezes > 0
-            ? "Solve today's Bible puzzle to keep it alive — or a freeze will cover you tonight."
-            : "Solve today's Bible puzzle before the day is over to keep it alive."
-        content.sound = .default
-        // Active, not Time Sensitive: a streak is a thing the app invented, and
-        // breaking through a Focus for it would be exactly the overstatement
-        // that teaches people to turn an app's notifications off.
-        content.interruptionLevel = .active
-        content.threadIdentifier = Self.reminderThread
-
-        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-        let request = UNNotificationRequest(identifier: "streak-risk", content: content, trigger: trigger)
-        try? await center.add(request)
-    }
-
     private static let prompts = [
         "A fresh Bible crossword is waiting for you.",
         "Take a few minutes for today's verse and puzzle.",
@@ -388,15 +330,6 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
 
     /// Copy for the reminder scheduled `dayOffset` days out — extracted from
     /// the scheduling loop so the day-by-day decision is testable.
-    ///
-    /// The streak copy goes on the *last reminder that can still save the
-    /// streak*: today's when today is unsolved, and tomorrow's right after a
-    /// solve. The second case is new — before it, the reminder after a first
-    /// solve carried the generic rotation, so the one notification aimed at
-    /// the day-1→2 cliff (54% of players never pass a 1-day streak, measured
-    /// 2026-08-23) never mentioned the streak at all. Streak 1 gets its own
-    /// wording, borrowed from the day-2 sheet: "a 1-day streak" is a claim,
-    /// "make it two days running" is an invitation.
     ///
     /// Copy is written for how things stand at *fire time*, assuming no solve
     /// in between — any solve triggers a full reschedule, so the assumption
@@ -411,32 +344,17 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     /// stopped carrying information, and a verse is a reason to open the app
     /// in itself.
     static func reminderCopy(
-        dayOffset: Int, streak: Int, completedToday: Bool, projectedLapse: Int?,
+        dayOffset: Int, projectedLapse: Int?,
         verse: String? = nil
     ) -> (title: String, body: String, passive: Bool) {
-        let streakSaveOffset = completedToday ? 1 : 0
-        if streak > 0 && dayOffset == streakSaveOffset {
-            if streak == 1 {
-                return (
-                    "Make it two days running 🔥",
-                    "You solved yesterday's Bible puzzle. Solve today's and it's a streak.",
-                    passive: false
-                )
-            }
-            return (
-                "Keep your streak alive 🔥",
-                "You're on a \(streak)-day streak. Solve today's Bible puzzle to keep it going.",
-                passive: false
-            )
-        }
         if let projectedLapse, let winBack = winBack(lapseDays: projectedLapse) {
             return (winBack.title, winBack.body, passive: true)
         }
         return ("Today's puzzle is ready", verse ?? prompts[dayOffset % prompts.count], passive: false)
     }
 
-    /// "“I can do all things…” — Philippians 4:13", the verse Today shows on
-    /// `day`.
+    /// "“I can do all things…” — Philippians 4:13", the verse of
+    /// the day for `day`.
     static func verseLine(on day: Date, calendar: Calendar) -> String? {
         let provider = PuzzleProvider.shared
         guard let verse = provider.verseOfTheDay(
@@ -479,7 +397,7 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         case 14:
             return (
                 "Still here whenever you are",
-                "No streak to rebuild and nothing to catch up on. Just today's verse and a fresh crossword."
+                "There's nothing to catch up on. Just today's verse and a fresh crossword."
             )
         default:
             return nil
@@ -518,7 +436,7 @@ enum ReminderTime {
         defaults.set(suggestedMinutes(now: now), forKey: "reminderMinutes")
     }
 
-    /// The three times onboarding offers: a morning, an afternoon and an
+    /// The three times the first run offers: a morning, an afternoon and an
     /// evening, with `minutes` standing in for its own part of the day. The
     /// player's play hour stays on offer, one tap from the other two.
     static func choices(around minutes: Int) -> [Int] {

@@ -91,6 +91,11 @@ enum DailyPresentation: Equatable {
             : .playedBefore(previousSeconds: seconds)
     }
 
+    var isSolvedToday: Bool {
+        if case .solvedToday = self { return true }
+        return false
+    }
+
     /// The record's own reading, for the parts of a card that don't care when.
     var status: PuzzleStatus {
         switch self {

@@ -4,7 +4,7 @@
 //
 //  Clue of the Day: an interactive widget (2026-11-10). One crossword clue a
 //  day, answered on the Home Screen by tapping letter tiles; solving it shows
-//  the verse of the day, and the streak and today's puzzle sit beside it.
+//  the verse of the day, and today's puzzle sits beside it.
 //  The other widgets ask for a solve and got 0 opens in 30 days; this one
 //  gives a small win first and then points at the real puzzle.
 //
@@ -111,7 +111,7 @@ enum ClueStore {
     static let progressKey = "widget.clueProgress"
     static let eventsKey = "widget.clueEvents"
 
-    static var defaults: UserDefaults? { UserDefaults(suiteName: StreakSnapshot.appGroupID) }
+    static var defaults: UserDefaults? { UserDefaults(suiteName: WidgetSnapshot.appGroupID) }
 
     static func loadDays() -> [ClueDay] {
         let raw = defaults?.array(forKey: daysKey) as? [[String: Any]] ?? []
@@ -238,21 +238,21 @@ struct RetryClueIntent: AppIntent {
 
 struct ClueEntry: TimelineEntry {
     let date: Date
-    let streak: StreakEntry
+    let puzzle: PuzzleEntry
     let dailyTitle: String?
     let clue: ClueOfDay?
     var progress = ClueProgress()
 
     var dayInterval: Double { Calendar.current.startOfDay(for: date).timeIntervalSinceReferenceDate }
 
-    static func make(at date: Date, snapshot: StreakSnapshot, days: [ClueDay]) -> ClueEntry {
-        let streak = StreakEntry.make(from: snapshot, at: date)
+    static func make(at date: Date, snapshot: WidgetSnapshot, days: [ClueDay]) -> ClueEntry {
+        let puzzle = PuzzleEntry.make(from: snapshot, at: date)
         let start = Calendar.current.startOfDay(for: date)
         let day = ClueStore.day(start, in: days)
         let clue = day?.puzzle
         return ClueEntry(
             date: date,
-            streak: streak,
+            puzzle: puzzle,
             dailyTitle: day?.dailyTitle,
             clue: clue,
             progress: clue.map { ClueStore.progress(for: $0, day: start) } ?? ClueProgress()
@@ -261,7 +261,7 @@ struct ClueEntry: TimelineEntry {
 
     static let sample = ClueEntry(
         date: .now,
-        streak: StreakEntry(date: .now, streak: 7, state: .streakAtStake),
+        puzzle: PuzzleEntry(date: .now),
         dailyTitle: "Shepherds and Kings",
         clue: ClueOfDay(
             clue: "Garden where Adam and Eve first lived",
@@ -281,12 +281,12 @@ struct ClueProvider: TimelineProvider {
         if context.isPreview {
             completion(.sample)
         } else {
-            completion(.make(at: Date(), snapshot: StreakSnapshot.load(), days: ClueStore.loadDays()))
+            completion(.make(at: Date(), snapshot: WidgetSnapshot.load(), days: ClueStore.loadDays()))
         }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<ClueEntry>) -> Void) {
-        let snapshot = StreakSnapshot.load()
+        let snapshot = WidgetSnapshot.load()
         let days = ClueStore.loadDays()
         let calendar = Calendar.current
         let now = Date()
@@ -320,8 +320,8 @@ struct ClueWidgetView: View {
             // Nothing published for today (first launch not yet done, or no
             // clue fits): still a doorway to today's puzzle.
             switch family {
-            case .accessoryRectangular: RectangularStreakView(entry: entry.streak)
-            default: MediumStreakView(entry: entry.streak)
+            case .accessoryRectangular: RectangularPuzzleView(entry: entry.puzzle)
+            default: MediumPuzzleView(entry: entry.puzzle)
             }
         }
     }
@@ -343,7 +343,7 @@ struct ClueBoardView: View {
                 solved
             } else {
                 Text(clue.clue)
-                    .font(.footnote.weight(.medium))
+                    .font(.subheadline.weight(.semibold))
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
                     .fixedSize(horizontal: false, vertical: true)
@@ -360,21 +360,8 @@ struct ClueBoardView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 6) {
-            Text("CLUE OF THE DAY")
-                .font(.caption2.weight(.semibold))
-                .tracking(0.6)
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 0)
-            // Always shown, 0 included: the streak is half of what this
-            // widget is for, and a grey 0 is the invitation to start one.
-            Label("\(entry.streak.streak)", systemImage: entry.streak.state == .solvedToday ? "flame.fill" : "flame")
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(entry.streak.flameColor)
-                .widgetAccentable()
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(entry.streak.streak) day streak")
-        }
+        Text("Clue of the day")
+            .font(.caption.weight(.semibold))
     }
 
     private var slots: some View {
@@ -384,21 +371,13 @@ struct ClueBoardView: View {
         return HStack(spacing: 4) {
             ForEach(0..<clue.answer.count, id: \.self) { index in
                 let letter = index < letters.count ? letters[index] : ""
-                Text(letter)
-                    .font(.system(size: tileSize * 0.52, weight: .bold, design: .rounded))
-                    .foregroundStyle(wrong ? Color.red : (index < revealed ? Color.accentColor : Color.primary))
-                    .frame(width: tileSize - 4, height: tileSize - 2)
-                    .background {
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .strokeBorder(wrong ? Color.red.opacity(0.6) : Color.secondary.opacity(0.45), lineWidth: 1.5)
-                    }
+                WidgetSquare(letter: letter, side: tileSize - 2, isWrong: wrong)
             }
             Spacer(minLength: 0)
             if !wrong, letters.count > revealed {
                 Button(intent: DeleteClueLetterIntent(day: entry.dayInterval)) {
                     Image(systemName: "delete.left")
-                        .font(.system(size: tileSize * 0.5))
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: tileSize * 0.5, weight: .semibold))
                         .frame(width: tileSize, height: tileSize - 2)
                         .contentShape(.rect)
                 }
@@ -420,17 +399,18 @@ struct ClueBoardView: View {
         HStack(spacing: 6) {
             ForEach(Array(clue.tiles.enumerated()), id: \.offset) { index, letter in
                 if progress.picks.contains(index) {
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(.fill.quaternary)
+                    Color.clear
                         .frame(width: tileSize, height: tileSize)
                         .accessibilityHidden(true)
                 } else {
                     Button(intent: PlaceClueLetterIntent(tile: index, day: entry.dayInterval)) {
+                        // Round keys under square slots, so what to tap and
+                        // where it lands don't look alike.
                         Text(letter)
-                            .font(.system(size: tileSize * 0.55, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .font(.system(size: tileSize * 0.55, weight: .bold))
                             .frame(width: tileSize, height: tileSize)
-                            .background(.tint, in: .rect(cornerRadius: 7, style: .continuous))
+                            .background(.white.opacity(0.24), in: .circle)
+                            .contentShape(.circle)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Letter \(letter)")
@@ -445,15 +425,10 @@ struct ClueBoardView: View {
                 .font(.footnote.weight(.semibold))
             Spacer(minLength: 0)
             Button(intent: RetryClueIntent(day: entry.dayInterval)) {
-                Label(
-                    progress.revealedCount(clue) > 0 ? "Try again with a letter" : "Try again",
-                    systemImage: "arrow.counterclockwise"
+                WidgetPill(
+                    title: progress.revealedCount(clue) > 0 ? "Try again with a letter" : "Try again",
+                    symbol: "arrow.counterclockwise"
                 )
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(.tint, in: .capsule)
-                .foregroundStyle(.white)
             }
             .buttonStyle(.plain)
         }
@@ -462,54 +437,39 @@ struct ClueBoardView: View {
 
     private var solved: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
-                Text(clue.answer)
-                    .font(.system(.headline, design: .rounded, weight: .bold))
-                    .tracking(2)
+            HStack(spacing: 3) {
+                ForEach(Array(clue.answer.enumerated()), id: \.offset) { _, letter in
+                    WidgetSquare(letter: String(letter), side: 22)
+                }
                 if let reference = clue.clueReference {
                     Text(reference)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .font(.caption.weight(.semibold))
                         .lineLimit(1)
+                        .padding(.leading, 6)
                 }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Solved: \(clue.answer)" + (clue.clueReference.map { ", \($0)" } ?? ""))
-            Text(quotedVerse)
-                .font(.system(.footnote, design: .serif))
+            Text(clue.verse.quotedVerse)
+                .font(.system(verseLines > 2 ? .title3 : .footnote, design: .serif, weight: .semibold))
                 .lineLimit(verseLines)
+                .padding(.top, 2)
                 .minimumScaleFactor(0.85)
             Spacer(minLength: 0)
             HStack {
                 Text(clue.reference)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .font(.caption.weight(.semibold))
                 Spacer(minLength: 0)
-                if !entry.streak.dayIsFinished {
-                    Text(entry.streak.target == .mini ? "Play the Mini" : "Play today's puzzle")
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(.tint, in: .capsule)
-                        .foregroundStyle(.white)
+                // The large widget has the day's puzzle under this.
+                if !entry.puzzle.dayIsFinished, verseLines <= 2 {
+                    WidgetPill(title: entry.puzzle.target == .mini ? "Play the Mini" : "Play today's puzzle")
                 }
             }
         }
     }
 }
 
-extension ClueBoardView {
-    /// Wrapped in quotes unless the verse already carries its own: a verse
-    /// that opens or closes on speech read as “… helper.”” with both.
-    var quotedVerse: String {
-        let quotes: Set<Character> = ["“", "”", "\""]
-        return clue.verse.contains(where: quotes.contains) ? clue.verse : "“\(clue.verse)”"
-    }
-}
-
-/// The board on top; the streak and today's puzzle underneath.
+/// The board on top; today's puzzle underneath.
 struct ClueLargeView: View {
     let entry: ClueEntry
     let clue: ClueOfDay
@@ -517,52 +477,28 @@ struct ClueLargeView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             ClueBoardView(entry: entry, clue: clue, tileSize: 34, verseLines: 5)
-            Divider()
             HStack(spacing: 12) {
-                VStack(spacing: 0) {
-                    Image(systemName: "flame.fill")
-                        .font(.title2)
-                        .foregroundStyle(entry.streak.flameColor)
-                        .widgetAccentable()
-                    Text("\(entry.streak.streak)")
-                        .font(.system(.title3, design: .rounded, weight: .bold))
-                }
-                .frame(minWidth: 44)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(entry.streak.streak) day streak")
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.streak.headline)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                    Text(todayLine)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                WidgetBoard(rows: entry.puzzle.board?.rows ?? [], isSolved: entry.puzzle.dayIsFinished)
+                    .frame(maxWidth: 60, maxHeight: 52)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(entry.puzzle.kicker)
+                        .font(.caption.weight(.semibold))
+                    Text(entry.puzzle.title)
+                        .font(.system(.headline, design: .serif, weight: .bold))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 0)
-                if entry.streak.dayIsFinished {
+                if entry.puzzle.dayIsFinished {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(.green)
-                        .accessibilityLabel("Done for today")
+                        .font(.title2)
+                        .accessibilityHidden(true)
                 } else {
-                    Text("Play")
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(.tint, in: .capsule)
-                        .foregroundStyle(.white)
+                    WidgetPill(title: "Play", symbol: "play.fill")
                 }
             }
-            .frame(height: 52)
-        }
-    }
-
-    private var todayLine: String {
-        switch entry.streak.target {
-        case .daily: entry.dailyTitle.map { "Today: \($0)" } ?? entry.streak.subline
-        case .mini: "Today's Mini is still open"
-        case .home: "Come back tomorrow"
+            .padding(12)
+            .background(.white.opacity(0.16), in: .rect(cornerRadius: 16, style: .continuous))
         }
     }
 }
@@ -601,8 +537,8 @@ struct BibleCrosswordClueWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: ClueProvider()) { entry in
             ClueWidgetView(entry: entry)
-                .containerBackground(.fill.tertiary, for: .widget)
-                .widgetURL(entry.streak.deepLinkURL(widget: "clue"))
+                .widgetGround()
+                .widgetURL(entry.puzzle.deepLinkURL(widget: "clue"))
         }
         .configurationDisplayName("Clue of the Day")
         .description("Solve one clue a day right on your Home Screen, then see today's verse.")

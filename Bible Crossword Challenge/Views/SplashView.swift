@@ -18,6 +18,12 @@
 
 import SwiftUI
 
+extension EnvironmentValues {
+    /// The splash is still up. Onboarding waits for it: its page is the same
+    /// blue, and drawn early its words showed through the splash's own.
+    @Entry var splashIsUp = false
+}
+
 struct SplashView: View {
     /// Called after the exit fade completes so the host can remove the splash.
     var onFinished: () -> Void

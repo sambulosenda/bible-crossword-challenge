@@ -103,19 +103,9 @@ struct ClueBarView: View {
         // Tighter on the bed (2026-10-25): there the strip is the keyboard's
         // own bar, and 8 over and 12 under left it twice the height of the
         // system keyboard's.
-        .padding(.top, showsClue ? (onBed ? Theme.Spacing.xs : Theme.Spacing.s) : 0)
-        .padding(.bottom, showsClue ? (onBed ? Theme.Spacing.xs + 2 : Theme.Spacing.s + Theme.Spacing.xs) : 0)
-        // The clue is what the keys type into, so it sits with them. On the
-        // bed it shares the keyboard's grey, as the system keyboard's
-        // suggestion bar does; elsewhere a white strip. A hairline marks the
-        // top edge, where it meets the page.
-        .background(onBed ? Color.clear : Theme.surface)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(Color(.separator))
-                .frame(height: 0.5)
-                .accessibilityHidden(true)
-        }
+        // More over it than under: the panel's corners turn in there.
+        .padding(.top, showsClue ? (onBed ? Theme.Spacing.xs : Theme.Spacing.m) : Theme.Spacing.s)
+        .padding(.bottom, showsClue && onBed ? Theme.Spacing.xs + 2 : 0)
     }
 
     /// The clue itself.
@@ -129,14 +119,13 @@ struct ClueBarView: View {
         // is what the player reads most, and it was the smallest text on the
         // screen. System, not the scripture serif — the serif marks scripture,
         // and the same clue set in the list's font beside the panel read as two
-        // different things. Every clue
-        // written fits two lines at the row's 282pt (iPhone 18 Pro) from 16pt
-        // up, and 56 of 3,549 need the shrink below to get there — so it
-        // floors at 0.8 (16pt, the callout size this replaced) rather than
-        // truncating or growing the bar a line.
+        // different things. Semibold since 2026-12-29: it is the question.
+        // Measured on every clue written (5,404): on an iPhone 18 Pro all fit
+        // two lines from 16pt up and 82 or fewer need any shrink; the floor
+        // is a step lower, 15pt, for the four a 375pt phone would cut.
         let text = Text(clue)
-            .font(.title3)
-            .minimumScaleFactor(0.8)
+            .font(.title3.weight(.semibold))
+            .minimumScaleFactor(0.75)
             .foregroundStyle(.primary)
         Group {
             if let clueLines {
@@ -144,7 +133,11 @@ struct ClueBarView: View {
                 // `clueRow`, centred round the clue rather than under it.
                 text.lineLimit(clueLines)
             } else {
+                // Its full height, not what the board leaves over: with no
+                // limit but no claim either, the layout squeezed it back to
+                // one line and "One who inherits a promised p…" (2026-12-29).
                 text.lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         // The clue is the puzzle. Two lines holds the longest one written (72
@@ -427,8 +420,11 @@ struct ClueBarView: View {
             vm.advanceClue(by: step)
         } label: {
             Image(systemName: symbol)
-                .font(.headline)
-                .frame(width: 44, height: 44)
+                .font(.subheadline.weight(.semibold))
+                // A button that looks like one, in the keys' own white.
+                .frame(width: 34, height: 34)
+                .background(Theme.padKey, in: .circle)
+                .frame(width: 48, height: 44)
                 .contentShape(.rect)
         }
         .foregroundStyle(.primary)
