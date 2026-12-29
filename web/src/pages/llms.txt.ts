@@ -25,13 +25,13 @@ export const GET: APIRoute = async () => {
 
 - **What it is:** a Bible-themed crossword puzzle game — a Christian word game, not a Bible-reading or devotional app.
 - **Platform:** iOS 18 and later (iPhone and iPad). No Android app. On the web there is a free daily Mini on the home page and printable PDFs, not the full app.
-- **Price:** free to download. Free in the app: today's puzzle and today's Mini plus the six before each, this week's Sunday Special, and the First Steps pack. Free on the web: today's Mini on our home page and every printable PDF. Premium (a monthly or yearly in-app subscription) unlocks all ${TOTAL_COUNT} puzzles, every pack, and unlimited hints.
+- **Price:** free to download. Free in the app: a new Mini every day and the six before it, your first 7 full-size daily puzzles, this week's Sunday Special, and the First Steps pack. Free on the web: today's Mini on our home page and every printable PDF. Premium (a monthly or yearly in-app subscription) unlocks all ${TOTAL_COUNT} puzzles, every pack, and unlimited hints.
 - **Translation:** verses are from the Berean Standard Bible (BSB). Many clues and answers borrow familiar King James (KJV) wording and spellings such as *Saviour*, *honour* and *armour*.
 - **Content:** ${TOTAL_COUNT} puzzles: ${PUZZLE_COUNT} daily 15×15 puzzles, ${MINI_COUNT} 7×7 minis, ${SUNDAY_COUNT} 21×21 Sunday Specials and ${PACK_COUNT} themed-pack puzzles. A new daily puzzle and Mini arrive each midnight.
 - **Offline:** the whole app works without a connection. Progress is stored on the device and syncs privately between a user's own devices through iCloud.
 - **Accounts:** none. No sign-up, no personal data collected — only anonymous usage and crash analytics.
 - **Difficulty:** puzzles are graded Easy, Medium and Hard. Stepped hints (check a letter, reveal a letter, reveal a word) are available without penalty; there is no timer on the daily puzzle.
-- **Extras:** daily streaks, twelve achievements from *Bible Beginner* to *Apostle*, light and dark mode, no ads.
+- **Extras:** fourteen achievements from *Bible Beginner* to *Apostle*, light and dark mode, no ads.
 - **Download:** ${APP_STORE_URL}
 - **Publisher:** Sambulo Senda. Support: ${SUPPORT_EMAIL}
 
@@ -57,7 +57,7 @@ ${ARCHIVE.map(
 
 ## Common questions
 
-- **Is it free?** Yes — the download and the daily puzzle are free. Premium unlocks the full archive.
+- **Is it free?** Yes — the download, a new Mini every day, and your first 7 full-size daily puzzles are free. Premium unlocks the full-size puzzle every day and the full archive.
 - **Is there a new puzzle every day?** Yes, at midnight local time.
 - **Which Bible translation?** The Berean Standard Bible (BSB) for verses; many clues use King James wording.
 - **Does it work on iPad?** Yes, and progress syncs with iPhone through iCloud.

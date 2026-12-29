@@ -17,7 +17,7 @@ const LIBRARY = `more than ${TOTAL_ROUNDED}`;
 
 const title = 'Bible Crossword Challenge: Bible crosswords for iPhone and iPad';
 const description =
-  "Play today's Bible crossword mini right here, free. A fresh puzzle every day with clues from Scripture, a streak that grows, and every puzzle ends on a verse. Free on iOS.";
+  "Play today's Bible crossword mini right here, free. A fresh puzzle every day with clues from Scripture, and every puzzle ends on a verse. Free on iOS.";
 
 // Desktop visitors can't install an iPhone app from the page they're on, so
 // the two install moments carry a QR code. Each gets its own campaign token.
@@ -34,7 +34,7 @@ const story = [
     n: '01',
     h: 'Begin with a verse.',
     p: "Today opens on the verse of the day, then today's puzzle and a two-minute Mini. One calm screen, nothing to dig through.",
-    alt: "The Today screen: the verse of the day, today's puzzle Parables of the Kingdom with a Start Puzzle button, the Mini, and a 12-day streak",
+    alt: "The Today screen: the verse of the day, today's puzzle Parables of the Kingdom with a Start Puzzle button, and the Mini",
   },
   {
     img: 'shot-v2-solve',
@@ -47,8 +47,8 @@ const story = [
     img: 'shot-v2-complete',
     n: '03',
     h: 'Finish on the verse.',
-    p: 'Each puzzle ends on the passage behind it, with your time and a streak that grows every day you play. Read the chapter, or practise the verse from memory.',
-    alt: 'The solved screen: 1:33, a 12-day streak, and Psalm 23:1, “The LORD is my shepherd; I shall not want.”',
+    p: 'Each puzzle ends on the passage behind it, along with your time. Read the chapter, or practise the verse from memory.',
+    alt: 'The solved screen: 1:33 and Psalm 23:1, “The LORD is my shepherd; I shall not want.”',
   },
   {
     img: 'shot-v2-puzzles',
@@ -64,7 +64,7 @@ const story = [
 const features = {
   across: [
     { n: '2A', answer: 'DAILY', enum: '(5)', text: 'A new hand-made puzzle waiting every morning' },
-    { n: '4A', answer: 'STREAK', enum: '(6)', text: 'Played today, and yesterday, and the day before' },
+    { n: '4A', answer: 'FRIEND', enum: '(6)', text: 'Someone to send your puzzle to, and dare to beat your time' },
     { n: '6A', answer: 'VERSE', enum: '(5)', text: 'What every finished puzzle ends on, chapter and all' },
   ],
   down: [
@@ -91,8 +91,8 @@ const decode = (s: string) => s.replace(/&ndash;/g, '–').replace(/&rsquo;/g, '
 const shelf = FEATURED.map((f) => ({ ...f, eyebrow: decode(f.eyebrow), glyph: glyph(f.name) }));
 
 const faqs = [
-  { q: 'Is Bible Crossword Challenge free?', a: `Yes. The app is free to download. Free in the app: today’s puzzle and today’s Mini plus the six before each, this week’s Sunday Special, and the First Steps pack. Free on the web: today’s Mini on our home page and every printable PDF. Premium unlocks the whole library (${LIBRARY} puzzles), every pack and journey, and unlimited hints.` },
-  { q: 'Can I play a Bible crossword online?', a: "Yes. Today's Mini is at the top of this page, free, with no sign-up. A new one appears every day. For the full daily puzzle, your streak and the whole library, get the app." },
+  { q: 'Is Bible Crossword Challenge free?', a: `Yes. The app is free to download. Free in the app: a new Mini every day and the six before it, your first 7 full-size daily puzzles, this week’s Sunday Special, and the First Steps pack. Free on the web: today’s Mini on our home page and every printable PDF. Premium unlocks the whole library (${LIBRARY} puzzles), every pack and journey, and unlimited hints.` },
+  { q: 'Can I play a Bible crossword online?', a: "Yes. Today's Mini is at the top of this page, free, with no sign-up. A new one appears every day. For the full-size daily puzzle and the whole library, get the app." },
   { q: 'Is there a new Bible crossword puzzle every day?', a: `Yes. A fresh daily puzzle and a two-minute Mini arrive at midnight, and the library holds ${LIBRARY} hand-made crosswords across the whole Bible, from Noah's Ark to Easter morning.` },
   { q: 'How difficult are the puzzles?', a: 'They are made for everyone, lifelong believers and casual solvers alike. If a clue has you stuck, hints check or reveal a letter without giving the whole answer away.' },
   { q: 'Which Bible translation do the verses use?', a: 'Verses come from the Berean Standard Bible (BSB), a modern, readable translation. Some clues borrow the familiar King James wording.' },
@@ -131,7 +131,7 @@ const softwareLd = {
     'Journeys through Genesis, the life of David and the Gospels',
     'Every puzzle closes on the verse behind its theme (Berean Standard Bible)',
     'Hints that check or reveal a letter',
-    'Daily streaks, achievements and memory-verse practice',
+    'Achievements and memory-verse practice',
     'Works fully offline; progress syncs privately through iCloud',
     'No ads and no account required',
   ],
@@ -140,7 +140,7 @@ const softwareLd = {
   ...(rating
     ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: rating.value, ratingCount: rating.count, bestRating: 5, worstRating: 1 } }
     : {}),
-  description: 'A fresh Bible crossword every day. Solve Scripture-themed puzzles, build a daily streak, and learn the Word as you play.',
+  description: 'A fresh Bible crossword every day. Solve Scripture-themed puzzles and learn the Word as you play.',
 };
 const faqLd = {
   '@context': 'https://schema.org',
@@ -237,7 +237,7 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
               <blockquote class="done-verse" id="done-verse">&nbsp;</blockquote>
               <p class="done-ref" id="done-ref">&nbsp;</p>
               <div class="done-next">
-                <p class="done-lead">Tomorrow’s puzzle is waiting in the app. Keep the streak going.</p>
+                <p class="done-lead">There’s a full-size puzzle waiting in the app.</p>
                 <div class="done-cta">
                   <AppStoreButton ct="web-play" note={false} />
                   <div class="qr-mini" aria-hidden="true">
@@ -421,7 +421,7 @@ const verseWords = 'I have hidden Your word in my heart that I might not sin aga
       <div class="grid-field" aria-hidden="true"></div>
       <div class="wrap final-inner reveal">
         <p class="eyebrow">Tomorrow’s puzzle arrives at midnight</p>
-        <h2 id="final-h">Start your streak today.</h2>
+        <h2 id="final-h">Start with today’s puzzle.</h2>
         <p class="sec-sub">Free on the App Store, for iPhone and iPad.</p>
         <div class="final-cta">
           <AppStoreButton ct="web-close" note={false} />
